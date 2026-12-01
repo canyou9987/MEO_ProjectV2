@@ -1,0 +1,105 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "MEO_ProjectV2/DataStruct/MEOCombatTypes.h"
+#include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
+#include "MEOStatComponent.generated.h"
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMEOVitalChanged, float, CurrentValue, float, MaxValue);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOActorDied,AActor*,DeadActor);
+
+UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
+class MEO_PROJECTV2_API UMEOStatComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:	
+	// Sets default values for this component's properties
+	UMEOStatComponent();
+
+protected:
+	// Called when the game starts
+	virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+public:	
+	//  장비 교체 또는 패시브 트리 변경시 호출하여 최종 전투 스텟 재계산
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void RecalculateAllStats(
+        const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedItems,
+        const TArray<FName>& ActivePassiveNodes
+    );
+
+    //  데미지 파이프라인 연산 후 차감된 생명력/ES 반영
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void ApplyMitigatedDamage(float HealthDamage, float EnergyShieldDamage);
+
+    //  생명력/마나/ES 회복 처리
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void RestoreResources(float HealthRestore, float ManaRestore, float EnergySieldRestore);
+
+    //  1/2번 무기 세트 스왑 시 해당 세트에 귀속된 장비만 스탯에 반영되도록 전환
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void SetActiveWeaponSet(int32 NewWeaponSetIndex);
+
+    //  공격,방어 통합 스냅샷 반환 (UMEODamageSubsystem의 FMEODamagePacket에 직접 주입용)
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    FMEOCombatStatSnapshot GetCombatStatSnapshot() const;
+
+    //  장착 장비 및 패시브에서 합산된 속성별 플랫 추가 피해 풀 반환 (FMEODamagePacket.AddedFlatDamage 주입용)
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    FMEODamagePool GetAddedFlatDamagePool() const;
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    const FMEOResourcePool& GetResourcePool() const { return ResourcePool; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    float GetStatValueByTag(FName StatTag, float DefaultValue = 0.0f)const;
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    bool isDead() const { return bIsDead; }
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOVitalChanged OnHealthChanged;
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOVitalChanged OnManaChanged;
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOVitalChanged OnEnergyShieldChanged;
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOActorDied OnActorDied;
+private:
+    UFUNCTION()
+    void OnRep_ResourcePool();
+
+    void RebuildStatSnapshotFromTagMap();
+    void HandleDeath();
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MEO|Stats", meta = (AllowPrivateAccess = "true"))
+    float BaseMaxHealth = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MEO|Stats", meta = (AllowPrivateAccess = "true"))
+    float BaseMaxMana = 50.0f;
+
+    UPROPERTY(Replicated,VisibleAnywhere, Category = "MEO|Stats")
+    int32 ActiveWeaponSet = 1;
+
+    //  MEOCombatTypes.h 에 정의된 통합 공격/방어 스냅샷 구조체 사용
+    UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
+    FMEOCombatStatSnapshot CachedStatSnapshot;
+
+    UPROPERTY(ReplicatedUsing = OnRep_ResourcePool, VisibleAnywhere, Category = "MEO|Stats")
+    FMEOResourcePool ResourcePool;
+
+    TMap<FName, float> AggregatedTagStats;
+
+    UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
+    bool bIsDead = false;
+
+		
+};

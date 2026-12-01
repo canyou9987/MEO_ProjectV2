@@ -405,3 +405,34 @@ struct FMEOMetaTriggerBinding
     float CurrentAccumulatedValue = 0.0f;
 
 };
+
+//  액터의 현재 생명력, 마나, 에너지 보호막(ES), 정신력(Spirit) 런타임 풀
+USTRUCT(BlueprintType)
+struct FMEOResourcePool
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float CurrentHealth = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float MaxHealth = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float CurrentMana = 50.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float MaxMana = 50.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float CurrentEnergyShield = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float MaxEnergyShield = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float MaxSpirit = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float ReservedSpirit = 0.0f;
+};

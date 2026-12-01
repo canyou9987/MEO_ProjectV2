@@ -1,0 +1,259 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "MEO_ProjectV2/Component/MEOStatComponent.h"
+#include "Net/UnrealNetwork.h"
+
+// Sets default values for this component's properties
+UMEOStatComponent::UMEOStatComponent()
+{
+	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
+	// off to improve performance if you don't need them.
+    PrimaryComponentTick.bCanEverTick = false;
+    SetIsReplicatedByDefault(true);
+
+
+}
+
+
+// Called when the game starts
+void UMEOStatComponent::BeginPlay()
+{
+	Super::BeginPlay();
+    if (GetOwner() && GetOwner()->HasAuthority())
+    {
+        ResourcePool.MaxHealth = BaseMaxHealth;
+        ResourcePool.CurrentHealth = BaseMaxHealth;
+        ResourcePool.MaxMana = BaseMaxMana;
+        ResourcePool.CurrentMana = BaseMaxMana;
+    }
+	
+	
+}
+
+void UMEOStatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+    DOREPLIFETIME(UMEOStatComponent, ActiveWeaponSet);
+    DOREPLIFETIME(UMEOStatComponent, CachedStatSnapshot);
+    DOREPLIFETIME(UMEOStatComponent, ResourcePool);
+    DOREPLIFETIME(UMEOStatComponent, bIsDead);
+}
+
+void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedItems, const TArray<FName>& ActivePassiveNodes)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        return;
+    }
+
+    AggregatedTagStats.Empty();
+
+    //  1.장착 중인 장버의 접사(Modifiers) 수치 집계 (비활성 무기 세트는 제외)
+    for (const TPair<EMEOEquipmentSlot, FMEOInventoryItemInstance>& Pair : EquippedItems)
+    {
+        const EMEOEquipmentSlot Slot = Pair.Key;
+        // 1번 세트 활성 시 -> 2번 세트(MainHand2, OffHand2) 제외
+        if (ActiveWeaponSet == 1 && (Slot == EMEOEquipmentSlot::MainHand2 || Slot == EMEOEquipmentSlot::OffHand2))
+        {
+            continue;
+        }
+
+        // 2번 세트 활성 시 -> 1번 세트(MainHand1, OffHand1) 제외
+        if (ActiveWeaponSet == 2 && (Slot == EMEOEquipmentSlot::MainHand1 || Slot == EMEOEquipmentSlot::OffHand1))
+        {
+            continue;
+        }
+
+        const FMEOInventoryItemInstance& Item = Pair.Value;
+        if (!Item.IsValid())
+        {
+            continue;
+        }
+
+        for (const FMEOItemModifierInstance& Mod : Item.Modifiers)
+        {
+            if (!Mod.StatTag.IsNone())
+            {
+                AggregatedTagStats.FindOrAdd(Mod.StatTag) += Mod.RolledValue;
+            }
+        }
+    }
+
+    //  2. 태그 맵에서 공격,방어 스냅샷 및 자원 상한선 재구축
+    RebuildStatSnapshotFromTagMap();
+
+    const float FlatLife = GetStatValueByTag(FName("Stat.Life.Flat"));
+    const float IncLife = GetStatValueByTag(FName("Stat.Life.Increased"));
+    ResourcePool.MaxHealth = FMath::Max(0.0f, (BaseMaxHealth + FlatLife) * (1.0f + IncLife));
+    ResourcePool.CurrentHealth = FMath::Min(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
+
+    const float FlatMana = GetStatValueByTag(FName("Stat.Mana.Flat"));
+    const float IncMana = GetStatValueByTag(FName("Stat.Mana.Increased"));
+    ResourcePool.MaxMana = FMath::Max(0.0f, (BaseMaxMana + FlatMana) * (1.0f + IncMana));
+    ResourcePool.CurrentMana = FMath::Min(ResourcePool.CurrentMana, ResourcePool.MaxMana);
+
+    const float FlatES = GetStatValueByTag(FName("Stat.EnergyShield.Flat"));
+    const float IncEs = GetStatValueByTag(FName("Stat.EnergyShield.Increased"));
+    ResourcePool.MaxEnergyShield = FMath::Max(0.0f, FlatES * (1.0f + IncEs));
+    ResourcePool.CurrentEnergyShield = FMath::Min(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
+
+    ResourcePool.MaxSpirit = FMath::Max(0.0f, GetStatValueByTag(FName("Stat.Spirit.Flat")));
+
+    OnRep_ResourcePool();
+}
+
+//  데미지가 들어오면 브로드 캐스트를 관리해주는 함수
+void UMEOStatComponent::ApplyMitigatedDamage(float HealthDamage, float EnergyShieldDamage)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || bIsDead)
+    {
+        return;
+    }
+
+    //  ES에 데미지가 들어온다면?
+    if (EnergyShieldDamage > 0.0f)
+    {
+        ResourcePool.CurrentEnergyShield = FMath::Max(0.0f, ResourcePool.CurrentEnergyShield - EnergyShieldDamage);
+        OnEnergyShieldChanged.Broadcast(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
+    }
+
+    //  체력에 데미지가 들어온다면?
+    if (HealthDamage > 0.0f)
+    {
+        ResourcePool.CurrentHealth = FMath::Max(0.0f, ResourcePool.CurrentHealth - HealthDamage);
+        OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
+
+        if (ResourcePool.CurrentHealth <= 0.0f)
+        {
+            HandleDeath();
+        }
+    }
+}
+//  회복 할때 호출하는 함수.
+void UMEOStatComponent::RestoreResources(float HealthRestore, float ManaRestore, float EnergySieldRestore)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || bIsDead)
+    {
+        return;
+    }
+    if (HealthRestore > 0.0f)
+    {
+        ResourcePool.CurrentHealth = FMath::Min(ResourcePool.MaxHealth, ResourcePool.CurrentHealth + HealthRestore);
+        OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
+    }
+
+    if (ManaRestore > 0.0f)
+    {
+        ResourcePool.CurrentMana = FMath::Min(ResourcePool.MaxMana, ResourcePool.CurrentMana + ManaRestore);
+        OnManaChanged.Broadcast(ResourcePool.CurrentMana, ResourcePool.MaxMana);
+    }
+
+    if (EnergySieldRestore > 0.0f)
+    {
+        ResourcePool.CurrentEnergyShield = FMath::Min(ResourcePool.MaxEnergyShield, ResourcePool.CurrentEnergyShield + EnergySieldRestore);
+        OnEnergyShieldChanged.Broadcast(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
+    }
+}
+
+void UMEOStatComponent::SetActiveWeaponSet(int32 NewWeaponSetIndex)
+{
+    if (GetOwner() && GetOwner()->HasAuthority())
+    {
+        ActiveWeaponSet = FMath::Clamp(NewWeaponSetIndex, 1, 2);
+    }
+}
+
+FMEOCombatStatSnapshot UMEOStatComponent::GetCombatStatSnapshot() const
+{
+    FMEOCombatStatSnapshot Snapshot = CachedStatSnapshot;
+    //  최신 잔여 에너지 보호막 수치를 실시간 동기화
+    Snapshot.CurrentEnergyShield = ResourcePool.CurrentEnergyShield;
+    return Snapshot;
+}
+
+FMEODamagePool UMEOStatComponent::GetAddedFlatDamagePool() const
+{
+    FMEODamagePool FlatPool;
+    FlatPool.Physical   = GetStatValueByTag(FName("Stat.Damage.Physical.Flat"));
+    FlatPool.Fire       = GetStatValueByTag(FName("Stat.Damage.Fire.Flat"));
+    FlatPool.Cold       = GetStatValueByTag(FName("Stat.Damage.Cold.Flat"));
+    FlatPool.Lightning  = GetStatValueByTag(FName("Stat.Damage.Lightning.Flat"));
+    FlatPool.Chaos      = GetStatValueByTag(FName("Stat.Damage.Chaos.Flat"));
+
+    return FlatPool;
+}
+
+float UMEOStatComponent::GetStatValueByTag(FName StatTag, float DefaultValue) const
+{
+    if (const float* Found = AggregatedTagStats.Find(StatTag))
+    {
+        return *Found;
+    }
+    return DefaultValue;
+
+    //  슬슬 DB를 어떻게 구성해야할지 고민할때가 다가 오는것 같긴하네,
+    //  오브를 바르는 행위는 장비 종류별(DT_CrowsBowOrb,DT_RingOrb 등등)DT를 찾아서 발라주면 될것 같은 느낌이 드는데,
+    //  그 발라지는 주체는 동적 데이터라 DT로 구성하면 펑크날게 뻔하니깐,DA로 구성해줘야하나?
+    //  예를들어 희귀 석궁이 있으면 레벨 이동할때나 게임을 끝때에는 저장이 되있어야하지만,
+    //  오브를 바를때난 개조를 할때는 동적으로 변해야한단말이지?
+    //  스킬은 말할것도 없지,예를 들어 '폭발 유탄' 이라는 스킬을 장착중이면
+    //  해당 화염피해나,물리피해는 런타임에서 플레이어의 장비,저주,인게임 환경에따라 계속 동적으로 변할수있게 만들어야 한단말이지?
+    //  근데이걸 DT로 정적변수로 만들면 큰일이 날수 있단말이지? 반드시 인게임에서 동적으로 값이 바뀌도록 해줘야하는데,이건 스킬을 만들때 주의깊게 파도록하자.
+    //  스킬도 DA로 만들어야하나?흠....이 데이터를 다루는 것들이 뭐가있지?DT는 써봤고,DA는 쓴다면 이번이 처음이고, 다른툴이나 유틸리티가 존재할까?
+    //  아니면 유틸리트를 만들어야할까? 만들어야한다면 만들예정
+}
+
+void UMEOStatComponent::OnRep_ResourcePool()
+{
+    OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
+    OnManaChanged.Broadcast(ResourcePool.CurrentMana, ResourcePool.MaxMana);
+    OnEnergyShieldChanged.Broadcast(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
+}
+
+void UMEOStatComponent::RebuildStatSnapshotFromTagMap()
+{
+    //  공격 스텟 집계
+    CachedStatSnapshot.AccuracyRating = FMath::Max(0.0f, 1000.0f + GetStatValueByTag(FName("Stat.Accuracy.Flat")));
+    CachedStatSnapshot.CriticalStrikeChance = FMath::Clamp(0.05f+GetStatValueByTag(FName("Stat.CritChance.Percent")),0.0f,1.0f);
+    CachedStatSnapshot.CriticalDamageMultiplier = FMath::Max(1.0f, 1.5f + GetStatValueByTag(FName("Stat.CritMulti.Percent")));
+
+    CachedStatSnapshot.IncreasedDamagePercent.Physical  = GetStatValueByTag(FName("Stat.Damage.Physical.Increased"));
+    CachedStatSnapshot.IncreasedDamagePercent.Fire      = GetStatValueByTag(FName("Stat.Damage.Fire.Increased"));
+    CachedStatSnapshot.IncreasedDamagePercent.Cold      = GetStatValueByTag(FName("Stat.Damage.Cold.Increased"));
+    CachedStatSnapshot.IncreasedDamagePercent.Lightning = GetStatValueByTag(FName("Stat.Damage.Lightning.Increased"));
+    CachedStatSnapshot.IncreasedDamagePercent.Chaos     = GetStatValueByTag(FName("Stat.Damage.Chaos.Increased"));
+    //  지금 퍼센트 증가(예시:화염피해 30%증가 )만 보이고 플랫증가(예시: 화염피해(3~18)추가)는 보이지이 않는것같은데, 포함하고 있는건가??
+
+    //  방어 및 속성별 저항 집계 (MEOCombatTypes.h의 Resitances 필드 사용)
+    const float FlatArmor = GetStatValueByTag(FName("Stat.Armor.Flat"));
+    const float IncArmor = GetStatValueByTag(FName("Stat.Armor.Increased"));
+    CachedStatSnapshot.Armor = FMath::Max(0.0f, FlatArmor * (1.0f + IncArmor));
+
+    const float FlatEvasion = GetStatValueByTag(FName("Stat.Evasion.Flat"));
+    const float IncEvasion = GetStatValueByTag(FName("Stat.Evasion.Increased"));
+    CachedStatSnapshot.EvasionRating = FMath::Max(0.0f, FlatEvasion * (1.0f + IncEvasion));
+
+    //  여기는 플랫 증가는 있는데, 퍼센트 증가는 없네? 방어에서는 퍼센트증가는안쓰기로 했었나? <- 반영 완료
+    //  ES는?마나는?정신력은? 여기가 아닌가? <- 아님
+
+    CachedStatSnapshot.Resitances.Fire = FMath::Clamp(GetStatValueByTag(FName("Stat.FireRes.Percent")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Cold = FMath::Clamp(GetStatValueByTag(FName("Stat.ColdRes.Percent")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Lightning = FMath::Clamp(GetStatValueByTag(FName("Stat.LightningRes.Percent")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Chaos = FMath::Clamp(GetStatValueByTag(FName("Stat.ChaosRes.Percent")), -1.0f, 0.75f);
+
+
+}
+
+void UMEOStatComponent::HandleDeath()
+{
+    if (bIsDead)
+    {
+        return;
+    }
+    bIsDead = true;
+    OnActorDied.Broadcast(GetOwner());
+}
+
+
