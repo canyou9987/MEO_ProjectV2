@@ -214,3 +214,33 @@ struct FMEOSaveGameData
 	TArray<FName> WeaponSet2PassiveNodes;
 
 };
+
+USTRUCT(BlueprintType)
+struct FMEOItemBaseRow : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    //  인벤토리 2D 격자 차지 크기 (예: 반지 1x1,갑옷 2x3,양손 석궁 2x4)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    FIntPoint GridSize = FIntPoint(1, 1);
+
+    //  최대 중첩 수량 (장비 = 1, 화폐 오브 = 20 등)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    int32 MaxStackSize = 1;
+
+    //  장착 가능 슬룻 (화폐/소모품은 None)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    EMEOEquipmentSlot AllowedEquipSlot = EMEOEquipmentSlot::None;
+
+    //  양손 무기 여부 (true일 경우 장착 시 해당 세트의 OffHand 자동 해제)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    bool bIsTwoHanded = false;
+
+    //  화폐 오브 아이템 여부
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    bool bIsCurrency = false;
+
+    //  화폐 오브인 경우 적용할 크래프팅 타입
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase", meta = (EditCondition = "bIsCurrency"))
+    EMEOCurrencyType CurrencyType = EMEOCurrencyType::Transmutation;
+};
