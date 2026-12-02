@@ -42,6 +42,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (1부): 캐릭터 전투 스탯 및 런타임 자원 관리 컴포넌트 명세](./Docs/Layer_3_(1부)_캐릭터_전투_스탯_및_런타임_자원_관리_컴포넌트_명세.md)**
   * `UMEOStatComponent`: Zero-Tick 이벤트 구동 스탯 집계 엔진 및 Dual Spec 1/2번 무기 세트 전환 필터링
   * `FMEOCombatStatSnapshot`·`FMEOResourcePool`·`FMEODamagePool` 조립을 통한 Layer 2 전투 파이프라인 직결
+* **[Layer 3 (2부): 2D 격자 인벤토리 및 장비·크래프팅 컴포넌트 명세](./Docs/Layer_3_(2부)_2D_격자_인벤토리_및_장비_크래프팅_컴포넌트_명세.md)**
+  * `UMEOInventoryComponent`: POE2 스타일 2D 격자(12×5) AABB 충돌 검사, 스택 병합 및 좌측 열 우선 자동 배치
+  * Dual Spec(1/2번 무기 세트) 착용·교체·양손 무기 제약 규칙 및 `UMEOEconomySubsystem` 화폐 크래프팅 연동
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
@@ -50,7 +53,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 ## 2. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
 
 * **`DataStruct/`**
-  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`) 및 세이브/인벤토리 직렬화 구조체
+  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`), 마스터 아이템 테이블 행(`FMEOItemBaseRow`) 및 세이브/인벤토리 직렬화 구조체
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상 및 쿨타임·트리거 구조체
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
@@ -70,6 +73,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
   * `MEOStatComponent`: 태그 기반 전투 스탯 집계, 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
+  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
 
 ---
 
