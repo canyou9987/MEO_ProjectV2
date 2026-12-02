@@ -244,3 +244,39 @@ struct FMEOItemBaseRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase", meta = (EditCondition = "bIsCurrency"))
     EMEOCurrencyType CurrencyType = EMEOCurrencyType::Transmutation;
 };
+
+//  패시브 스킬 노드 등급 분류
+UENUM(BlueprintType)
+enum class EMEOPassiveNodeType : uint8
+{
+    ClassStart,     //  직업 시작 루트 노드 (기본 활성화,환불 불가)
+    Normal,         //  일반 소형 능력치 노드
+    Notable,        //  주요(Notable) 중형 노드
+    Keystone,       //  키스톤(Keystone) 대형 노드 (공용 포인트로만 투자 가능)
+};
+
+//  데이터 테이블용 패시브 스킬 트리 노드 정의 행 구조체 (DT_PassiveTree)
+USTRUCT(BlueprintType)
+struct FMEOPassiveNodeTableRow : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
+    FText DisplayName;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
+    EMEOPassiveNodeType NodeType = EMEOPassiveNodeType::Normal;
+
+    //  양방향 그래프로 연결된 인접 노드 RowName 목록
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
+    TArray<FName> ConnectedNodeIds;
+
+    //  해당 노드 활성화 시 부여되는 스텟 태그 및 수치 맵 (예: "Stat.Life.Flat" : 20.0f)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
+    TMap<FName, float> StatModifiers;
+
+    //  UI 캔버스 상의 노드 배치 좌표 (위젯 랜더링용)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
+    FVector2D GraphPosition = FVector2D::ZeroVector;
+
+};
