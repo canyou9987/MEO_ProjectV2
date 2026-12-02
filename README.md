@@ -1,87 +1,87 @@
 # Project Waystone: Overdrive (MEO_ProjectV2)
 
-Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오입니다[cite: 25].
+Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오입니다.
 
 ---
 
 ## 1. 시스템 아키텍처 및 기술 명세 (Docs)
 
-구현 완료된 계층별 설계 의도와 데이터 파이프라인 문서입니다[cite: 25].
+구현 완료된 계층별 설계 의도와 데이터 파이프라인 문서입니다.
 
-* **[Layer 1: 프레임워크 & 세션 계층 명세](./Docs/Layer_1_(프레임워크_&_세션_계층).md)**[cite: 25]
-  * `GameInstance` - `GameMode` - `PlayerState` 간 세이브 데이터 로드 및 단일 원본(SSOT) 파이프라인[cite: 25]
-  * `TMap` 네트워크 복제 우회(`TArray` 직렬화 후 `OnRep` 재구축) 및 20Hz RPC 스로틀링[cite: 25]
-  * 캐릭터 사망 시 시점·UI 유지를 위한 `CameraPawn` 및 `HUD` 생명주기 분리[cite: 25]
-* **[Layer 2 (1부): 전투 데이터 구조 및 핵심 연산 서브시스템 명세](./Docs/Layer_2_(1부)_전투_데이터_구조_및%20_핵심_연산_서브시스템_명세_2026.11.21.md)**[cite: 25]
-  * `UMEODamageSubsystem`: 6단계 데미지 연산 파이프라인(단방향 속성 전환, 합/곱연산 증폭, 방어도·저항 감쇄, ES/생명력 배분)[cite: 25]
-  * `UMEOResourceSubsystem`: 스킬 마나·생명력 소모 검증 및 오라·소환수 정신력(Spirit) 영구 점유 관리[cite: 25]
-  * `FMEODamagePacket` 기반 5대 속성별 실피해 보존을 통한 후속 상태이상 계층 결합도 분리[cite: 25]
-* **[Layer 2 (2부-A): 주사위 및 엔트로피 난수 엔진 명세](./Docs/Layer_2_(2부-A)_주사위_및_엔트로피_난수_엔진_명세_20261122.md)**[cite: 25]
-  * `UMEODiceSubsystem`: 언리얼 표준 `FRandomStream` 기반 `NdX + C` 주사위, 행운/불운(Advantage) 판정 및 가중치 추첨[cite: 25]
-  * 엔트로피(PRNG) 누적·이월 알고리즘을 통한 방어 판정 불운 방지 및 공격·드랍 순수 난수(True RNG) 분리 설계[cite: 25]
-* **[Layer 2 (2부-B): 상태이상 판정 및 DoT/CC 틱 제어 명세](./Docs/Layer_2_(2부-B)_상태이상_판정_및_DoT_CC_틱_제어_명세.md)**[cite: 25]
-  * `UMEOAilmentSubsystem`: `UTickableWorldSubsystem` 기반 중앙 집중식 0.25초 주기 DoT 정산 및 타이머 제어[cite: 25]
-  * 6대 상태이상(점화·중독·출혈·감전·동결·기절) 판정 규칙 및 중첩/최고 위력 우선 갱신 파이프라인[cite: 25]
-* **[Layer 2 (3부-A): 시간, 쿨타임 및 행동 속도 제어 명세](./Docs/Layer_2_(3부-A)_시간_쿨타임_및_행동_속도_제어_명세.md)**[cite: 25]
-  * `UMEOTimeSubsystem`: 유휴 상태 자동 틱 정지(`ActiveCooldownsMap.Num() > 0`) 기반 스킬/내부 쿨타임 일괄 차감[cite: 25]
-  * 동결(`Freeze`) 상태이상 시 행동 속도 `0%` 최우선 고정 및 가감속 모디파이어 곱연산 누적 파이프라인[cite: 25]
-* **[Layer 2 (3부-B): 이벤트 트리거 및 메타 젬 파이프라인 명세](./Docs/Layer_2_(3부-B)_이벤트_트리거_및_메타_젬_파이프라인_명세.md)**[cite: 25]
-  * `UMEOTriggerSubsystem`: 치명타·처치·누적 피격·상태이상 조건부 자동 스킬 시전 파이프라인[cite: 25]
-  * 동기 재귀 호출 깊이 제한(`MAX_TRIGGER_RECURSION_DEPTH`) 및 내부 쿨타임(`InternalCooldown`) 이중 무한 루프 방지[cite: 25]
-* **[Layer 2 (4부-A): 루트 드랍 및 접사 추첨 엔진 명세](./Docs/Layer_2_(4부-A)_루트_드랍_및_접사_추첨_엔진_명세.md)**[cite: 25]
-  * `UMEODropSubsystem`: IIQ/IIR 스탯 반영 드랍 횟수·희귀도 가중치 산출 및 서버 권한 `FGuid` 발급[cite: 25]
-  * 아이템 레벨(`iLvl`) 및 중복 스탯 그룹(`StatTag`) 필터링 기반 3중 접사 롤링 파이프라인[cite: 25]
-* **[Layer 2 (4부-B): 화폐 크래프팅 및 아이템 변이 엔진 명세](./Docs/Layer_2_(4부-B)_화폐_크래프팅_및_아이템_변이_엔진_명세.md)**[cite: 25]
-  * `UMEOEconomySubsystem`: 7대 화폐 오브(진화·확장·변화·제왕·엑잘티드·카오스·바알) 기반 희귀도 승급, 접사 변이 및 타락 잠금 파이프라인[cite: 25]
-* **[Layer 2 (5부-A): 경로석 인스턴스 및 맵 진행 제어 명세](./Docs/Layer_2_(5부-A)_경로석_인스턴스_및_맵_진행_제어_명세.md)**[cite: 25]
-  * `UMEOMapManagerSubsystem`: 경로석(Waystone) 티어·지역 레벨 매핑, 전역 모디파이어(IIQ/IIR/PackSize) 집계 및 포탈 수명 관리[cite: 25]
-  * 희귀 몬스터·보스 처치 진행도 추적 및 드랍 컨텍스트(`BuildLootContextForCurrentZone`) 자동 조립 브릿지[cite: 25]
-* **[Layer 2 (5부-B): 퀘스트 상태 및 목표 추적 엔진 명세](./Docs/Layer_2_(5부-B)_퀘스트_상태_및_목표_추적_엔진_명세.md)**[cite: 25]
-  * `UMEOQuestSubsystem`: 데이터 테이블 기반 퀘스트 선행 조건 검증, 다중 목표 진행도 추적 및 세이브 직렬화 파이프라인[cite: 25]
-  * `OnQuestRewardGranted` 델리게이트 분리를 통한 `GameMode`·`PlayerState` 보상 지급 결합도 최소화[cite: 25]
-* **[Layer 3 (1부): 캐릭터 전투 스탯 및 런타임 자원 관리 컴포넌트 명세](./Docs/Layer_3_(1부)_캐릭터_전투_스탯_및_런타임_자원_관리_컴포넌트_명세.md)**[cite: 25]
-  * `UMEOStatComponent`: Zero-Tick 이벤트 구동 스탯 집계 엔진 및 Dual Spec 1/2번 무기 세트 전환 필터링[cite: 25]
-  * `FMEOCombatStatSnapshot`·`FMEOResourcePool`·`FMEODamagePool` 조립을 통한 Layer 2 전투 파이프라인 직결[cite: 25]
-* **[Layer 3 (2부): 2D 격자 인벤토리 및 장비·크래프팅 컴포넌트 명세](./Docs/Layer_3_(2부)_2D_격자_인벤토리_및_장비_크래프팅_컴포넌트_명세.md)**[cite: 24, 26]
-  * `UMEOInventoryComponent`: POE2 스타일 2D 격자(12×5) AABB 충돌 검사, 스택 병합 및 좌측 열 우선 자동 배치[cite: 24]
-  * Dual Spec(1/2번 무기 세트) 착용·교체·양손 무기 제약 규칙 및 `UMEOEconomySubsystem` 화폐 크래프팅 연동[cite: 24]
+* **[Layer 1: 프레임워크 & 세션 계층 명세](./Docs/Layer_1_(프레임워크_&_세션_계층).md)**
+  * `GameInstance` - `GameMode` - `PlayerState` 간 세이브 데이터 로드 및 단일 원본(SSOT) 파이프라인
+  * `TMap` 네트워크 복제 우회(`TArray` 직렬화 후 `OnRep` 재구축) 및 20Hz RPC 스로틀링
+  * 캐릭터 사망 시 시점·UI 유지를 위한 `CameraPawn` 및 `HUD` 생명주기 분리
+* **[Layer 2 (1부): 전투 데이터 구조 및 핵심 연산 서브시스템 명세](./Docs/Layer_2_(1부)_전투_데이터_구조_및%20_핵심_연산_서브시스템_명세_2026.11.21.md)**
+  * `UMEODamageSubsystem`: 6단계 데미지 연산 파이프라인(단방향 속성 전환, 합/곱연산 증폭, 방어도·저항 감쇄, ES/생명력 배분)
+  * `UMEOResourceSubsystem`: 스킬 마나·생명력 소모 검증 및 오라·소환수 정신력(Spirit) 영구 점유 관리
+  * `FMEODamagePacket` 기반 5대 속성별 실피해 보존을 통한 후속 상태이상 계층 결합도 분리
+* **[Layer 2 (2부-A): 주사위 및 엔트로피 난수 엔진 명세](./Docs/Layer_2_(2부-A)_주사위_및_엔트로피_난수_엔진_명세_20261122.md)**
+  * `UMEODiceSubsystem`: 언리얼 표준 `FRandomStream` 기반 `NdX + C` 주사위, 행운/불운(Advantage) 판정 및 가중치 추첨
+  * 엔트로피(PRNG) 누적·이월 알고리즘을 통한 방어 판정 불운 방지 및 공격·드랍 순수 난수(True RNG) 분리 설계
+* **[Layer 2 (2부-B): 상태이상 판정 및 DoT/CC 틱 제어 명세](./Docs/Layer_2_(2부-B)_상태이상_판정_및_DoT_CC_틱_제어_명세.md)**
+  * `UMEOAilmentSubsystem`: `UTickableWorldSubsystem` 기반 중앙 집중식 0.25초 주기 DoT 정산 및 타이머 제어
+  * 6대 상태이상(점화·중독·출혈·감전·동결·기절) 판정 규칙 및 중첩/최고 위력 우선 갱신 파이프라인
+* **[Layer 2 (3부-A): 시간, 쿨타임 및 행동 속도 제어 명세](./Docs/Layer_2_(3부-A)_시간_쿨타임_및_행동_속도_제어_명세.md)**
+  * `UMEOTimeSubsystem`: 유휴 상태 자동 틱 정지(`ActiveCooldownsMap.Num() > 0`) 기반 스킬/내부 쿨타임 일괄 차감
+  * 동결(`Freeze`) 상태이상 시 행동 속도 `0%` 최우선 고정 및 가감속 모디파이어 곱연산 누적 파이프라인
+* **[Layer 2 (3부-B): 이벤트 트리거 및 메타 젬 파이프라인 명세](./Docs/Layer_2_(3부-B)_이벤트_트리거_및_메타_젬_파이프라인_명세.md)**
+  * `UMEOTriggerSubsystem`: 치명타·처치·누적 피격·상태이상 조건부 자동 스킬 시전 파이프라인
+  * 동기 재귀 호출 깊이 제한(`MAX_TRIGGER_RECURSION_DEPTH`) 및 내부 쿨타임(`InternalCooldown`) 이중 무한 루프 방지
+* **[Layer 2 (4부-A): 루트 드랍 및 접사 추첨 엔진 명세](./Docs/Layer_2_(4부-A)_루트_드랍_및_접사_추첨_엔진_명세.md)**
+  * `UMEODropSubsystem`: IIQ/IIR 스탯 반영 드랍 횟수·희귀도 가중치 산출 및 서버 권한 `FGuid` 발급
+  * 아이템 레벨(`iLvl`) 및 중복 스탯 그룹(`StatTag`) 필터링 기반 3중 접사 롤링 파이프라인
+* **[Layer 2 (4부-B): 화폐 크래프팅 및 아이템 변이 엔진 명세](./Docs/Layer_2_(4부-B)_화폐_크래프팅_및_아이템_변이_엔진_명세.md)**
+  * `UMEOEconomySubsystem`: 7대 화폐 오브(진화·확장·변화·제왕·엑잘티드·카오스·바알) 기반 희귀도 승급, 접사 변이 및 타락 잠금 파이프라인
+* **[Layer 2 (5부-A): 경로석 인스턴스 및 맵 진행 제어 명세](./Docs/Layer_2_(5부-A)_경로석_인스턴스_및_맵_진행_제어_명세.md)**
+  * `UMEOMapManagerSubsystem`: 경로석(Waystone) 티어·지역 레벨 매핑, 전역 모디파이어(IIQ/IIR/PackSize) 집계 및 포탈 수명 관리
+  * 희귀 몬스터·보스 처치 진행도 추적 및 드랍 컨텍스트(`BuildLootContextForCurrentZone`) 자동 조립 브릿지
+* **[Layer 2 (5부-B): 퀘스트 상태 및 목표 추적 엔진 명세](./Docs/Layer_2_(5부-B)_퀘스트_상태_및_목표_추적_엔진_명세.md)**
+  * `UMEOQuestSubsystem`: 데이터 테이블 기반 퀘스트 선행 조건 검증, 다중 목표 진행도 추적 및 세이브 직렬화 파이프라인
+  * `OnQuestRewardGranted` 델리게이트 분리를 통한 `GameMode`·`PlayerState` 보상 지급 결합도 최소화
+* **[Layer 3 (1부): 캐릭터 전투 스탯 및 런타임 자원 관리 컴포넌트 명세](./Docs/Layer_3_(1부)_캐릭터_전투_스탯_및_런타임_자원_관리_컴포넌트_명세.md)**
+  * `UMEOStatComponent`: Zero-Tick 이벤트 구동 스탯 집계 엔진 및 Dual Spec 1/2번 무기 세트 전환 필터링
+  * `FMEOCombatStatSnapshot`·`FMEOResourcePool`·`FMEODamagePool` 조립을 통한 Layer 2 전투 파이프라인 직결
+* **[Layer 3 (2부): 2D 격자 인벤토리 및 장비·크래프팅 컴포넌트 명세](./Docs/Layer_3_(2부)_2D_격자_인벤토리_및_장비_크래프팅_컴포넌트_명세.md)**
+  * `UMEOInventoryComponent`: POE2 스타일 2D 격자(12×5) AABB 충돌 검사, 스택 병합 및 좌측 열 우선 자동 배치
+  * Dual Spec(1/2번 무기 세트) 착용·교체·양손 무기 제약 규칙 및 `UMEOEconomySubsystem` 화폐 크래프팅 연동
 * **[Layer 3 (3부): 패시브 스킬 트리 및 Dual Spec 분기 컴포넌트 명세](./Docs/Layer_3_(3부)_패시브_스킬_트리_및_Dual_Spec_분기_컴포넌트_명세.md)**
-  * `UMEOPassiveTreeComponent`: 데이터 테이블(`FMEOPassiveNodeTableRow`) 기반 무방향 그래프 패시브 트리 및 Dual Spec(공용·무기세트 1/2) 독립 포인트 예산 배분[cite: 28, 35]
-  * BFS(너비 우선 탐색) 기반 노드 환불 시 트리 중간 단절 차단 및 `UMEOStatComponent` 스탯 재계산 동기화[cite: 35, 36]
-* **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*[cite: 25]
-  * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지[cite: 25]
+  * `UMEOPassiveTreeComponent`: 데이터 테이블 기반 무방향 그래프 패시브 트리 및 Dual Spec(공용 0번 / 무기 세트 1·2번) 독립 포인트 배분
+  * 노드 환불 시 트리 중간 단절을 차단하는 BFS(너비 우선 탐색) 그래프 연결성 검증 및 `UMEOStatComponent` 스탯 재계산 동기화
+* **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
+  * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
 ---
 
 ## 2. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
 
-* **`DataStruct/`**[cite: 25]
-  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리 직렬화 구조체[cite: 25, 28]
-  * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상 및 쿨타임·트리거 구조체[cite: 25]
-  * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체[cite: 25]
-  * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체[cite: 25]
-* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), 입력/RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)[cite: 25]
-* **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)[cite: 25]
-* **`SubSystem/`**[cite: 25]
-  * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)[cite: 25]
-  * `MEOResourceSubsystem`: 스킬 자원 차감 및 정신력(Spirit) 점유 관리 (`UWorldSubsystem`)[cite: 25]
-  * `MEODiceSubsystem`: `FRandomStream` 기반 주사위, 엔트로피 불운 방지, 가중치 추첨 엔진 (`UWorldSubsystem`)[cite: 25]
-  * `MEOAilmentSubsystem`: 6대 상태이상 판정 및 DoT/CC 틱 매니저 (`UTickableWorldSubsystem`)[cite: 25]
-  * `MEOTimeSubsystem`: 스킬 쿨타임, 행동 속도 배율 및 히트스톱 제어 매니저 (`UTickableWorldSubsystem`)[cite: 25]
-  * `MEOTriggerSubsystem`: 전투 이벤트 기반 메타 젬 자동 시전 및 재귀 차단 매니저 (`UWorldSubsystem`)[cite: 25]
-  * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍 및 접사 롤링 엔진 (`UWorldSubsystem`)[cite: 25]
-  * `MEOEconomySubsystem`: 7대 화폐 오브 크래프팅 및 타락 변이 엔진 (`UWorldSubsystem`)[cite: 25]
-  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UWorldSubsystem`)[cite: 25]
-  * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)[cite: 25]
-  * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)[cite: 25]
-* **`Component/`**[cite: 25]
-  * `MEOStatComponent`: 태그 기반 전투 스탯 집계, 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)[cite: 25]
-  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)[cite: 23, 24]
-  * `MEOPassiveTreeComponent`: 그래프 기반 패시브 스킬 트리 투자·환불(BFS 검증), Dual Spec 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)[cite: 35, 36]
+* **`DataStruct/`**
+  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 아이템/패시브 노드 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리 직렬화 구조체
+  * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상 및 쿨타임·트리거 구조체
+  * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체
+  * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
+* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), 입력/RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
+* **`SubSystem/`**
+  * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
+  * `MEOResourceSubsystem`: 스킬 자원 차감 및 정신력(Spirit) 점유 관리 (`UWorldSubsystem`)
+  * `MEODiceSubsystem`: `FRandomStream` 기반 주사위, 엔트로피 불운 방지, 가중치 추첨 엔진 (`UWorldSubsystem`)
+  * `MEOAilmentSubsystem`: 6대 상태이상 판정 및 DoT/CC 틱 매니저 (`UTickableWorldSubsystem`)
+  * `MEOTimeSubsystem`: 스킬 쿨타임, 행동 속도 배율 및 히트스톱 제어 매니저 (`UTickableWorldSubsystem`)
+  * `MEOTriggerSubsystem`: 전투 이벤트 기반 메타 젬 자동 시전 및 재귀 차단 매니저 (`UWorldSubsystem`)
+  * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍 및 접사 롤링 엔진 (`UWorldSubsystem`)
+  * `MEOEconomySubsystem`: 7대 화폐 오브 크래프팅 및 타락 변이 엔진 (`UWorldSubsystem`)
+  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UWorldSubsystem`)
+  * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
+  * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
+* **`Component/`**
+  * `MEOStatComponent`: 태그 기반 전투 스탯 집계, 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
+  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
+  * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
 
 ---
 
 ## 3. 형상 관리 규칙
 
-* **Branch:** `main`(빌드 무결성 유지) / `feature/*`(기능 단위 개발)[cite: 25]
-* **Commit:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `perf:`) 준수[cite: 25]
+* **Branch:** `main`(빌드 무결성 유지) / `feature/*`(기능 단위 개발)
+* **Commit:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `perf:`) 준수
