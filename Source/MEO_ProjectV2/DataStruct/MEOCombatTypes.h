@@ -436,3 +436,112 @@ struct FMEOResourcePool
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
     float ReservedSpirit = 0.0f;
 };
+
+//  데이터 테이블용 액티브 스킬 젬 정의 행 구조체 (DT_ActiveSkills)
+USTRUCT(BlueprintType)
+struct FMEOActiveSkillTableRow : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    FText DisplayName;
+
+    //  스킬 분류 태그 (예: Skill.Attack, Skill.Spell, Skill.Projectile, Skil.Area, Skill.Fire, Skill.Aura)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    FGameplayTagContainer SkillTags;
+
+    //  소모 자원 타입 (예: 스킬: Mana/Life, 오라,버프,소환수: Spirit)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    EMEOResource CostResourceType = EMEOResource::Mana;
+
+    //  기본 자원 소모량 (Spirit 타입일 경우 영구 점유 정신력 수치)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    float BaseResourceCost = 10.0f;
+
+    //  기본 재사용 대기시간 (초,0이면 쿨타임 없음)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    float BaseCooldown = 0.0f;
+
+    //  기본 시전/공격 속도 배율 (예: 1.0 = 기본 속도, 0.8 = 20% 느림)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    float BaseCastSpeedMultiplier = 1.0f;
+
+    //  회피 가능 여부 (Attack = true, Spell/DoT = false)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill")
+    bool bCanBeEvaded = true;
+
+    //  주문(Spell) 계열 기본 속성별 피해량 (레벨 1 기준)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Damage")
+    FMEODamagePool BaseSpellDamage;
+
+    //  공격 (Attack) 계열 무기 피해 계수 (예: 1.25f =  무기 피해의 125%)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Damage")
+    float WeaponDamageMultiplier = 1.0f;
+
+    //  스킬 자체 속성 전환 규칠 (예: 물리 피해 50%를 화염으로 전환)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Damage")
+    TArray<FMEODamageConversionRule> SkillConversionRules;
+};
+
+//  데이터 테이블용 보조 젬(Support Gem) 정의 행 구조체 (DT_SupportGems)
+USTRUCT(BlueprintType)
+struct FMEOSupportGemTableRow : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem")
+    FText DisplayName;
+
+    //  연결 대상 액티브 스킬이 반드시 보유해야 하는 태그 (비어있으면 모든 스킬 호환)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Compatibility")
+    FGameplayTagContainer RequiredSkillTags;
+
+    //  연결 대상 액티브 스킬이 보유하면 장착 불가한 제외 태그 (예: Skill.Aura 제외)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Compatibility")
+    FGameplayTagContainer ExcludedSkillTags;
+
+    //  자원 소모 배율 (예: 1.3f = 마나 소모 130%)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Cost")
+    float CostMuliplier = 1.0f;
+
+    //  연결 시 액티브 스킬에 추가 부여되는 태그 (예: 투사체화, 광역화)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Modifiers")
+    FGameplayTagContainer GrantedSkillTags;
+
+    //  속성별 곱연산 피해 증폭(More) 배율 (기본값 1.0f, 예: 화염 피해 25% 증폭 = 1.25f)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Modifiers")
+    FMEODamagePool MoreDamageMultiplier;
+
+    //  추가 플랫(Flat) 피해 보너스
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Modifiers")
+    FMEODamagePool AddedFlatDamage;
+
+    //  보조 젬에 의한 추가 속성 전환 규칙
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Modifiers")
+    TArray<FMEODamageConversionRule> AddedConversionRules;
+
+    //  --- 메타 젬(발동형 보조 젬) 전용 필드 ---
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|MetaTrigger")
+    bool bIsMetaTrigger = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|MetaTrigger")
+    EMEOTriggerCondition TriggerCondition = EMEOTriggerCondition::None;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|MetaTrigger")
+    float TriggerChance = 1.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|MetaTrigger")
+    float TriggerInternalCooldown = 0.15f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|MetaTrigger")
+    float RequiredAccumulatedDamage = 0.0f;
+
+    FMEOSupportGemTableRow()    //  <- 구조체에도 생성자란게 있엇어???
+    {
+        MoreDamageMultiplier.Physical = 1.0f;
+        MoreDamageMultiplier.Fire = 1.0f;
+        MoreDamageMultiplier.Cold = 1.0f;
+        MoreDamageMultiplier.Lightning = 1.0f;
+        MoreDamageMultiplier.Chaos = 1.0f;
+    }
+};
