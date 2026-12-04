@@ -48,7 +48,7 @@ public:
 
     //  특정 슬룻의 액티브 스킬과 보조 젬 간 태그 호환성 및 중복 여부 검증
     UFUNCTION(BlueprintPure, Category = "MEO|Skill")
-    bool CanSocketSupprotGem(int32 SkillSlotIndex, FName SupportGemRowName)const;
+    bool CanSocketSupportGem(int32 SkillSlotIndex, FName SupportGemRowName)const;
 
     //  특정 슬룻에 보조 젬 직력 연결 (최대 MaxSupportLinksPerSkill개)
     UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
@@ -68,11 +68,11 @@ public:
 
     //  특정 슬룻에 연결된 모든 보조 젬의 자원 소모 배율을 반영한 최종 FMEOResourceCost 계산
     UFUNCTION(BlueprintPure, Category = "MEO|Skill")
-    bool BuildSkillResourceCost(int32 SkillSlotIndex, FMEOResourceCost& OutResourceCost);
+    bool BuildSkillResourceCost(int32 SkillSlotIndex, FMEOResourceCost& OutResourceCost) const;
 
     //  특정 슬룻의 현재 스탯 + 액티브 + 보조 젬 뮤테이터가 합산된 데미지 패킷 조립
     UFUNCTION(BlueprintPure, Category = "MEO|Skill")
-    bool BuildSkillDamagePacket(int32 SkillSlotIndex, AActor* TargetActor, FMEODamagePacket OutDamagePacket) const;
+    bool BuildSkillDamagePacket(int32 SkillSlotIndex, AActor* TargetActor, FMEODamagePacket& OutDamagePacket) const;
 
     //  세이브 파일 저장용 데이터 추출
     UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
@@ -123,6 +123,9 @@ private:
     UPROPERTY(EditDefaultsOnly, Category = "MEO|Skill")
     int32 MaxQuickSlots = 9;
 
+    UPROPERTY(EditDefaultsOnly, Category = "MEO|Skill")
+    int32 MaxSupportLinksPerSkill = 5;
+
     UPROPERTY()
     TObjectPtr<UDataTable> ActiveSkillDataTable = nullptr;
 
@@ -135,4 +138,7 @@ private:
 
     UPROPERTY(ReplicatedUsing = OnRep_ActiveSpiritAuraSlots, VisibleAnywhere, Category = "MEO|Skill")
     TArray<int32> ActiveSpiritAuraSlots;
+
+    UFUNCTION()
+    void HandleMetaSkillTriggered(AActor* CasterActor, FName SkillRowName, const FMEOTriggerEventContext& EventContext);
 };
