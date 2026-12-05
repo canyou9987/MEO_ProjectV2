@@ -51,6 +51,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_컴포넌트_명세.md)**
   * `UMEOSkillComponent`: 액티브 스킬(0~8번 슬롯) 및 직렬 보조 젬(최대 5링크) 소켓 관리, 동적 유효 태그 합집합 호환성 검증
   * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 최종 데미지 패킷 조립 및 메타 젬(Trigger) 자동 바인딩 동기화
+* **[Layer 4 (1부): 공통 전투 캐릭터 베이스 명세](./Docs/Layer_4_(1부)_공통_전투_캐릭터_베이스_명세.md)**
+  * `AMEOCharacterBase`: 플레이어·몬스터 공용 `Stat`/`Skill` 컴포넌트 내장 및 6단계 피격 정산 허브(`ReceiveDamagePacket`) 통합
+  * 동결(`Freeze`) 상태이상 연동 이동 속도 제어 및 중복 사망 차단 파이프라인
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
@@ -82,6 +85,8 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
+* **`Character/`**
+  * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
 
 ---
 
