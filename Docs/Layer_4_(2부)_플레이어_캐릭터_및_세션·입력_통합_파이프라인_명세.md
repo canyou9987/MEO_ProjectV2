@@ -125,17 +125,3 @@ void AMEOPlayerCharacter::HandlePassiveNodeChanged(FName NodeId, int32 WeaponSet
 * 구르기 시전 시 전체 동작 시간(`DodgeRollDuration = 0.45s`) 중 초반 `60%`(`DodgeIFrameDuration = 0.27s`) 동안만 `bHasDodgeIFrames = true`가 활성화되어 투사체 및 직격 타격을 회피합니다.
 * 몬스터에게 완전히 포위되었을 때 무한 구르기로 적을 통과해 빠져나가는 악용을 방지하기 위해 몬스터 캡슐 충돌(`ECC_Pawn`)을 무시하지 않으며, 광역(`Skill.AoE`) 판정은 무적 프레임을 무시하고 피격되도록 확장할 수 있는 구조를 갖추었습니다.
 ```
-
----
-
-### `README.md` 업데이트 내역
-
-기존 `README.md`의 **1. 시스템 아키텍처 및 기술 명세 (Docs)** 및 **2. C++ 소스 코드 구조** 섹션에 `Layer 4 (2부)` 항목만 추가해 주시면 됩니다:
-
-```markdown:README.md 업데이트 스니펫:README.md
-* **[Layer 4 (2부): 플레이어 캐릭터 및 세션·입력 통합 파이프라인 명세](./Docs/Layer_4_(2부)_플레이어_캐릭터_및_세션·입력_통합_파이프라인_명세.md)**
-  * `AMEOPlayerCharacter`: 4대 Layer 3 컴포넌트(`Stat`, `Skill`, `Inventory`, `PassiveTree`) 통합 운용 및 `AMEOPlayerState` 양방향 동기화
-  * `AMEOPlayerController` 서버 RPC 실행 연동, 구르기 `i-Frame` 회피 파이프라인 및 `UMEOAilmentSubsystem` DoT 틱 데미지 차감 연결
-```
-
-명세서 업로드 후 바로 **Layer 4 (3부): 투사체 액터(`AMEOProjectileBase`) 및 `UMEOPoolingSubsystem` 오브젝트 풀링 연동**으로 넘어가실까요?
