@@ -7,6 +7,8 @@
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
+#include "MEO_ProjectV2/SubSystem/MEOPoolingSubsystem.h"
+#include "MEO_ProjectV2/Combat/MEOProjectileBase.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
@@ -275,10 +277,53 @@ bool AMEOPlayerCharacter::ReceiveDamagePacket(FMEODamagePacket& InOutDamagePacke
 
 void AMEOPlayerCharacter::HandleSkillExecuted(int32 SkillSlotIndex, FName ActiveSkillRowName, const FMEODamagePacket& PreparedDamagePacket, AActor* TargetActor, FVector TargetLocation)
 {
+    //-------------------------------------------------------------------------------------------------
     // TODO: [Layer 4 (3부) AMEOProjectileBase 및 UMEOPoolingSubsystem 구현 후 연동]
     // ActiveSkillDataTable에서 스킬 태그(Skill.Projectile / Skill.AoE / Skill.Melee)를 조회하여
     // 투사체 액터 풀 스폰 또는 범위 오버랩 피격 판정을 실행합니다.
+    //-------------------------------------------------------------------------------------------------
     Super::HandleSkillExecuted(SkillSlotIndex, ActiveSkillRowName, PreparedDamagePacket, TargetActor, TargetLocation);
+
+    if (!HasAuthority() || !ActiveSkillDataTable)
+    {
+        return;
+    }
+
+    const FMEOActiveSkillTableRow* SkillRow = ActiveSkillDataTable->FindRow<FMEOActiveSkillTableRow>
+        (
+            ActiveSkillRowName,
+            TEXT("HandleSkillExecuted")
+        );
+    if (!SkillRow || !SkillRow->ProjectileClass)
+    {
+        return;
+    }
+
+    UWorld* World = GetWorld();
+    UMEOPoolingSubsystem* PoolSub = World ? World->GetSubsystem<UMEOPoolingSubsystem>() : nullptr;
+    if (!PoolSub)
+    {
+        return;
+    }
+
+    //  캐릭터 전방 80cm 지점에서 조준 방향 계산
+    const FVector LaunchOrigin = GetActorLocation() + (GetActorForwardVector() * 80.0f) + FVector(0.0f, 0.0f, 30.0f);
+    FVector LaunchDir = (TargetLocation - LaunchOrigin).GetSafeNormal2D();
+
+    AActor* PooledActor = PoolSub->AcquireFromPool(SkillRow->ProjectileClass, LaunchOrigin, LaunchDir.Rotation());
+    if (AMEOProjectileBase* Projectile = Cast<AMEOProjectileBase>(PooledActor))
+    {
+        Projectile->ActivateProjectile(
+            LaunchOrigin,
+            LaunchDir,
+            PreparedDamagePacket,
+            TargetActor,
+            SkillRow->ProjectileSpeed,
+            SkillRow->BasePierceCount,
+            SkillRow->ExplosionRadius,
+            SkillRow->ProjectileLifeSpan
+        );
+    }
 }
 
 void AMEOPlayerCharacter::HandleDeath(AActor* KillerActor)

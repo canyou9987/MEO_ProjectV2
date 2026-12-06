@@ -481,6 +481,22 @@ struct FMEOActiveSkillTableRow : public FTableRowBase
     //  스킬 자체 속성 전환 규칠 (예: 물리 피해 50%를 화염으로 전환)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Damage")
     TArray<FMEODamageConversionRule> SkillConversionRules;
+
+    //  --- 투사체(Projectile) 및 범위 (AoE) 스폰 설정 ---
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Projectile")
+    TSubclassOf<AActor> ProjectileClass = nullptr;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Projectile")
+    float ProjectileSpeed = 1800.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Projectile")
+    int32 BasePierceCount = 0;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Projectile")
+    float ExplosionRadius = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ActiveSkill|Projectile")
+    float ProjectileLifeSpan = 3.0f;
 };
 
 //  데이터 테이블용 보조 젬(Support Gem) 정의 행 구조체 (DT_SupportGems)
