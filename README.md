@@ -54,6 +54,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 4 (1부): 공통 전투 캐릭터 베이스 명세](./Docs/Layer_4_(1부)_공통_전투_캐릭터_베이스_명세.md)**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 `Stat`/`Skill` 컴포넌트 내장 및 6단계 피격 정산 허브(`ReceiveDamagePacket`) 통합
   * 동결(`Freeze`) 상태이상 연동 이동 속도 제어 및 중복 사망 차단 파이프라인
+* **[Layer 4 (2부): 플레이어 캐릭터 및 세션·입력 통합 파이프라인 명세](./Docs/Layer_4_(2부)_플레이어_캐릭터_및_세션·입력_통합_파이프라인_명세.md)**
+  * `AMEOPlayerCharacter`: `Inventory`·`PassiveTree` 컴포넌트 조립 및 `AMEOPlayerState` 양방향 복원·실시간 백업 동기화
+  * `AMEOPlayerController` 서버 RPC 연동 스킬 조준 시전, 무적 프레임(i-Frame) 구르기 회피 및 Dual Spec 무기 스왑 실행
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
@@ -87,6 +90,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
+  * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
 
 ---
 
