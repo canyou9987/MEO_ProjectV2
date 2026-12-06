@@ -1,22 +1,23 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "MEO_ProjectV2/GameMode/MEOCameraPawn.h"
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
+#include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/Pawn.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
-	//	ÄõÅÍºä ÇÙ¾Ø½½·¹½Ã Á¶ÀÛ È¯°æÀ» À§ÇØ ¸¶¿ì½º Ä¿¼­´Â Ç×»ó È­¸é¿¡ Ç¥½Ã
+	//	ì¿¼í„°ë·° í•µì•¤ìŠ¬ë ˆì‹œ ì¡°ìž‘ í™˜ê²½ì„ ìœ„í•´ ë§ˆìš°ìŠ¤ ì»¤ì„œëŠ” í•­ìƒ í™”ë©´ì— í‘œì‹œ
 	bShowMouseCursor = true;
 	bEnableClickEvents = true;
 	bEnableMouseOverEvents = true;
 	DefaultMouseCursor = EMouseCursor::Crosshairs;
 
-	//	ÀÔ·Â ¹öÆÛ Å¸ÀÌ¸Ó ¹× Ä¿¼­ È£¹ö °¨Áö¸¦À§ÇØ tickÀº È°¼ºÈ­
+	//	ìž…ë ¥ ë²„í¼ íƒ€ì´ë¨¸ ë° ì»¤ì„œ í˜¸ë²„ ê°ì§€ë¥¼ìœ„í•´ tickì€ í™œì„±í™”
 	PrimaryActorTick.bCanEverTick = true;
 }
 
@@ -24,12 +25,12 @@ void AMEOPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	//	ÄõÅÍºä °ÔÀÓÇÃ·¹ÀÌ¿¡ ¸Â°Ô °ÔÀÓ ÀÔ·Â°ú UI Å¬¸¯À» µ¿½Ã¿¡ Çã¿ëÇÏ´Â ÀÔ·Â¸ðµå·Î ¼³Á¤.
+	//	ì¿¼í„°ë·° ê²Œìž„í”Œë ˆì´ì— ë§žê²Œ ê²Œìž„ ìž…ë ¥ê³¼ UI í´ë¦­ì„ ë™ì‹œì— í—ˆìš©í•˜ëŠ” ìž…ë ¥ëª¨ë“œë¡œ ì„¤ì •.
 	if (IsLocalController())
 	{
 		FInputModeGameAndUI InputMode;
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-		InputMode.SetHideCursorDuringCapture(false);	//	¸¶¿ì½º Å¬¸¯ µå·¡±× ½Ã¿¡µµ Ä¿¼­°¡ »ç¶óÁöÁö ¾Êµµ·Ï °íÁ¤
+		InputMode.SetHideCursorDuringCapture(false);	//	ë§ˆìš°ìŠ¤ í´ë¦­ ë“œëž˜ê·¸ ì‹œì—ë„ ì»¤ì„œê°€ ì‚¬ë¼ì§€ì§€ ì•Šë„ë¡ ê³ ì •
 		SetInputMode(InputMode);
 	}
 }
@@ -38,17 +39,17 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 
-	//	1.	¼±ÀÔ·Â(Input Buffer) Å¸ÀÌ¸Ó °»½Å ¹× ½ÇÇà Á¶°Ç °ËÁõ
+	//	1.	ì„ ìž…ë ¥(Input Buffer) íƒ€ì´ë¨¸ ê°±ì‹  ë° ì‹¤í–‰ ì¡°ê±´ ê²€ì¦
 	ProcessInputBuffer(DeltaTime);
 
-	//	2.	·ÎÄÃ ÇÃ·¹ÀÌ¾î È¯°æ¿¡¼­ ¸¶¿ì½º Ä¿¼­ ¾Æ·¡ÀÇ ¸ó½ºÅÍ/¾ÆÀÌÅÛ È£¹ö(Hover) Á¤º¸ °»½Å
+	//	2.	ë¡œì»¬ í”Œë ˆì´ì–´ í™˜ê²½ì—ì„œ ë§ˆìš°ìŠ¤ ì»¤ì„œ ì•„ëž˜ì˜ ëª¬ìŠ¤í„°/ì•„ì´í…œ í˜¸ë²„(Hover) ì •ë³´ ê°±ì‹ 
 	if (IsLocalController())
 	{
 		AActor* HoverActored = GetActorUnderCursor();
 
-		// TODO: [¸ó½ºÅÍ Å¸±ê ÇÁ·¹ÀÓ ¹× ¹Ù´Ú ¾ÆÀÌÅÛ ÇÏÀÌ¶óÀÌÆ® ¿¬µ¿ ÈÄ ±¸Çö]
-		// 1. HoveredActor°¡ AMEOMonsterBase¶ó¸é GetMEOHUD()->SetTargetMonsterInfo()¸¦ È£ÃâÇØ È­¸é »ó´Ü HP¹Ù¸¦ °»½ÅÇÕ´Ï´Ù.
-		// 2. HoveredActor°¡ IMEOInteractableInterface¸¦ ±¸ÇöÇß´Ù¸é ¿Ü°û¼±(Custom Depth Stencil) ÇÏÀÌ¶óÀÌÆ®¸¦ È°¼ºÈ­ÇÕ´Ï´Ù.	
+		// TODO: [ëª¬ìŠ¤í„° íƒ€ê¹ƒ í”„ë ˆìž„ ë° ë°”ë‹¥ ì•„ì´í…œ í•˜ì´ë¼ì´íŠ¸ ì—°ë™ í›„ êµ¬í˜„]
+		// 1. HoveredActorê°€ AMEOMonsterBaseë¼ë©´ GetMEOHUD()->SetTargetMonsterInfo()ë¥¼ í˜¸ì¶œí•´ í™”ë©´ ìƒë‹¨ HPë°”ë¥¼ ê°±ì‹ í•©ë‹ˆë‹¤.
+		// 2. HoveredActorê°€ IMEOInteractableInterfaceë¥¼ êµ¬í˜„í–ˆë‹¤ë©´ ì™¸ê³½ì„ (Custom Depth Stencil) í•˜ì´ë¼ì´íŠ¸ë¥¼ í™œì„±í™”í•©ë‹ˆë‹¤.	
 		
 		(void)HoverActored;
 	}
@@ -59,101 +60,101 @@ void AMEOPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 	if (!InputComponent) return;
 
-	//	1. Ä«¸Þ¶ó ÁÜ ÀÎ/¾Æ¿ô Ãà ¹ÙÀÎµù
+	//	1. ì¹´ë©”ë¼ ì¤Œ ì¸/ì•„ì›ƒ ì¶• ë°”ì¸ë”©
 	InputComponent->BindAxis("MouseWheelAxis", this, &AMEOPlayerController::OnInputZoom);
 
-	//	2.¾×¼Ç ¹× ÀüÅõ ÀÔ·Â ¹ÙÀÎµù
+	//	2.ì•¡ì…˜ ë° ì „íˆ¬ ìž…ë ¥ ë°”ì¸ë”©
 	InputComponent->BindAction("DodgeRoll", IE_Pressed, this, &AMEOPlayerController::RequestDodgeRoll);
 	InputComponent->BindAction("Interact", IE_Pressed, this, &AMEOPlayerController::RequestInteract);
 	InputComponent->BindAction("WeaponSwap", IE_Pressed, this, &AMEOPlayerController::RequestWeaponSwap);
 
-	//	3. UI ÆÐ³Î Åä±Û ´ÜÃàÅ° ¹ÙÀÎµù (I, P, G, T, )
+	//	3. UI íŒ¨ë„ í† ê¸€ ë‹¨ì¶•í‚¤ ë°”ì¸ë”© (I, P, G, T, )
 	InputComponent->BindAction("ToggleInventory", IE_Pressed, this, &AMEOPlayerController::Input_ToggleInventory);
 	InputComponent->BindAction("TogglePassiveTree", IE_Pressed, this, &AMEOPlayerController::Input_PassiveTree);
 	InputComponent->BindAction("ToggleSkillMenu", IE_Pressed, this, &AMEOPlayerController::Input_SkillMenu);
 	InputComponent->BindAction("ToggleCharacterUI", IE_Pressed, this, &AMEOPlayerController::Input_CharacterUI);
 
-	// TODO: [Enhanced Input System ÀüÈ¯ ¹× ½ºÅ³ Äü½½·Ô ¹ÙÀÎµù]
-	// ÇÁ·ÎÁ§Æ® È®Àå ½Ã UE5 Enhanced Input(UEnhancedInputComponent)À¸·Î ¸¶ÀÌ±×·¹ÀÌ¼ÇÇÏ¿© (IA¿Í IMC)
-	// ¸¶¿ì½º ÁÂ/Áß/¿ìÅ¬¸¯ ¹× Q, E, R, F ,C, ½½·Ô ÀÔ·ÂÀ» RequestSkillCast(SlotIndex, ...)¿Í ¿¬°áÇÕ´Ï´Ù.
+	// TODO: [Enhanced Input System ì „í™˜ ë° ìŠ¤í‚¬ í€µìŠ¬ë¡¯ ë°”ì¸ë”©]
+	// í”„ë¡œì íŠ¸ í™•ìž¥ ì‹œ UE5 Enhanced Input(UEnhancedInputComponent)ìœ¼ë¡œ ë§ˆì´ê·¸ë ˆì´ì…˜í•˜ì—¬ (IAì™€ IMC)
+	// ë§ˆìš°ìŠ¤ ì¢Œ/ì¤‘/ìš°í´ë¦­ ë° Q, E, R, F ,C, ìŠ¬ë¡¯ ìž…ë ¥ì„ RequestSkillCast(SlotIndex, ...)ì™€ ì—°ê²°í•©ë‹ˆë‹¤.
 	
-	// (´Ü IA_Q,IA_W ÇÏ³ª¾¿ ¹ÙÀÎµå¸¦ °É±â º¸´Ù´Â TArray ¹Ýº¹¹® + BindActionValueLambda ¹ÙÀÎµùÀ¸·Î ÄÚµå»óÀ¸·Î´Â ÇÑ¹ø¿¡ ¹ÙÀÎµù °Ç´Ù)
-	// (¿¹¸¦ ÁÂÅ¬¸¯ÀÇ °æ¿ì ½ºÅ³½ÃÀü,»óÈ£ÀÛ¿ë,UIÅ¬¸¯ Ã³·³ º¹ÇÕ±â´ÉÀÌ ºÙ¾îÀÖ¾î¼­ ¿ì¼±¼øÀ§¸¦ ¼±Á¤ÇØ¾ßÇÏ´Â °æ¿ì ¿¹¿Ü·Î µû·Î ¹ÙÀÎµù °É¼öÀÖ´Ù.)
-	// Âü°í·Î ÀÌµ¿Àº WASD ÀÌ´Ù.¸¶¿ì½º Å¬¸¯À¸·Î ÀÌµ¿ÇÏÁö ¾Ê´Â´Ù.½ºÅ³½ÃÀü½Ã ¹öÆ° ´©¸£¸é ¸¶¿ì½º Ä¿¼­ ¹æÇâÀ¸·Î ´ë»óÀ¸·Î ¹Ù·Î³ª°£´Ù.
-	// ¸¶¿ì½º Ä¿¼­¸¦ Ã¢ ³¡À¸·Î ¹Ð¾î¼­ Ä«¸Þ¶ó°¡ ÀÌµ¿ÇÏ´Â °æ¿ì´Â ¾øÀ» ¿¹Á¤ÀÌ´Ù.(Ä«¸Þ¶ó °íÁ¤) ·Ñ,½ºÅ¸ X , POE2 Å°º¸µå ¸¶¿ì½º Á¶ÀÛ O
+	// (ë‹¨ IA_Q,IA_W í•˜ë‚˜ì”© ë°”ì¸ë“œë¥¼ ê±¸ê¸° ë³´ë‹¤ëŠ” TArray ë°˜ë³µë¬¸ + BindActionValueLambda ë°”ì¸ë”©ìœ¼ë¡œ ì½”ë“œìƒìœ¼ë¡œëŠ” í•œë²ˆì— ë°”ì¸ë”© ê±´ë‹¤)
+	// (ì˜ˆë¥¼ ì¢Œí´ë¦­ì˜ ê²½ìš° ìŠ¤í‚¬ì‹œì „,ìƒí˜¸ìž‘ìš©,UIí´ë¦­ ì²˜ëŸ¼ ë³µí•©ê¸°ëŠ¥ì´ ë¶™ì–´ìžˆì–´ì„œ ìš°ì„ ìˆœìœ„ë¥¼ ì„ ì •í•´ì•¼í•˜ëŠ” ê²½ìš° ì˜ˆì™¸ë¡œ ë”°ë¡œ ë°”ì¸ë”© ê±¸ìˆ˜ìžˆë‹¤.)
+	// ì°¸ê³ ë¡œ ì´ë™ì€ WASD ì´ë‹¤.ë§ˆìš°ìŠ¤ í´ë¦­ìœ¼ë¡œ ì´ë™í•˜ì§€ ì•ŠëŠ”ë‹¤.ìŠ¤í‚¬ì‹œì „ì‹œ ë²„íŠ¼ ëˆ„ë¥´ë©´ ë§ˆìš°ìŠ¤ ì»¤ì„œ ë°©í–¥ìœ¼ë¡œ ëŒ€ìƒìœ¼ë¡œ ë°”ë¡œë‚˜ê°„ë‹¤.
+	// ë§ˆìš°ìŠ¤ ì»¤ì„œë¥¼ ì°½ ëìœ¼ë¡œ ë°€ì–´ì„œ ì¹´ë©”ë¼ê°€ ì´ë™í•˜ëŠ” ê²½ìš°ëŠ” ì—†ì„ ì˜ˆì •ì´ë‹¤.(ì¹´ë©”ë¼ ê³ ì •) ë¡¤,ìŠ¤íƒ€ X , POE2 í‚¤ë³´ë“œ ë§ˆìš°ìŠ¤ ì¡°ìž‘ O
 }
 
 void AMEOPlayerController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	//	µ¶¸³ Ä«¸Þ¶ó ¾ÆÅ°ÅØÃÄ¿¡ µû¶ó ÄÁÆ®·Ñ·¯°¡ AMEOCameraPawnÀ» ¼ÒÀ¯(Possess)ÇÑ °æ¿ì ÂüÁ¶¸¦ Ä³½ÌÇÑ´Ù.
+	//	ë…ë¦½ ì¹´ë©”ë¼ ì•„í‚¤í…ì³ì— ë”°ë¼ ì»¨íŠ¸ë¡¤ëŸ¬ê°€ AMEOCameraPawnì„ ì†Œìœ (Possess)í•œ ê²½ìš° ì°¸ì¡°ë¥¼ ìºì‹±í•œë‹¤.
 	if (AMEOCameraPawn* CameraPawn = Cast<AMEOCameraPawn>(InPawn))
 	{
 		ControlledCameraPawn = CameraPawn;
 	}
-	// TODO: [GameMode ½ºÆù ÆÄÀÌÇÁ¶óÀÎ ¿¬µ¿ ÈÄ ±¸Çö]
-	// 1. AMEOGameMode¿¡¼­ ½ºÆùÇÑ ½ÇÁ¦ ÀüÅõ Ä³¸¯ÅÍ(AMEOPlayerCharacter) ÂüÁ¶¸¦ ControlledCombatCharacter¿¡ µî·ÏÇÕ´Ï´Ù.
-	// 2. BindCameraToCharacter(ControlledCombatCharacter)¸¦ È£ÃâÇØ Ä«¸Þ¶ó°¡ Ä³¸¯ÅÍ¸¦ ÃßÁ¾ÇÏµµ·Ï ¿¬°áÇÕ´Ï´Ù.
-	// 3. GetMEOHUD()->BindHUDToCharacter(...)¸¦ È£ÃâÇØ Ã¼·Â/¸¶³ª ±¸Ã¼ ¹× ÀÎº¥Åä¸® µ¨¸®°ÔÀÌÆ®¸¦ UI¿¡ ¹ÙÀÎµùÇÕ´Ï´Ù.
-	// ¾î¶² Á¤º¸¸¦ UI¿¡ ³Ñ±æÁö´Â ÀüÅõ Ä³¸¯ÅÍ(AMEOPlayerCharacter)¿¡¼­ ±¸Çö
+	// TODO: [GameMode ìŠ¤í° íŒŒì´í”„ë¼ì¸ ì—°ë™ í›„ êµ¬í˜„]
+	// 1. AMEOGameModeì—ì„œ ìŠ¤í°í•œ ì‹¤ì œ ì „íˆ¬ ìºë¦­í„°(AMEOPlayerCharacter) ì°¸ì¡°ë¥¼ ControlledCombatCharacterì— ë“±ë¡í•©ë‹ˆë‹¤.
+	// 2. BindCameraToCharacter(ControlledCombatCharacter)ë¥¼ í˜¸ì¶œí•´ ì¹´ë©”ë¼ê°€ ìºë¦­í„°ë¥¼ ì¶”ì¢…í•˜ë„ë¡ ì—°ê²°í•©ë‹ˆë‹¤.
+	// 3. GetMEOHUD()->BindHUDToCharacter(...)ë¥¼ í˜¸ì¶œí•´ ì²´ë ¥/ë§ˆë‚˜ êµ¬ì²´ ë° ì¸ë²¤í† ë¦¬ ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ UIì— ë°”ì¸ë”©í•©ë‹ˆë‹¤.
+	// ì–´ë–¤ ì •ë³´ë¥¼ UIì— ë„˜ê¸¸ì§€ëŠ” ì „íˆ¬ ìºë¦­í„°(AMEOPlayerCharacter)ì—ì„œ êµ¬í˜„
 }
 
 void AMEOPlayerController::RequestSkillCast(int32 SkillSlotIndex, const FVector& TargetLocation,AActor* TargetActor)
 {
 	const float CurrentTime = GetWorld()->GetTimeSeconds();
 
-	//	[RPC Rate Limiting / ½º·ÎÆ²¸µ]
-	//	´ÜÃàÅ° ±¤Å¬ÀÌ³ª ¸ÅÅ©·Î·Î ÀÎÇÑ ³×Æ®¿öÅ© ÆÐÅ¶ ÆøÁõÀ» ¸·±â À§ÇØ 0.05ÃÊ(20Hz) ÀÌ³»ÀÇ ¿¬¼Ó È£ÃâÀ» Â÷´Ü
+	//	[RPC Rate Limiting / ìŠ¤ë¡œí‹€ë§]
+	//	ë‹¨ì¶•í‚¤ ê´‘í´ì´ë‚˜ ë§¤í¬ë¡œë¡œ ì¸í•œ ë„¤íŠ¸ì›Œí¬ íŒ¨í‚· í­ì¦ì„ ë§‰ê¸° ìœ„í•´ 0.05ì´ˆ(20Hz) ì´ë‚´ì˜ ì—°ì† í˜¸ì¶œì„ ì°¨ë‹¨
 	if (CurrentTime - LastSkillRPCExecutionTime < MIN_RPC_INTERVAL)
 	{
-		//	ÆÐÅ¶ Àü¼ÛÀº ¸·µÇ, Á¶ÀÛ°¨ÀÌ ¾ÃÈ÷Áö ¾Êµµ·Ï ÀÔ·Â ¹öÆÛ¿¡ Ä¿¸Çµå¸¦ ÀÓ½Ã ÀúÀå
+		//	íŒ¨í‚· ì „ì†¡ì€ ë§‰ë˜, ì¡°ìž‘ê°ì´ ì”¹ížˆì§€ ì•Šë„ë¡ ìž…ë ¥ ë²„í¼ì— ì»¤ë§¨ë“œë¥¼ ìž„ì‹œ ì €ìž¥
 		QueueInputBuffer(SkillSlotIndex,TargetLocation, TargetActor);
 		return;
 	}
 
-	// TODO: [¾Ö´Ï¸ÞÀÌ¼Ç Äµ½½ À©µµ¿ì(ActionWindow) °ËÁõ ¿¬µ¿ ÈÄ ±¸Çö]
-	// 1. ControlledCombatCharacter¿¡¼­ UMEOAnimControlComponent¸¦ Á¶È¸ÇÕ´Ï´Ù.
-	// 2. ÇöÀç ¾Ö´Ï¸ÞÀÌ¼ÇÀÌ WindUp(¼±µô·¹ÀÌ) ¶Ç´Â Active(Å¸°Ý Áß) »óÅÂ¶ó Äµ½½ÀÌ ºÒ°¡´ÉÇÏ´Ù¸é:
-	//    ¼­¹ö¿¡ ºÒÇÊ¿äÇÑ ½ÇÆÐ RPC¸¦ º¸³»Áö ¾Ê°í Áï½Ã QueueInputBuffer()¿¡ ÀúÀåÇÑ µÚ return ÇÕ´Ï´Ù.
-	// 3. ·ÎÄÃ ¿¹Ãø(Client-Side Prediction)À» À§ÇØ Å¬¶óÀÌ¾ðÆ®¿¡¼­ ¸ÕÀú ½ÃÀü ¸ùÅ¸ÁÖ¸¦ Àç»ýÇÒ ¼ö ÀÖ½À´Ï´Ù.
+	// TODO: [ì• ë‹ˆë©”ì´ì…˜ ìº”ìŠ¬ ìœˆë„ìš°(ActionWindow) ê²€ì¦ ì—°ë™ í›„ êµ¬í˜„]
+	// 1. ControlledCombatCharacterì—ì„œ UMEOAnimControlComponentë¥¼ ì¡°íšŒí•©ë‹ˆë‹¤.
+	// 2. í˜„ìž¬ ì• ë‹ˆë©”ì´ì…˜ì´ WindUp(ì„ ë”œë ˆì´) ë˜ëŠ” Active(íƒ€ê²© ì¤‘) ìƒíƒœë¼ ìº”ìŠ¬ì´ ë¶ˆê°€ëŠ¥í•˜ë‹¤ë©´:
+	//    ì„œë²„ì— ë¶ˆí•„ìš”í•œ ì‹¤íŒ¨ RPCë¥¼ ë³´ë‚´ì§€ ì•Šê³  ì¦‰ì‹œ QueueInputBuffer()ì— ì €ìž¥í•œ ë’¤ return í•©ë‹ˆë‹¤.
+	// 3. ë¡œì»¬ ì˜ˆì¸¡(Client-Side Prediction)ì„ ìœ„í•´ í´ë¼ì´ì–¸íŠ¸ì—ì„œ ë¨¼ì € ì‹œì „ ëª½íƒ€ì£¼ë¥¼ ìž¬ìƒí•  ìˆ˜ ìžˆìŠµë‹ˆë‹¤.
 
 	LastSkillRPCExecutionTime = CurrentTime;
 
-	//	°ËÁõÀ» Åë°ú ÇßÀ¸¹Ç·Î ¹öÆÛ¸¦ ºñ¿ì°í ¼­¹ö·Î ½ºÅ³ ½ÃÀü RPC¸¦ Àü¼Û
+	//	ê²€ì¦ì„ í†µê³¼ í–ˆìœ¼ë¯€ë¡œ ë²„í¼ë¥¼ ë¹„ìš°ê³  ì„œë²„ë¡œ ìŠ¤í‚¬ ì‹œì „ RPCë¥¼ ì „ì†¡
 	BufferedSkillSlot = -1;
 	BufferTimer = 0.0f;
 
 	Server_RequestSkillCast(SkillSlotIndex, TargetLocation, TargetActor);
 
-	//	-------* ÁÖÀÇ *------- 
-	//	RequestSkillCast´Â ÇÃ·¹ÀÌ¾î°¡ Ä³¸¯ÅÍ³ª ¼­¹ö,¶Ç´Â ¼­ºê½Ã½ºÅÛ ÇÑÅ× ½ºÅ³»ç¿ëÀ» ¿äÃ»ÇÏ´Â °÷ÀÌÁö,
-	//	ÇØ´ç ½ºÅ³ÀÌ Ä³¸¯ÅÍ Á¤º¸¿¡ µû¶ó »ç¿ë °¡´ÉÇÑÁö °ËÁõÇÏ´Â °÷ÀÌ ¾Æ´Ï°í,
-	//	½ºÅ³ ½ÃÀüÀÌ ¾î¶»°Ô ÀÛµ¿ÇÏ´ÂÁö ±¸ÇöÇÏ´Â ±¸ÇöºÎ°¡ µÉ¼öµµ ÀÖÁö¸¸ ¾Æ´Ï¸ç
-	//	´ç¿¬È÷ ½ºÅ³ µ¥¹ÌÁö °è»ê°°Àº°É ÇÏ´Â°÷ÀÌ ¾Æ´Ï¶ó
-	//	"AÇÃ·¹ÀÌ¾î, ½ºÅ³[SkillSlotIndex]¸¦ TargetLocationÀ§Ä¡¿¡ TargetActor¸¦ ´ë»óÀ¸·Î »ç¿ë ¿äÃ» ÇÕ´Ï´Ù!"
-	//	(±Ùµ¥ TargetActor°¡ ¿ÖÀÖÁö? ´ëºÎºÐÀÇ ½ºÅ³Àº Æ¯Á¤ ´ë»óÀ» ³ë¸®´Â°Ô ¾ø´Âµ¥....?)
+	//	-------* ì£¼ì˜ *------- 
+	//	RequestSkillCastëŠ” í”Œë ˆì´ì–´ê°€ ìºë¦­í„°ë‚˜ ì„œë²„,ë˜ëŠ” ì„œë¸Œì‹œìŠ¤í…œ í•œí…Œ ìŠ¤í‚¬ì‚¬ìš©ì„ ìš”ì²­í•˜ëŠ” ê³³ì´ì§€,
+	//	í•´ë‹¹ ìŠ¤í‚¬ì´ ìºë¦­í„° ì •ë³´ì— ë”°ë¼ ì‚¬ìš© ê°€ëŠ¥í•œì§€ ê²€ì¦í•˜ëŠ” ê³³ì´ ì•„ë‹ˆê³ ,
+	//	ìŠ¤í‚¬ ì‹œì „ì´ ì–´ë–»ê²Œ ìž‘ë™í•˜ëŠ”ì§€ êµ¬í˜„í•˜ëŠ” êµ¬í˜„ë¶€ê°€ ë ìˆ˜ë„ ìžˆì§€ë§Œ ì•„ë‹ˆë©°
+	//	ë‹¹ì—°ížˆ ìŠ¤í‚¬ ë°ë¯¸ì§€ ê³„ì‚°ê°™ì€ê±¸ í•˜ëŠ”ê³³ì´ ì•„ë‹ˆë¼
+	//	"Aí”Œë ˆì´ì–´, ìŠ¤í‚¬[SkillSlotIndex]ë¥¼ TargetLocationìœ„ì¹˜ì— TargetActorë¥¼ ëŒ€ìƒìœ¼ë¡œ ì‚¬ìš© ìš”ì²­ í•©ë‹ˆë‹¤!"
+	//	(ê·¼ë° TargetActorê°€ ì™œìžˆì§€? ëŒ€ë¶€ë¶„ì˜ ìŠ¤í‚¬ì€ íŠ¹ì • ëŒ€ìƒì„ ë…¸ë¦¬ëŠ”ê²Œ ì—†ëŠ”ë°....?)
 }
 
 void AMEOPlayerController::RequestDodgeRoll()
 {
 	FVector CurSorWorldLoc;
-	FVector RollDirection = FVector::ForwardVector; //	(ÄÁÆ®·Ñ·¯ÀÎµ¥ ¾Õ¹éÅÍÀÇ ±âÁØÀÌ....?)
+	FVector RollDirection = FVector::ForwardVector; //	(ì»¨íŠ¸ë¡¤ëŸ¬ì¸ë° ì•žë°±í„°ì˜ ê¸°ì¤€ì´....?)
 
-	//	¸¶¿ì½º Ä¿¼­ À§Ä¡¸¦ ±âÁØÀ¸·Î Ä³¸¯ÅÍ°¡ ±¸¸¦ ¹æÇâ ¹éÅÍ¸¦ °è»ê
+	//	ë§ˆìš°ìŠ¤ ì»¤ì„œ ìœ„ì¹˜ë¥¼ ê¸°ì¤€ìœ¼ë¡œ ìºë¦­í„°ê°€ êµ¬ë¥¼ ë°©í–¥ ë°±í„°ë¥¼ ê³„ì‚°
 	if (GetMouseCursorWorldLocation(CurSorWorldLoc) && IsValid(ControlledCombatCharacter))
 	{
 		RollDirection = (CurSorWorldLoc - ControlledCombatCharacter->GetActorLocation()).GetSafeNormal2D();
 	}
 	else if (IsValid(ControlledCombatCharacter))
 	{
-		//	¸¶¿ì½º Ä¿¼­¸¦ °¡Á®¿ÀÁö ¸øÇßÀ» °æ¿ì Ä³¸¯ÅÍÀÇ ¾Õ¹éÅÍ¸¦ °¡Á®¿È
+		//	ë§ˆìš°ìŠ¤ ì»¤ì„œë¥¼ ê°€ì ¸ì˜¤ì§€ ëª»í–ˆì„ ê²½ìš° ìºë¦­í„°ì˜ ì•žë°±í„°ë¥¼ ê°€ì ¸ì˜´
 		RollDirection = ControlledCombatCharacter->GetActorForwardVector().GetSafeNormal2D();
 	}
 
-	// TODO: [¼±µô·¹ÀÌ(WindUp) Äµ½½ ºÒ°¡ °ËÁõ ¿¬µ¿]
-	// Å¬¶óÀÌ¾ðÆ®¿¡¼­ UMEOAnimControlComponent::CanCancelCurrentAction()À» ¸ÕÀú Ã¼Å©ÇØ 
-	// WindUp ±¸°£ÀÏ °æ¿ì ºÒÇÊ¿äÇÑ RPC È£ÃâÀ» »çÀü¿¡ ¹æÁöÇÕ´Ï´Ù.
+	// TODO: [ì„ ë”œë ˆì´(WindUp) ìº”ìŠ¬ ë¶ˆê°€ ê²€ì¦ ì—°ë™]
+	// í´ë¼ì´ì–¸íŠ¸ì—ì„œ UMEOAnimControlComponent::CanCancelCurrentAction()ì„ ë¨¼ì € ì²´í¬í•´ 
+	// WindUp êµ¬ê°„ì¼ ê²½ìš° ë¶ˆí•„ìš”í•œ RPC í˜¸ì¶œì„ ì‚¬ì „ì— ë°©ì§€í•©ë‹ˆë‹¤.
 
 	Server_RequestDodgeRoll(RollDirection);
 
@@ -167,7 +168,7 @@ void AMEOPlayerController::RequestInteract()
 		return;
 	}
 
-	// TODO: [»óÈ£ÀÛ¿ë ÀÎÅÍÆäÀÌ½º(IMEOInteractableInterface) °ËÁõ ¿¬µ¿]
+	// TODO: [ìƒí˜¸ìž‘ìš© ì¸í„°íŽ˜ì´ìŠ¤(IMEOInteractableInterface) ê²€ì¦ ì—°ë™]
 	// if (TargetActor->Implements<UMEOInteractableInterface>())
 	// {
 	//     Server_RequestInteract(TargetActor);
@@ -178,13 +179,13 @@ void AMEOPlayerController::RequestInteract()
 
 void AMEOPlayerController::RequestWeaponSwap()
 {
-	//	°ø°Ý ¶Ç´Â ½ÃÀüÀÚ µ¿ÀÛ Áß¿¡´Â ¹«±â ½º¿ÒÀ» Á¦ÇÑÇÒ ¼ö ÀÖµµ·Ï ÃßÈÄ ActionWindow Ã¼Å©¸¦ Ãß°¡
+	//	ê³µê²© ë˜ëŠ” ì‹œì „ìž ë™ìž‘ ì¤‘ì—ëŠ” ë¬´ê¸° ìŠ¤ì™‘ì„ ì œí•œí•  ìˆ˜ ìžˆë„ë¡ ì¶”í›„ ActionWindow ì²´í¬ë¥¼ ì¶”ê°€
 	Server_RequestWeaponSwap();
 
-	// ½ºÅ³¿¡¼­ Á÷Á¢ ¹«±â¼¼Æ®¸¦ ÁöÁ¤ÇÒ°æ¿ì,
-	// ¿¹¸¦ µé¾î ½ºÅ³ A´Â I¼¼Æ®¿Í II¼¼Æ®¿¡¼­ »ç¿ë Ã¼Å©,B ´Â II¼¼Æ®¿¡¼­ »ç¿ë°¡´É,C ´Â I¼¼Æ®¿¡¼­ »ç¿ë°¡´É,D´Â »ç¿ë°¡´É ¼¼Æ® Ã¼Å© ¾ÈÇÔ
-	// ÀÌ·¸°Ô ¼¼ÆÃÀ»ÇÏ°í ÇÃ·¹ÀÌ¸¦ ÇÒ¼ö°¡ ÀÖ´Âµ¥,°ú¿¬ ÀÌ°É »ç¿ëÇØ¼­ ±¸Çö °¡´ÉÇÑÁö ÀÇ½ÉÀÌ µç´Ù.
-	// RequestWeaponSwap()Àº ±×³É ¹«±â ¼¼Æ® A<->B , B<->A ·Î ¹Ù²Ù°í ÆÐ½ÃºêÆ®¸® ´Ù½Ã °è»êÇÏ´Â°ÇÁö ÁöÄÑºÁ¾ßÇÒµí 
+	// ìŠ¤í‚¬ì—ì„œ ì§ì ‘ ë¬´ê¸°ì„¸íŠ¸ë¥¼ ì§€ì •í• ê²½ìš°,
+	// ì˜ˆë¥¼ ë“¤ì–´ ìŠ¤í‚¬ AëŠ” Iì„¸íŠ¸ì™€ IIì„¸íŠ¸ì—ì„œ ì‚¬ìš© ì²´í¬,B ëŠ” IIì„¸íŠ¸ì—ì„œ ì‚¬ìš©ê°€ëŠ¥,C ëŠ” Iì„¸íŠ¸ì—ì„œ ì‚¬ìš©ê°€ëŠ¥,DëŠ” ì‚¬ìš©ê°€ëŠ¥ ì„¸íŠ¸ ì²´í¬ ì•ˆí•¨
+	// ì´ë ‡ê²Œ ì„¸íŒ…ì„í•˜ê³  í”Œë ˆì´ë¥¼ í• ìˆ˜ê°€ ìžˆëŠ”ë°,ê³¼ì—° ì´ê±¸ ì‚¬ìš©í•´ì„œ êµ¬í˜„ ê°€ëŠ¥í•œì§€ ì˜ì‹¬ì´ ë“ ë‹¤.
+	// RequestWeaponSwap()ì€ ê·¸ëƒ¥ ë¬´ê¸° ì„¸íŠ¸ A<->B , B<->A ë¡œ ë°”ê¾¸ê³  íŒ¨ì‹œë¸ŒíŠ¸ë¦¬ ë‹¤ì‹œ ê³„ì‚°í•˜ëŠ”ê±´ì§€ ì§€ì¼œë´ì•¼í• ë“¯ 
 }
 
 void AMEOPlayerController::QueueInputBuffer(int SkillSlotIndex, const FVector& TargetLoc, AActor* TargetActor)
@@ -192,7 +193,7 @@ void AMEOPlayerController::QueueInputBuffer(int SkillSlotIndex, const FVector& T
 	BufferedSkillSlot = SkillSlotIndex;
 	BufferedTargetLocation = TargetLoc;
 	BufferedTargetActor = TargetActor;
-	BufferTimer = MAX_BUFFER_TIME;	//	0.2ÃÊ µ¿¾È ¼±ÀÔ·Â À¯Áö
+	BufferTimer = MAX_BUFFER_TIME;	//	0.2ì´ˆ ë™ì•ˆ ì„ ìž…ë ¥ ìœ ì§€
 }
 
 void AMEOPlayerController::ProcessInputBuffer(float DeltaTime)
@@ -204,7 +205,7 @@ void AMEOPlayerController::ProcessInputBuffer(float DeltaTime)
 
 	BufferTimer -= DeltaTime;
 
-	//	¹öÆÛ À¯È¿ ½Ã°£(0.2ÃÊ)ÀÌ ¸¸·áµÇ¸é ¿¹¾àµÈ ÀÔ·ÂÀ» Æó±â
+	//	ë²„í¼ ìœ íš¨ ì‹œê°„(0.2ì´ˆ)ì´ ë§Œë£Œë˜ë©´ ì˜ˆì•½ëœ ìž…ë ¥ì„ íê¸°
 	if (BufferTimer <= 0.0f)
 	{
 		BufferedSkillSlot = -1;
@@ -212,11 +213,11 @@ void AMEOPlayerController::ProcessInputBuffer(float DeltaTime)
 		return;
 	}
 
-	// TODO: [¾Ö´Ï¸ÞÀÌ¼Ç Recovery ±¸°£ ÁøÀÔ °¨Áö ÈÄ ÀÚµ¿ ¹ßµ¿ ±¸Çö]
-	// 1. ControlledCombatCharacterÀÇ UMEOAnimControlComponent::GetCurrentActionWindow()¸¦ È®ÀÎÇÕ´Ï´Ù.
-	// 2. »óÅÂ°¡ Idle ¶Ç´Â Recovery(ÈÄµô·¹ÀÌ Äµ½½ Çã¿ë ±¸°£)·Î ÀüÈ¯µÇ´Â Áï½Ã:
+	// TODO: [ì• ë‹ˆë©”ì´ì…˜ Recovery êµ¬ê°„ ì§„ìž… ê°ì§€ í›„ ìžë™ ë°œë™ êµ¬í˜„]
+	// 1. ControlledCombatCharacterì˜ UMEOAnimControlComponent::GetCurrentActionWindow()ë¥¼ í™•ì¸í•©ë‹ˆë‹¤.
+	// 2. ìƒíƒœê°€ Idle ë˜ëŠ” Recovery(í›„ë”œë ˆì´ ìº”ìŠ¬ í—ˆìš© êµ¬ê°„)ë¡œ ì „í™˜ë˜ëŠ” ì¦‰ì‹œ:
 	//    int32 SlotToCast = BufferedSkillSlot;
-	//    BufferedSkillSlot = -1; // ¹«ÇÑ Àç±Í È£Ãâ ¹æÁö¸¦ À§ÇØ ¸ÕÀú ÃÊ±âÈ­
+	//    BufferedSkillSlot = -1; // ë¬´í•œ ìž¬ê·€ í˜¸ì¶œ ë°©ì§€ë¥¼ ìœ„í•´ ë¨¼ì € ì´ˆê¸°í™”
 	//    RequestSkillCast(SlotToCast, BufferedTargetLocation, BufferedTargetActor);
 
 }
@@ -232,69 +233,78 @@ bool AMEOPlayerController::Server_RequestWeaponSwap_Validate()
 
 void AMEOPlayerController::Server_RequestWeaponSwap_Implementation()
 {
-	// TODO: [Dual Spec ¹«±â ½º¿Ò ¿¬µ¿]
-	// ControlledCombatCharacterÀÇ Server_SwapWeaponSet()À» È£ÃâÇÏ¿© 1¹ø/2¹ø ¹«±â ¼¼Æ®¸¦ ±³Ã¼ÇÏ°í,
-	// UMEOPassiveTreeComponent::OnWeaponSetSwapped()¸¦ Æ®¸®°ÅÇØ ÆÐ½Ãºê ½ºÅÈÀ» ¿øÀÚÀûÀ¸·Î Àç°è»êÇÕ´Ï´Ù.
+    if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+    {
+        PlayerChar->ExecuteWeaponSwap();
+    }
 
-	// °í·Á ÇØºÁ¾ß ÇÒ°ÍÀÌ ÆÐ½Ãºê ½ºÅÝÀ» Á¤¸»·Î Àç°è»êÀ» ÇÒ°ÍÀÎ°¡?
-	// ¾Æ´Ï¸é °è»êÀº ÆÐ½Ãºê ½ºÅÝÀÌ ¹Ù²ð¶§¸¸ °è»êÇÏ°í ÀúÀåÇØ³õÀº ´ÙÀ½¿¡ °è»ê°ª¸¸ ¹Ù²ã¼­ ¾µ°ÍÀÎ°¡.
-	// ¿©±â¼­ Àç°è»êÀÇ ¹üÀ§°¡ ³Ê¹« ³ÐÀº ´À³¦ÀÌ µç´Ù.
-	// ÆÐ½Ãºê ½ºÅÝÀÌ ½ºÅ³DPS,¿ø¼ÒÀúÇ×Ä¡,È¸ÇÇ ¿Í ¹æ¾î·Â µîµîÀÇ ¿©·¯°¡Áö ½ºÅÝÀ» º¹ÇÕÀûÀ¸·Î °¡Áö°í ÀÖ´Â °Çµ¥
-	// ±×·³ ¹«±â¼¼Æ®°¡ ¹Ù²ð¶§¸¶´Ù ½ºÅ³DPS,È¸ÇÇ,¿ø¼Ò ÀúÇ×Ä¡¸¦ °¢°¢ Àç°è»ê ¶§¸°´Ù´Â°Ç°¡?
-	// ¾Æ´Ï¸é ÇØ´ç ¿¬»ê½Ä¿¡´Â ÆÐ½Ãºê ½ºÅÝ º¯¼ö°¡ Á¸ÀçÇÏ¿© ±× º¯¼ö°ª¸¸ ±³Ã¼ÇÏ´Â°Ç°¡?
-	// ±×·¡¼­ '¿øÀÚÀûÀ¸·Î Àç°è»ê'ÀÌ¶ó´Â ¸»À» ¾´°Ç°¡? ÆÐ½Ãºê ½ºÅÝ°ªÀ» ¹Þ¾Æ¿À´Â º¯¼ö(float PassiveStat)°¡ Á¸ÀçÇØ¼­ ±³Ã¼¸¸ ÇÏ´Â°Ô ¸Â´Â°Ç°¡?
+	// TODO: [Dual Spec ë¬´ê¸° ìŠ¤ì™‘ ì—°ë™]
+	// ControlledCombatCharacterì˜ Server_SwapWeaponSet()ì„ í˜¸ì¶œí•˜ì—¬ 1ë²ˆ/2ë²ˆ ë¬´ê¸° ì„¸íŠ¸ë¥¼ êµì²´í•˜ê³ ,
+	// UMEOPassiveTreeComponent::OnWeaponSetSwapped()ë¥¼ íŠ¸ë¦¬ê±°í•´ íŒ¨ì‹œë¸Œ ìŠ¤íƒ¯ì„ ì›ìžì ìœ¼ë¡œ ìž¬ê³„ì‚°í•©ë‹ˆë‹¤.
+
+	// ê³ ë ¤ í•´ë´ì•¼ í• ê²ƒì´ íŒ¨ì‹œë¸Œ ìŠ¤í…Ÿì„ ì •ë§ë¡œ ìž¬ê³„ì‚°ì„ í• ê²ƒì¸ê°€?
+	// ì•„ë‹ˆë©´ ê³„ì‚°ì€ íŒ¨ì‹œë¸Œ ìŠ¤í…Ÿì´ ë°”ë€”ë•Œë§Œ ê³„ì‚°í•˜ê³  ì €ìž¥í•´ë†“ì€ ë‹¤ìŒì— ê³„ì‚°ê°’ë§Œ ë°”ê¿”ì„œ ì“¸ê²ƒì¸ê°€.
+	// ì—¬ê¸°ì„œ ìž¬ê³„ì‚°ì˜ ë²”ìœ„ê°€ ë„ˆë¬´ ë„“ì€ ëŠë‚Œì´ ë“ ë‹¤.
+	// íŒ¨ì‹œë¸Œ ìŠ¤í…Ÿì´ ìŠ¤í‚¬DPS,ì›ì†Œì €í•­ì¹˜,íšŒí”¼ ì™€ ë°©ì–´ë ¥ ë“±ë“±ì˜ ì—¬ëŸ¬ê°€ì§€ ìŠ¤í…Ÿì„ ë³µí•©ì ìœ¼ë¡œ ê°€ì§€ê³  ìžˆëŠ” ê±´ë°
+	// ê·¸ëŸ¼ ë¬´ê¸°ì„¸íŠ¸ê°€ ë°”ë€”ë•Œë§ˆë‹¤ ìŠ¤í‚¬DPS,íšŒí”¼,ì›ì†Œ ì €í•­ì¹˜ë¥¼ ê°ê° ìž¬ê³„ì‚° ë•Œë¦°ë‹¤ëŠ”ê±´ê°€?
+	// ì•„ë‹ˆë©´ í•´ë‹¹ ì—°ì‚°ì‹ì—ëŠ” íŒ¨ì‹œë¸Œ ìŠ¤í…Ÿ ë³€ìˆ˜ê°€ ì¡´ìž¬í•˜ì—¬ ê·¸ ë³€ìˆ˜ê°’ë§Œ êµì²´í•˜ëŠ”ê±´ê°€?
+	// ê·¸ëž˜ì„œ 'ì›ìžì ìœ¼ë¡œ ìž¬ê³„ì‚°'ì´ë¼ëŠ” ë§ì„ ì“´ê±´ê°€? íŒ¨ì‹œë¸Œ ìŠ¤í…Ÿê°’ì„ ë°›ì•„ì˜¤ëŠ” ë³€ìˆ˜(float PassiveStat)ê°€ ì¡´ìž¬í•´ì„œ êµì²´ë§Œ í•˜ëŠ”ê²Œ ë§žëŠ”ê±´ê°€?
 }
 
 bool AMEOPlayerController::Server_RequestInteract_Validate(AActor* TargetInteractable)
 {
-	//	´ë»ó ¾×ÅÍ°¡ À¯È¿ÇÏÁö ¾ÊÀ¸¸é ¿äÃ»À» ±â°¢
+	//	ëŒ€ìƒ ì•¡í„°ê°€ ìœ íš¨í•˜ì§€ ì•Šìœ¼ë©´ ìš”ì²­ì„ ê¸°ê°
 	return IsValid(TargetInteractable);
 }
 
 void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetInteractable)
 {
-	// TODO: [°Å¸® °ËÁõ ¹× »óÈ£ÀÛ¿ë ½ÇÇà]
-	// 1. ¼­¹ö ±âÁØÀ¸·Î ControlledCombatCharacter¿Í TargetInteractable °£ÀÇ °Å¸®°¡ Çã¿ë ¹üÀ§(¿¹: 250.0f) ÀÌ³»ÀÎÁö °ËÁõÇÕ´Ï´Ù.
-	// 2. IMEOInteractableInterface::Execute_ExecuteInteraction(TargetInteractable, ControlledCombatCharacter)¸¦ ½ÇÇàÇØ
-	//    ¹Ù´Ú ¾ÆÀÌÅÛÀ» ÀÎº¥Åä¸®(UMEOInventoryComponent)¿¡ Ãß°¡ÇÏ°Å³ª ´øÀü Æ÷Å»À» ÀÛµ¿½ÃÅµ´Ï´Ù.
+	// TODO: [ê±°ë¦¬ ê²€ì¦ ë° ìƒí˜¸ìž‘ìš© ì‹¤í–‰]
+	// 1. ì„œë²„ ê¸°ì¤€ìœ¼ë¡œ ControlledCombatCharacterì™€ TargetInteractable ê°„ì˜ ê±°ë¦¬ê°€ í—ˆìš© ë²”ìœ„(ì˜ˆ: 250.0f) ì´ë‚´ì¸ì§€ ê²€ì¦í•©ë‹ˆë‹¤.
+	// 2. IMEOInteractableInterface::Execute_ExecuteInteraction(TargetInteractable, ControlledCombatCharacter)ë¥¼ ì‹¤í–‰í•´
+	//    ë°”ë‹¥ ì•„ì´í…œì„ ì¸ë²¤í† ë¦¬(UMEOInventoryComponent)ì— ì¶”ê°€í•˜ê±°ë‚˜ ë˜ì „ í¬íƒˆì„ ìž‘ë™ì‹œí‚µë‹ˆë‹¤.
 
-	//	»óÈ£ÀÛ¿ëÀÌ ½ÇÇàÇÏ´õ¶óµµ ´Ù¸¥Å°°¡ ´­¸®¸é Ãë¼Ò µÇ¾î¾ßÇÑ´Ù.
-	//	»óÈ£ÀÛ¿ëÀº ÇÏ³ª¸¸ ½ÇÇàµÈ´Ù.
-	//	¹¹ ÀÎº¥Åä¸® Ãß°¡ÇØ¾ßÇÏ´Âµ¥ ²ËÃ¡À»¶§,´øÀü Æ÷Å»Àº ¿­·ÁÀÕ´Âµ¥ È½¼ö°¡ ¾øÀ»¶§,»óÀÚ°¡ Àá°ÜÀÖÀ»¶§(POE2¿¡´Â Àá±ä»óÀÚ´Â ¾ø´Ù),ÀÏÈ¸¿ë ¼º¼Ò¸¦ »ç¿ëÇßÀ»¶§ µîµî
-	//	»óÈ£ÀÛ¿ëÀ» ÇÏ´õ¶óµµ °¢°¢ÀÇ Á¶°ÇÀÌ ¸ÂÁö ¾Ê´Â´Ù¸é Çàµ¿ÀÌ Ãë¼ÒµÇ¾î¾ß¸¸ ÇÑ´Ù.
-	//	»óÈ£ÀÛ¿ëÀº ÁÂÅ¬¸¯À¸·Î ÁøÇàÇÏ¸ç ¿ì¼±±ÇÀÌ Á¦ÀÏ³ô´Ù.
+	//	ìƒí˜¸ìž‘ìš©ì´ ì‹¤í–‰í•˜ë”ë¼ë„ ë‹¤ë¥¸í‚¤ê°€ ëˆŒë¦¬ë©´ ì·¨ì†Œ ë˜ì–´ì•¼í•œë‹¤.
+	//	ìƒí˜¸ìž‘ìš©ì€ í•˜ë‚˜ë§Œ ì‹¤í–‰ëœë‹¤.
+	//	ë­ ì¸ë²¤í† ë¦¬ ì¶”ê°€í•´ì•¼í•˜ëŠ”ë° ê½‰ì°¼ì„ë•Œ,ë˜ì „ í¬íƒˆì€ ì—´ë ¤ìž‡ëŠ”ë° íšŸìˆ˜ê°€ ì—†ì„ë•Œ,ìƒìžê°€ ìž ê²¨ìžˆì„ë•Œ(POE2ì—ëŠ” ìž ê¸´ìƒìžëŠ” ì—†ë‹¤),ì¼íšŒìš© ì„±ì†Œë¥¼ ì‚¬ìš©í–ˆì„ë•Œ ë“±ë“±
+	//	ìƒí˜¸ìž‘ìš©ì„ í•˜ë”ë¼ë„ ê°ê°ì˜ ì¡°ê±´ì´ ë§žì§€ ì•ŠëŠ”ë‹¤ë©´ í–‰ë™ì´ ì·¨ì†Œë˜ì–´ì•¼ë§Œ í•œë‹¤.
+	//	ìƒí˜¸ìž‘ìš©ì€ ì¢Œí´ë¦­ìœ¼ë¡œ ì§„í–‰í•˜ë©° ìš°ì„ ê¶Œì´ ì œì¼ë†’ë‹¤.
 }
 
 bool AMEOPlayerController::Server_RequestDodgeRoll_Validate(FVector_NetQuantize RollDirection)
 {
-	//	¹æÇâ ¹éÅÍ°¡ À¯È¿ÇÏÁö ¾Ê°Å³ª NaNÀÎ °æ¿ì Â÷´Ü
+	//	ë°©í–¥ ë°±í„°ê°€ ìœ íš¨í•˜ì§€ ì•Šê±°ë‚˜ NaNì¸ ê²½ìš° ì°¨ë‹¨
 	return !RollDirection.ContainsNaN();
 }
 
 void AMEOPlayerController::Server_RequestDodgeRoll_Implementation(FVector_NetQuantize RollDirection)
 {
-	// TODO: [±¸¸£±â ÄÄÆ÷³ÍÆ® ¿¬µ¿ ÈÄ ±¸Çö]
-	// ControlledCombatCharacterÀÇ UMEODodgeRollComponent::TryDodgeRoll(RollDirection)À» È£ÃâÇÏ¿©
-	// ½ºÅÂ¹Ì³ª Â÷°¨, Ãæµ¹ Ã¤³Î(ECC_Pawn) ¹«½Ã Ã³¸®, ¹× ÃÊ±â 60% ±¸°£ i-Frame ¹«Àû Å¸ÀÌ¸Ó¸¦ °¡µ¿ÇÕ´Ï´Ù.
+    if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+    {
+        PlayerChar->ExecuteDodgeRoll(RollDirection);
+    }
+	// TODO: [êµ¬ë¥´ê¸° ì»´í¬ë„ŒíŠ¸ ì—°ë™ í›„ êµ¬í˜„]
+	// ControlledCombatCharacterì˜ UMEODodgeRollComponent::TryDodgeRoll(RollDirection)ì„ í˜¸ì¶œí•˜ì—¬
+	// ìŠ¤íƒœë¯¸ë‚˜ ì°¨ê°, ì¶©ëŒ ì±„ë„(ECC_Pawn) ë¬´ì‹œ ì²˜ë¦¬, ë° ì´ˆê¸° 60% êµ¬ê°„ i-Frame ë¬´ì  íƒ€ì´ë¨¸ë¥¼ ê°€ë™í•©ë‹ˆë‹¤.
 
-	// ±¸¸£±â¸¦ ÇÏ´Âµ¥,¸ó½ºÅÍÇÑÅ× ¸·È÷¸é ±¸¸£±â´Â µÇ´Âµ¥ ÀÌµ¿ÀÌ ¶È¹Ù·Î µÇÁö ¾Ê°Å³ª ¸·È÷´Â
-	// ¸ó½ºÅÍ¿¡°Ô µÑ·¯½Î¿©ÀÖÀ»¶§ ¹«ÇÑ ±¸¸£±â¸¦ ÇØ¼­ °è¼ÓÇÇÇÏ´Â°Íµµ ÀÌ»óÇÑµ¥,ÀÌ°Í¿¡ ´ëÇÑ ÇØ°áÀº ¾î¶»°Ô ÇØ¾ßÇÏ´Â°ÅÁö?
-	// ±×¸®°í ±¸¸£±â·Î È¸ÇÇÇÏ´Â ÇÇÇØÀ¯ÇüÀº ¾î¶»°Ô µÇ´Â°ÅÁö?Á÷»ç »ç°ÝÀº ´ç¿¬È÷ È¸ÇÇ¸¦ ÇØ¾ßÇÏ³ª?¹üÀ§ »ç°ÝÀº? ÀúÁÖ´Â? 
-	// ÇÔÁ¤Àº?±×¸®°í ÀÌ¼Ó µð¹öÇÁ °°Àº°Å¶óµµ ¹ÞÀº »óÅÂ¿¡¼­ÀÇ ±¸¸£±â´Â ¾î¶»°Ô ÀÛµ¿ÇØ¾ßÇÏÁö?±¸¸£±â ÀÔ·Â ¼Óµµ³ª ±¸¸£´Â ¼Óµµ,±¸¸£´Â °Å¸®µµ ÁÙ¾îµå³ª?
-	// ±¸¸£±â Áß¿¡ ¹æÇâÅ°¸¦ ÀÔ·ÂÇÏ¸é ±¸¸£´Â¹æÇâ¿¡ ¿µÇâÀÌ °¡°Ô ¾î¶»°ÔÇÏÁö?±×³É µÇ³ª?
-	// ±¸¸£´ÂÁß¿¡ Çàµ¿À» ¸øÇÏ°Ô ¸·À»·Á¸é?½ºÅ³ÀÌ³ª »óÈ£ÀÛ¿ëÀ» ´­·¶À»¶§ ±¼·¯¹ö¸®¸é?
-	// '¹°¸®µ¥¹ÌÁö¸¦ 100À» ¹Þ½À´Ï´Ù'¸¦ ¼±ÅÃÇÏ°í ÀÌº¥Æ®°¡ ÀÏ¾î³ª±âÀü¿¡ ±¸¸£±â ÇØ¹ö¸®¸é µ¥¹ÌÁö ¾ÈÀÔÀ»±î?
+	// êµ¬ë¥´ê¸°ë¥¼ í•˜ëŠ”ë°,ëª¬ìŠ¤í„°í•œí…Œ ë§‰ížˆë©´ êµ¬ë¥´ê¸°ëŠ” ë˜ëŠ”ë° ì´ë™ì´ ë˜‘ë°”ë¡œ ë˜ì§€ ì•Šê±°ë‚˜ ë§‰ížˆëŠ”
+	// ëª¬ìŠ¤í„°ì—ê²Œ ë‘˜ëŸ¬ì‹¸ì—¬ìžˆì„ë•Œ ë¬´í•œ êµ¬ë¥´ê¸°ë¥¼ í•´ì„œ ê³„ì†í”¼í•˜ëŠ”ê²ƒë„ ì´ìƒí•œë°,ì´ê²ƒì— ëŒ€í•œ í•´ê²°ì€ ì–´ë–»ê²Œ í•´ì•¼í•˜ëŠ”ê±°ì§€?
+	// ê·¸ë¦¬ê³  êµ¬ë¥´ê¸°ë¡œ íšŒí”¼í•˜ëŠ” í”¼í•´ìœ í˜•ì€ ì–´ë–»ê²Œ ë˜ëŠ”ê±°ì§€?ì§ì‚¬ ì‚¬ê²©ì€ ë‹¹ì—°ížˆ íšŒí”¼ë¥¼ í•´ì•¼í•˜ë‚˜?ë²”ìœ„ ì‚¬ê²©ì€? ì €ì£¼ëŠ”? 
+	// í•¨ì •ì€?ê·¸ë¦¬ê³  ì´ì† ë””ë²„í”„ ê°™ì€ê±°ë¼ë„ ë°›ì€ ìƒíƒœì—ì„œì˜ êµ¬ë¥´ê¸°ëŠ” ì–´ë–»ê²Œ ìž‘ë™í•´ì•¼í•˜ì§€?êµ¬ë¥´ê¸° ìž…ë ¥ ì†ë„ë‚˜ êµ¬ë¥´ëŠ” ì†ë„,êµ¬ë¥´ëŠ” ê±°ë¦¬ë„ ì¤„ì–´ë“œë‚˜?
+	// êµ¬ë¥´ê¸° ì¤‘ì— ë°©í–¥í‚¤ë¥¼ ìž…ë ¥í•˜ë©´ êµ¬ë¥´ëŠ”ë°©í–¥ì— ì˜í–¥ì´ ê°€ê²Œ ì–´ë–»ê²Œí•˜ì§€?ê·¸ëƒ¥ ë˜ë‚˜?
+	// êµ¬ë¥´ëŠ”ì¤‘ì— í–‰ë™ì„ ëª»í•˜ê²Œ ë§‰ì„ë ¤ë©´?ìŠ¤í‚¬ì´ë‚˜ ìƒí˜¸ìž‘ìš©ì„ ëˆŒë €ì„ë•Œ êµ´ëŸ¬ë²„ë¦¬ë©´?
+	// 'ë¬¼ë¦¬ë°ë¯¸ì§€ë¥¼ 100ì„ ë°›ìŠµë‹ˆë‹¤'ë¥¼ ì„ íƒí•˜ê³  ì´ë²¤íŠ¸ê°€ ì¼ì–´ë‚˜ê¸°ì „ì— êµ¬ë¥´ê¸° í•´ë²„ë¦¬ë©´ ë°ë¯¸ì§€ ì•ˆìž…ì„ê¹Œ?
 }
 
 bool AMEOPlayerController::Server_RequestSkillCast_Validate(int SkillSlotIndex, FVector_NetQuantize100 TargetLocation, AActor* TargetActor)
 {
-	//	À¯È¿ÇÏÁö ¾ÊÀº ½ºÅ³ ½½·í ÀÎµ¦½º(0~8 ¹üÀ§ ÀÌÅ»)
+	//	ìœ íš¨í•˜ì§€ ì•Šì€ ìŠ¤í‚¬ ìŠ¬ë£» ì¸ë±ìŠ¤(0~8 ë²”ìœ„ ì´íƒˆ)
 	if (SkillSlotIndex < 0 || SkillSlotIndex>8)
 	{
 		return false;
 	}
 
-	//	NaN(Not a Number) µî ºñÁ¤»óÀûÀÎ ÁÂÇ¥ ÆÐÅ¶ °ø°ÝÀº Â÷´Ü
+	//	NaN(Not a Number) ë“± ë¹„ì •ìƒì ì¸ ì¢Œí‘œ íŒ¨í‚· ê³µê²©ì€ ì°¨ë‹¨
 	if (TargetLocation.ContainsNaN())
 	{
 		return false;
@@ -305,17 +315,22 @@ bool AMEOPlayerController::Server_RequestSkillCast_Validate(int SkillSlotIndex, 
 
 void AMEOPlayerController::Server_RequestSkillCast_Implementation(int SkillSlotIndex, FVector_NetQuantize100 TargetLocation, AActor* TargetActor)
 {
-	// ¿ÀÁ÷ ¼­¹ö ±ÇÇÑ(Authority)¿¡¼­¸¸ ½ÇÇàµË´Ï´Ù.
-	// TODO: [ÀüÅõ ÄÄÆ÷³ÍÆ® ¹× ¼­ºê½Ã½ºÅÛ ¿¬µ¿ ÈÄ ±¸Çö]
-	// 1. ControlledCombatCharacter¿¡¼­ UMEOSkillComponent¸¦ °¡Á®¿É´Ï´Ù.
-	// 2. UMEOResourceSubsystemÀ» ÅëÇØ ¸¶³ª/Á¤½Å·Â ÀÜ¿©·®À» °ËÁõÇÏ°í Â÷°¨ÇÕ´Ï´Ù.
-	// 3. ½ºÅ³ ÄðÅ¸ÀÓ(ICD)À» °ËÁõÇÑ µÚ ½ÇÁ¦ Åõ»çÃ¼ ½ºÆù(UMEOPoolingSubsystem) ¹× µ¥¹ÌÁö ¿¬»êÀ» ÁýÇàÇÕ´Ï´Ù.
-	// 4. °ËÁõ ½ÇÆÐ ½Ã Client RPC(Client_CancelSkillCast)¸¦ È£ÃâÇÏ¿© Å¬¶óÀÌ¾ðÆ®ÀÇ ¿¹Ãø ¿¬ÃâÀ» ·Ñ¹é½ÃÅµ´Ï´Ù.
+    if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+    {
+        PlayerChar->ExecuteSkillCastFromController(SkillSlotIndex, TargetLocation, TargetActor);
+    }
 
-	// ½ºÅ³»ç¿ë °ËÁõÀ» ÄÁÆ®·Ñ·¯ÀÇ ÀÌ°÷ÀÎµ¥,°¡´ÉÇÑÁö È®ÀÎÇÏ±âÀ§ÇÑ µ¥ÀÌÅÍ¸¦ ¹ÞÀ»·Á¸é ÀÎÅÍÆäÀÌ½º³ª µ¨¸®°ÔÀÌÆ®·Î ¿¬°áÇØ¾ßÇÒµí.
-	// Ä³¸¯ÅÍÇÑÅ× ¹ÞÀ» µ¥ÀÌÅÍ´Â AControlledCombatCharacter->GetStat() °°Àº Çü½ÄÀ¸·Î Ã³¸®ÇÏ´õ¶óµµ
-	// ¾îÂ÷ÇÇ ÇÃ·¹ÀÌ¾î°¡ Á¶ÀÛ°¡´ÉÇÑ Ä³¸¯ÅÍ´Â AControlledCombatCharacter ¹Û¿¡ ¾øÀ¸¹Ç·Î,AMonster³ª ANPC¸¦ Á¶Á¾ÇÒ°Ô ¾Æ´Ï¶ó¸é ±¦ÂúÀ»Áöµµ?
-	// ¼³·É ¸ó½ºÅÍ¸¦ Á¶ÀÛÇÏ´õ¶óµµ ±×°Ç ²®´ë±â(¸Å½¬³ª ½ºÅ³UI)¸¸ AMonsterÀÌ°í AControlledCombatCharacter ÀÏµí?
+	// ì˜¤ì§ ì„œë²„ ê¶Œí•œ(Authority)ì—ì„œë§Œ ì‹¤í–‰ë©ë‹ˆë‹¤.
+	// TODO: [ì „íˆ¬ ì»´í¬ë„ŒíŠ¸ ë° ì„œë¸Œì‹œìŠ¤í…œ ì—°ë™ í›„ êµ¬í˜„]
+	// 1. ControlledCombatCharacterì—ì„œ UMEOSkillComponentë¥¼ ê°€ì ¸ì˜µë‹ˆë‹¤.
+	// 2. UMEOResourceSubsystemì„ í†µí•´ ë§ˆë‚˜/ì •ì‹ ë ¥ ìž”ì—¬ëŸ‰ì„ ê²€ì¦í•˜ê³  ì°¨ê°í•©ë‹ˆë‹¤.
+	// 3. ìŠ¤í‚¬ ì¿¨íƒ€ìž„(ICD)ì„ ê²€ì¦í•œ ë’¤ ì‹¤ì œ íˆ¬ì‚¬ì²´ ìŠ¤í°(UMEOPoolingSubsystem) ë° ë°ë¯¸ì§€ ì—°ì‚°ì„ ì§‘í–‰í•©ë‹ˆë‹¤.
+	// 4. ê²€ì¦ ì‹¤íŒ¨ ì‹œ Client RPC(Client_CancelSkillCast)ë¥¼ í˜¸ì¶œí•˜ì—¬ í´ë¼ì´ì–¸íŠ¸ì˜ ì˜ˆì¸¡ ì—°ì¶œì„ ë¡¤ë°±ì‹œí‚µë‹ˆë‹¤.
+
+	// ìŠ¤í‚¬ì‚¬ìš© ê²€ì¦ì„ ì»¨íŠ¸ë¡¤ëŸ¬ì˜ ì´ê³³ì¸ë°,ê°€ëŠ¥í•œì§€ í™•ì¸í•˜ê¸°ìœ„í•œ ë°ì´í„°ë¥¼ ë°›ì„ë ¤ë©´ ì¸í„°íŽ˜ì´ìŠ¤ë‚˜ ë¸ë¦¬ê²Œì´íŠ¸ë¡œ ì—°ê²°í•´ì•¼í• ë“¯.
+	// ìºë¦­í„°í•œí…Œ ë°›ì„ ë°ì´í„°ëŠ” AControlledCombatCharacter->GetStat() ê°™ì€ í˜•ì‹ìœ¼ë¡œ ì²˜ë¦¬í•˜ë”ë¼ë„
+	// ì–´ì°¨í”¼ í”Œë ˆì´ì–´ê°€ ì¡°ìž‘ê°€ëŠ¥í•œ ìºë¦­í„°ëŠ” AControlledCombatCharacter ë°–ì— ì—†ìœ¼ë¯€ë¡œ,AMonsterë‚˜ ANPCë¥¼ ì¡°ì¢…í• ê²Œ ì•„ë‹ˆë¼ë©´ ê´œì°®ì„ì§€ë„?
+	// ì„¤ë ¹ ëª¬ìŠ¤í„°ë¥¼ ì¡°ìž‘í•˜ë”ë¼ë„ ê·¸ê±´ ê»ëŒ€ê¸°(ë§¤ì‰¬ë‚˜ ìŠ¤í‚¬UI)ë§Œ AMonsterì´ê³  AControlledCombatCharacter ì¼ë“¯?
 }
 
 // =============================================================================
@@ -341,7 +356,7 @@ void AMEOPlayerController::OnInputZoom(float AxisValue)
 AActor* AMEOPlayerController::GetActorUnderCursor() const
 {
 	FHitResult HitResult;
-	//	Visibility Ã¤³ÎÀ» ±âÁØÀ¸·Î ¸¶¿ì½º Ä¿¼­ ¾Æ·¡¿¡ ¸ó½ºÅÍ,»óÀÚ,µå¶ø ¾ÆÀÌÅÛÀ» Æ®·¹ÀÌ½ÌÀ» ÇÔ
+	//	Visibility ì±„ë„ì„ ê¸°ì¤€ìœ¼ë¡œ ë§ˆìš°ìŠ¤ ì»¤ì„œ ì•„ëž˜ì— ëª¬ìŠ¤í„°,ìƒìž,ë“œëž ì•„ì´í…œì„ íŠ¸ë ˆì´ì‹±ì„ í•¨
 	if (GetHitResultUnderCursor(ECC_Visibility, false, HitResult))
 	{
 		return HitResult.GetActor();
@@ -353,7 +368,7 @@ AActor* AMEOPlayerController::GetActorUnderCursor() const
 bool AMEOPlayerController::GetMouseCursorWorldLocation(FVector& OutWorldLocation) const
 {
 	FHitResult HitResult;
-	//	ÁöÇü ¹× ¹Ù´Ú ÆÇÁ¤À» À§ÇØ ECC_Visibility Ã¤³Î·Î ·¹ÀÌÄÉ½ºÆ®¸¦ ¼öÇà.
+	//	ì§€í˜• ë° ë°”ë‹¥ íŒì •ì„ ìœ„í•´ ECC_Visibility ì±„ë„ë¡œ ë ˆì´ì¼€ìŠ¤íŠ¸ë¥¼ ìˆ˜í–‰.
 	if (GetHitResultUnderCursor(ECC_Visibility, false, HitResult))
 	{
 		OutWorldLocation = HitResult.ImpactPoint;
@@ -362,25 +377,25 @@ bool AMEOPlayerController::GetMouseCursorWorldLocation(FVector& OutWorldLocation
 
 	return false;
 
-	// ÀÌµ¿ ¹æ½ÄÀ» WASD·Î ÇÒ°ÍÀÌ±â ¶§¹®¿¡ ÁöÇü¹× ¹Ù´Ú ÆÇÁ¤À» ¸¶¿ì½ºÄ¿¼­·Î ¾Ë¾Æ¾ß ÇÏ´Â ÀÌÀ¯°¡ ÀÏ´Ü µüÈ÷ ¾øÀ»°ÍÀ¸·Î º¸ÀÓ
-	// È¤½Ã¸ð¸£´Ï ÄÚµå´Â ³Ö¾îµÎ°í ÁÖ¼®Ã³¸® ÇÒµí
+	// ì´ë™ ë°©ì‹ì„ WASDë¡œ í• ê²ƒì´ê¸° ë•Œë¬¸ì— ì§€í˜•ë° ë°”ë‹¥ íŒì •ì„ ë§ˆìš°ìŠ¤ì»¤ì„œë¡œ ì•Œì•„ì•¼ í•˜ëŠ” ì´ìœ ê°€ ì¼ë‹¨ ë”±ížˆ ì—†ì„ê²ƒìœ¼ë¡œ ë³´ìž„
+	// í˜¹ì‹œëª¨ë¥´ë‹ˆ ì½”ë“œëŠ” ë„£ì–´ë‘ê³  ì£¼ì„ì²˜ë¦¬ í• ë“¯
 }
 
 AMEOHUD* AMEOPlayerController::GetMEOHUD() const
 {
-	// TODO: [AMEOHUD Å¬·¡½º ±¸Çö ÈÄ Cast ¹ÝÈ¯]
+	// TODO: [AMEOHUD í´ëž˜ìŠ¤ êµ¬í˜„ í›„ Cast ë°˜í™˜]
 	// return Cast<AMEOHUD>(GetHUD());
 
 	return nullptr;
 }
 void AMEOPlayerController::RequestToggleUI(EMEOUIWindowType WindowType)
 {
-	// ÇÃ·¹ÀÌ¾î ÄÁÆ®·Ñ·¯°¡ Á÷Á¢ À§Á¬À» »ý¼º/Á¦¾îÇÏÁö ¾Ê°í, HUD ¾×ÅÍ·Î Åä±Û ¸í·ÉÀ» À§ÀÓÇÏ¿© °áÇÕµµ¸¦ ³·Ãä´Ï´Ù.
-	// TODO: [AMEOHUD Å¬·¡½º ±¸Çö ÈÄ ¿¬µ¿]
+	// í”Œë ˆì´ì–´ ì»¨íŠ¸ë¡¤ëŸ¬ê°€ ì§ì ‘ ìœ„ì ¯ì„ ìƒì„±/ì œì–´í•˜ì§€ ì•Šê³ , HUD ì•¡í„°ë¡œ í† ê¸€ ëª…ë ¹ì„ ìœ„ìž„í•˜ì—¬ ê²°í•©ë„ë¥¼ ë‚®ì¶¥ë‹ˆë‹¤.
+	// TODO: [AMEOHUD í´ëž˜ìŠ¤ êµ¬í˜„ í›„ ì—°ë™]
 	// if (AMEOHUD* MEOHUD = GetMEOHUD())
 	// {
 	//     MEOHUD->ToggleUIWindow(WindowType);
 	// } (void)WindowType;
 
-	// UIÃâ·ÂÀ» ±¸ÇöÀ» ÇÏ´Â°Ô ¾Æ´Ï¶ó ±¸ÇöµÈ UI¸¦ Ãâ·ÂÇÏµµ·Ï ¿äÃ»À» º¸³»´Â °÷ÀÌ´Ù.
+	// UIì¶œë ¥ì„ êµ¬í˜„ì„ í•˜ëŠ”ê²Œ ì•„ë‹ˆë¼ êµ¬í˜„ëœ UIë¥¼ ì¶œë ¥í•˜ë„ë¡ ìš”ì²­ì„ ë³´ë‚´ëŠ” ê³³ì´ë‹¤.
 }

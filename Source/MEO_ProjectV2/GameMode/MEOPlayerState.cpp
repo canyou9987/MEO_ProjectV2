@@ -1,22 +1,23 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
+#include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
 #include "Net/UnrealNetwork.h"
 
 AMEOPlayerState::AMEOPlayerState()
 {
-	//	ÆÄÀÌ UI ¹× »óÅÂ µ¿±âÈ­ ÁÖ±â¸¦ ÃÊ´Ù 10È¸·Î ¼³Á¤ÇÏ¿© ´ë¿ªÆø Àı¾à
+	//	íŒŒì´ UI ë° ìƒíƒœ ë™ê¸°í™” ì£¼ê¸°ë¥¼ ì´ˆë‹¤ 10íšŒë¡œ ì„¤ì •í•˜ì—¬ ëŒ€ì—­í­ ì ˆì•½
 	SetNetUpdateFrequency(10.0f);	
-	//	ÈÄ¿¡ º¸¸é¼­ Á¶Á¤ÇØ¾ß ÇÑ´Ù¸é 
-	//	flaot UpdateFrequency = 10.0f; ·Î ´ëÃ¼
+	//	í›„ì— ë³´ë©´ì„œ ì¡°ì •í•´ì•¼ í•œë‹¤ë©´ 
+	//	flaot UpdateFrequency = 10.0f; ë¡œ ëŒ€ì²´
 }
 
 void AMEOPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	//	¼¼¼Ç ³» ¸ğµç Å¬¶óÀÌ¾ğÆ®¿¡ µ¿±âÈ­ÇÒ ¿µ¼Ó µ¥ÀÌÅÍ µî·Ï
+	//	ì„¸ì…˜ ë‚´ ëª¨ë“  í´ë¼ì´ì–¸íŠ¸ì— ë™ê¸°í™”í•  ì˜ì† ë°ì´í„° ë“±ë¡
 	DOREPLIFETIME(AMEOPlayerState, LevelData);
 	DOREPLIFETIME(AMEOPlayerState, MainInventoryData);
 	DOREPLIFETIME(AMEOPlayerState, ReplicatedEquippedItems);
@@ -30,7 +31,7 @@ void AMEOPlayerState::SetEquippedItemsFromMaps(const TMap<EMEOEquipmentSlot, FME
 {
 	EquippedItemsData = NewEquipmentMap;
 
-	//	¼­¹ö ±ÇÇÑÀÏ °æ¿ì Å¬¶óÀÌ¾ğÆ® º¹Á¦¿ë ¹è¿­(ReplicatedEquippedItems) µµ ÇÔ²² °»½Å
+	//	ì„œë²„ ê¶Œí•œì¼ ê²½ìš° í´ë¼ì´ì–¸íŠ¸ ë³µì œìš© ë°°ì—´(ReplicatedEquippedItems) ë„ í•¨ê»˜ ê°±ì‹ 
 	if (HasAuthority())
 	{
 		ReplicatedEquippedItems.Empty(NewEquipmentMap.Num());
@@ -42,7 +43,7 @@ void AMEOPlayerState::SetEquippedItemsFromMaps(const TMap<EMEOEquipmentSlot, FME
 			ReplicatedEquippedItems.Add(Entry);
 		}
 
-		//	¼­¹ö ·ÎÄÃ È¯°æ¿¡¼­µµ UI °»½Å µ¨¸®°ÔÀÌÆ® Áï½Ã ºê·ÎµåÄ³½ºÆ®
+		//	ì„œë²„ ë¡œì»¬ í™˜ê²½ì—ì„œë„ UI ê°±ì‹  ë¸ë¦¬ê²Œì´íŠ¸ ì¦‰ì‹œ ë¸Œë¡œë“œìºìŠ¤íŠ¸
 		OnEquipmentUpdated.Broadcast();
 	}
 }
@@ -54,42 +55,47 @@ void AMEOPlayerState::SyncDataToCharacter(APawn* TargetCharacter)
 		return;
 	}
 
-	// TODO: [AMEOPlayerCharacter ¹× Layer 3 ÄÄÆ÷³ÍÆ® ±¸Çö ÈÄ ¿¬µ¿]
-	// 1. TargetCharacterÀÇ UMEOInventoryComponent¸¦ Á¶È¸ÇØ MainInventoryData ¹× EquippedItemsData ÁÖÀÔ
-	// 2. TargetCharacterÀÇ UMEOSkillComponent¸¦ Á¶È¸ÇØ EquippedSkillsData ÁÖÀÔ ¹× º¸Á¶ Áª µ¥ÄÚ·¹ÀÌÅÍ ºôµå
-	// 3. TargetCharacterÀÇ UMEOPassiveTreeComponent¸¦ Á¶È¸ÇØ Common/WeaponSet1/WeaponSet2 ³ëµå ÁÖÀÔ ÈÄ ½ºÅÈ Àç°è»ê
+    if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(TargetCharacter))
+    {
+        PlayerChar->InitializeFromPlayerState(this);
+    }
 
-	// Áï ¾ÆÀÌÅÛÀÌ³ª ÆĞ½ÃºêÆ®¸® µîµîÀÇ ½ºÅİÀº AMEOPlayerStateÀ¸·Î ¿Ã°ÍÀÌ°í
-	// µ¥ÀÌÅÍ´Â ´ÙÀ½°ú °°Àº °æ·Î·Î ÁÖÀÔÀÌ µÉµí
+	// TODO: [AMEOPlayerCharacter ë° Layer 3 ì»´í¬ë„ŒíŠ¸ êµ¬í˜„ í›„ ì—°ë™]
+	// 1. TargetCharacterì˜ UMEOInventoryComponentë¥¼ ì¡°íšŒí•´ MainInventoryData ë° EquippedItemsData ì£¼ì…
+	// 2. TargetCharacterì˜ UMEOSkillComponentë¥¼ ì¡°íšŒí•´ EquippedSkillsData ì£¼ì… ë° ë³´ì¡° ì ¬ ë°ì½”ë ˆì´í„° ë¹Œë“œ
+	// 3. TargetCharacterì˜ UMEOPassiveTreeComponentë¥¼ ì¡°íšŒí•´ Common/WeaponSet1/WeaponSet2 ë…¸ë“œ ì£¼ì… í›„ ìŠ¤íƒ¯ ì¬ê³„ì‚°
+
+	// ì¦‰ ì•„ì´í…œì´ë‚˜ íŒ¨ì‹œë¸ŒíŠ¸ë¦¬ ë“±ë“±ì˜ ìŠ¤í…Ÿì€ AMEOPlayerStateìœ¼ë¡œ ì˜¬ê²ƒì´ê³ 
+	// ë°ì´í„°ëŠ” ë‹¤ìŒê³¼ ê°™ì€ ê²½ë¡œë¡œ ì£¼ì…ì´ ë ë“¯
 	// AMEOPlayerState->TargetCharacter->UMEOInventoryComponent
 	
-	// ½±°Ô °£´Ù¸é Getter¸¦ ¸¸µé¾î¼­ 
+	// ì‰½ê²Œ ê°„ë‹¤ë©´ Getterë¥¼ ë§Œë“¤ì–´ì„œ 
 	// TargetInventoryComponent = TargetCharacter->GetMEOInventoryComponent();
 	// TargetInventoryComponent->SetMainInventoryData(MainInventoryData);
-	// ¸¦ ÇØ¹ö¸®¸é ±×¸¸ÀÌ°í
+	// ë¥¼ í•´ë²„ë¦¬ë©´ ê·¸ë§Œì´ê³ 
 
-	// PlayerStateÀÇ ¿ªÈ°À» Á¦ÇÑÇÏ°í ½Í´Ù¸é
+	// PlayerStateì˜ ì—­í™œì„ ì œí•œí•˜ê³  ì‹¶ë‹¤ë©´
 	// TargetCharacter->SetMainInventoryData(MainInventoryData);
-	// TargetCharacter ³»ºÎ¿¡¼­ TargetInventoryComponent->SetMainInventoryData(MainInventoryData);
-	// ¸¦ ÇÏ¸é ±×¸¸ÀÌ°í.
+	// TargetCharacter ë‚´ë¶€ì—ì„œ TargetInventoryComponent->SetMainInventoryData(MainInventoryData);
+	// ë¥¼ í•˜ë©´ ê·¸ë§Œì´ê³ .
 
-	// Â÷ÀÌÁ¡Àº UMEOInventoryComponent¸¦ ´©±¸±îÁö Æ÷ÇÔÇÏ´ÂÁö Â÷ÀÌ ÀÎ°Í °°´Ù.
-	// ÀÎÅÍÆäÀÌ½º¸¦ ¾´´Ù¸é ±× ´©±¸µµ UMEOInventoryComponent¸¦ Æ÷ÇÔÀ» ¾È½ÃÅ³¼öµµ ÀÖ´Ù.
-	// (¿¹½Ã: IMEOInventoryInterface)
+	// ì°¨ì´ì ì€ UMEOInventoryComponentë¥¼ ëˆ„êµ¬ê¹Œì§€ í¬í•¨í•˜ëŠ”ì§€ ì°¨ì´ ì¸ê²ƒ ê°™ë‹¤.
+	// ì¸í„°í˜ì´ìŠ¤ë¥¼ ì“´ë‹¤ë©´ ê·¸ ëˆ„êµ¬ë„ UMEOInventoryComponentë¥¼ í¬í•¨ì„ ì•ˆì‹œí‚¬ìˆ˜ë„ ìˆë‹¤.
+	// (ì˜ˆì‹œ: IMEOInventoryInterface)
 
-	//	È®½ÇÇÑ°Ç ½ºÅİ¿¬»êÀÌ³ª,½ºÅ³µ¥¹ÌÁö °è»ê,È¸ÇÇÀ²°ú ¹æ¾îµµ·Î µû¸¥ µ¥¹ÌÁö °è»êX
-	//	ÀÌ°ÍµéÀº ¿¬»êÇÏ±âÀ§ÇØ µ¥ÀÌÅÍ¸¦ °¡Áö°í ÀÖ°í ¾÷µ¥ÀÌÆ® ½ÃÄÑÁÖ´Â°÷ O
+	//	í™•ì‹¤í•œê±´ ìŠ¤í…Ÿì—°ì‚°ì´ë‚˜,ìŠ¤í‚¬ë°ë¯¸ì§€ ê³„ì‚°,íšŒí”¼ìœ¨ê³¼ ë°©ì–´ë„ë¡œ ë”°ë¥¸ ë°ë¯¸ì§€ ê³„ì‚°X
+	//	ì´ê²ƒë“¤ì€ ì—°ì‚°í•˜ê¸°ìœ„í•´ ë°ì´í„°ë¥¼ ê°€ì§€ê³  ìˆê³  ì—…ë°ì´íŠ¸ ì‹œì¼œì£¼ëŠ”ê³³ O
 }
 
 void AMEOPlayerState::OnRep_PlayerLevelData()
 {
-	//	°æÇèÄ¡ ¹Ù, ÇöÀç ·¹º§, ¹Ì»ç¿ë ÆĞ½Ãºê Æ÷ÀÎÆ® ¾Ë¸² UI °»½Å Æ®¸®°Å
+	//	ê²½í—˜ì¹˜ ë°”, í˜„ì¬ ë ˆë²¨, ë¯¸ì‚¬ìš© íŒ¨ì‹œë¸Œ í¬ì¸íŠ¸ ì•Œë¦¼ UI ê°±ì‹  íŠ¸ë¦¬ê±°
 	OnPlayerLevelDataUpdated.Broadcast(LevelData);
 }
 
 void AMEOPlayerState::OnRep_EquippedItemsData()
 {
-	//	¼­¹ö·ÎºÎÅÍ º¹Á¦µÈ ¹è¿­À» Å¬¶óÀÌ¾ğÆ® ·ÎÄÃ TMapÀ¸·Î Àç±¸Ãà
+	//	ì„œë²„ë¡œë¶€í„° ë³µì œëœ ë°°ì—´ì„ í´ë¼ì´ì–¸íŠ¸ ë¡œì»¬ TMapìœ¼ë¡œ ì¬êµ¬ì¶•
 	EquippedItemsData.Empty(ReplicatedEquippedItems.Num());
 	for (const FMEOEquippedItemEntry& Entry : ReplicatedEquippedItems)
 	{
@@ -101,6 +107,6 @@ void AMEOPlayerState::OnRep_EquippedItemsData()
 
 void AMEOPlayerState::OnRep_EquippedSkillsData()
 {
-	//	ÇÏ´Ü ½ºÅ³ Äü½½·Ô ¾ÆÀÌÄÜ ¹× ¼ÒÄÏ ¸µÅ© UI °»½Å Æ®¸®°Å
+	//	í•˜ë‹¨ ìŠ¤í‚¬ í€µìŠ¬ë¡¯ ì•„ì´ì½˜ ë° ì†Œì¼“ ë§í¬ UI ê°±ì‹  íŠ¸ë¦¬ê±°
 	OnSkillsUpdated.Broadcast();
 }

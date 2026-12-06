@@ -3,6 +3,8 @@
 
 #include "MEO_ProjectV2/SubSystem/MEOAilmentSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEODiceSubsystem.h"
+#include "MEO_ProjectV2/Character/MEOCharacterBase.h"
+#include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "Engine/World.h"
 
 void UMEOAilmentSubsystem::Tick(float DeltaTime)
@@ -241,7 +243,18 @@ void UMEOAilmentSubsystem::ExcuteDoTTickDamage(AActor* TargetActor, const FMEOAc
 
     // TODO: [Layer 3 UMEOStatusComponent 구현 후 연동]
     // TargetActor의 UMEOStatusComponent를 조회하여 TickDamage만큼 생명력 직접 차감 호출
-    (void)TickDamage;
+    //(void)TickDamage;
+    if (AMEOCharacterBase* TargetChar = Cast<AMEOCharacterBase>(TargetActor))
+    {
+        if (UMEOStatComponent* StatComp = TargetChar->GetStatComponent())
+        {
+            // 출혈은 ES를 우회해 생명력 직격, 점화/중독은 ES 우선 흡수 후 초과분 생명력 차감
+            const float CurrentES = StatComp->GetResourcePool().CurrentEnergyShield;
+            const float ESDamage = (Ailment.AilmentType == EMEOAilmentType::Bleed) ? 0.0f : FMath::Min(CurrentES, TickDamage);
+            const float LifeDamage = FMath::Max(0.0f, TickDamage - ESDamage);
+            StatComp->ApplyMitigatedDamage(LifeDamage, ESDamage);
+        }
+    }
 
     //  화염,중독, 등등이 있을텐데 이것은 UMEOStatusComponent를 구현한뒤에 할수있는 문제인가?
 
