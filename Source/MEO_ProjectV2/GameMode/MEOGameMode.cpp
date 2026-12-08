@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "MEO_ProjectV2/GameMode/MEOGameMode.h"
@@ -8,50 +8,80 @@
 #include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "MEO_ProjectV2/GameMode/MEOCameraPawn.h"
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
+#include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
+#include "MEO_ProjectV2/Character/MEOMonsterBase.h"
+#include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
+#include "MEO_ProjectV2/World/MEOLootItemActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 AMEOGameMode::AMEOGameMode()
 {
-	//	µ¶¸³ Ä«¸Ş¶ó ¾ÆÅ°ÅØÃ³¿¡ µû¶ó DefaultPawnÀº CameraPawnÀ¸·Î ¼³Á¤
+	//	ë…ë¦½ ì¹´ë©”ë¼ ì•„í‚¤í…ì²˜ì— ë”°ë¼ DefaultPawnì€ CameraPawnìœ¼ë¡œ ì„¤ì •
 	DefaultPawnClass = AMEOCameraPawn::StaticClass();
 	PlayerControllerClass = AMEOPlayerController::StaticClass();
 	HUDClass = AMEOHUD::StaticClass();
 	GameStateClass = AMEOGameState::StaticClass();
 	PlayerStateClass = AMEOPlayerState::StaticClass();
-
-	// Áö±İ C++ Å¬·¡½º µé·Î ÇÏµåÄÚµùÀÌ µÇ¾î ÀÖ´Â »óÅÂÀÌÁö¸¸,
-	// ÃßÈÄ ´Ù¸¥ Å¬·¡½º¸¦ ¹Ú¾Æ¾ßÇÏ´Â ÀÏÀÌ »ı±â°Å³ª(±×·²ÀÏÀº ¾ø´Ù)
-	// BPÈ­µÈ Å¬·¡½º¸¦ ¹Ú¾Æ¾ßÇÑ´Ù¸é,¼ÒÄÏÇüÅÂ·Î ¸¸µé¾î¼­ BP_MEOGameMode¿¡¼­ „Œ´Â Çü½ÄÀ¸·Î
-	// º¯¼öÈ­ ½ÃÅ°´Â°Íµµ ÁÁÀº ¹æ¾ÈÀÏ°Í °°´Ù.
+    LootItemActorClass = AMEOLootItemActor::StaticClass();
+	// ì§€ê¸ˆ C++ í´ë˜ìŠ¤ ë“¤ë¡œ í•˜ë“œì½”ë”©ì´ ë˜ì–´ ìˆëŠ” ìƒíƒœì´ì§€ë§Œ,
+	// ì¶”í›„ ë‹¤ë¥¸ í´ë˜ìŠ¤ë¥¼ ë°•ì•„ì•¼í•˜ëŠ” ì¼ì´ ìƒê¸°ê±°ë‚˜(ê·¸ëŸ´ì¼ì€ ì—†ë‹¤)
+	// BPí™”ëœ í´ë˜ìŠ¤ë¥¼ ë°•ì•„ì•¼í•œë‹¤ë©´,ì†Œì¼“í˜•íƒœë¡œ ë§Œë“¤ì–´ì„œ BP_MEOGameModeì—ì„œ ê¼³ëŠ” í˜•ì‹ìœ¼ë¡œ
+	// ë³€ìˆ˜í™” ì‹œí‚¤ëŠ”ê²ƒë„ ì¢‹ì€ ë°©ì•ˆì¼ê²ƒ ê°™ë‹¤.
 }
 
 void AMEOGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
 {
 	Super::InitGame(MapName, Options, ErrorMessage);
 
-	//	»õ ¸Ê ÀÎ½ºÅÏ½º ½ÃÀÛ½Ã Æ÷Å» ÀÜ¿©È½¼ö ÃÊ±âÈ­
+	//	ìƒˆ ë§µ ì¸ìŠ¤í„´ìŠ¤ ì‹œì‘ì‹œ í¬íƒˆ ì”ì—¬íšŸìˆ˜ ì´ˆê¸°í™”
 	RemainingPortalUses = MaxPortal;
 
-	//	±×·³ Áß°í ¸Ê ÀÎ½ºÅÏ½º´Â Æ÷Å» ÀÜ¿© È½¼ö¸¦ ¾î¶»°Ô Ã¼Å©ÇÏÁö?
-	//	Àº½ÅÃ³ ¸Ê°ú ´øÀü ¸ÊÀ» ¿Ô´Ù°¬´Ù °Å¸±ÅÙµ¥,´øÀü ¸ÊÀÇ ÀÎ½ºÅÏ½º Á¤º¸¿Í Æ÷Å»È½¼ö´Â ¾îµû ÀúÀåÇØ ³õ´Â°ÅÁö?
-	//	´øÀü ¸ÊÀ» µ¹´Ù°¡ Àá½Ã Àº½ÅÃ³¸¦ µé¾î°¡µµ,ÀÎ½ºÅÏ½º Á¤º¸¸¦ ÃÖ¼Ò 6~10ºĞÁ¤µµ´Â °¡Áö°í ÀÖ¾î¾ßÇÏ´Âµ¥?
+	//	ê·¸ëŸ¼ ì¤‘ê³  ë§µ ì¸ìŠ¤í„´ìŠ¤ëŠ” í¬íƒˆ ì”ì—¬ íšŸìˆ˜ë¥¼ ì–´ë–»ê²Œ ì²´í¬í•˜ì§€?
+	//	ì€ì‹ ì²˜ ë§µê³¼ ë˜ì „ ë§µì„ ì™”ë‹¤ê°”ë‹¤ ê±°ë¦´í…ë°,ë˜ì „ ë§µì˜ ì¸ìŠ¤í„´ìŠ¤ ì •ë³´ì™€ í¬íƒˆíšŸìˆ˜ëŠ” ì–´ë”° ì €ì¥í•´ ë†“ëŠ”ê±°ì§€?
+	//	ë˜ì „ ë§µì„ ëŒë‹¤ê°€ ì ì‹œ ì€ì‹ ì²˜ë¥¼ ë“¤ì–´ê°€ë„,ì¸ìŠ¤í„´ìŠ¤ ì •ë³´ë¥¼ ìµœì†Œ 6~10ë¶„ì •ë„ëŠ” ê°€ì§€ê³  ìˆì–´ì•¼í•˜ëŠ”ë°?
+
+    /*
+    * ë‹µë³€:
+    * 
+    ì–¸ë¦¬ì–¼ì—ì„œ ë ˆë²¨ ì´ë™(ServerTravel)ì´ ì¼ì–´ë‚˜ë©´ GameModeì™€ GameStateëŠ” íŒŒê´´ë˜ê³  ìƒˆë¡œ ìƒì„±ë©ë‹ˆë‹¤.
+
+    ë”°ë¼ì„œ ë˜ì „ê³¼ ì€ì‹ ì²˜ë¥¼ ì˜¤ê°ˆ ë•Œ ì¸ìŠ¤í„´ìŠ¤ ì •ë³´(ë§µ ì‹œë“œ, ì”ì—¬ í¬íƒˆ ìˆ˜, ë§Œë£Œ íƒ€ì´ë¨¸)ë¥¼ ìœ ì§€í•˜ë ¤ë©´ ë ˆë²¨ ì „í™˜ì—ë„
+    íŒŒê´´ë˜ì§€ ì•ŠëŠ” UMEOGameInstance (ë˜ëŠ” UGameInstanceSubsystemì¸ UMEOMapManagerSubsystem)ì— FGuid InstanceId í‚¤ë¡œ
+    ì¸ìŠ¤í„´ìŠ¤ ìƒíƒœë¥¼ ìºì‹±í•´ ë‘ì–´ì•¼ í•©ë‹ˆë‹¤.
+    */
+
+}
+
+void AMEOGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+
+    //  ë ˆë²¨ì— ë¯¸ë¦¬ ë°°ì¹˜ëœ ëª¨ë“  ëª¬ìŠ¤í„°ì˜ ì „ë¦¬í’ˆ ë“œë ë¸ë¦¬ê²Œì´íŠ¸ ë°”ì¸ë”©
+    if (UWorld* World = GetWorld())
+    {
+        for (TActorIterator<AMEOMonsterBase> It(World); It; ++It)
+        {
+            RegisterMonster(*It);
+        }
+    }
 }
 
 void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
 {
-	//	Super::PostLogin ³»ºÎ¿¡¼­ DefaultPawnClass(AMEOCameraPawn) ½ºÆù ¹× OnPossess ½ÇÇà
+	//	Super::PostLogin ë‚´ë¶€ì—ì„œ DefaultPawnClass(AMEOCameraPawn) ìŠ¤í° ë° OnPossess ì‹¤í–‰
 	Super::PostLogin(NewPlayer);
 
 	AMEOPlayerState* MEOPS = NewPlayer ? NewPlayer->GetPlayerState<AMEOPlayerState>() : nullptr;
 	UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>();
 
-	//	1.GameInstanceÀÇ ÀúÀå µ¥ÀÌÅÍ¸¦ ·ÎµåÇÏ¿© ¼¼¼Ç ¿µ±¸ ÀúÀå¼Ò(PlayerState SSOT)¿¡ ÃÊ±â µ¥ÀÌÅÍ ÁÖÀÔ
+	//	1.GameInstanceì˜ ì €ì¥ ë°ì´í„°ë¥¼ ë¡œë“œí•˜ì—¬ ì„¸ì…˜ ì˜êµ¬ ì €ì¥ì†Œ(PlayerState SSOT)ì— ì´ˆê¸° ë°ì´í„° ì£¼ì…
 	if (MEOPS && MEOGI)
 	{
 		FMEOSaveGameData LoadedData;
 		if (MEOGI->LoadCharacterDataFromSlot(MEOGI->DefaultSaveSlotName, LoadedData))
 		{
-			//	ÇÃ·¹ÀÌ¾î ½ºÅ×ÀÌÆ® µ¥ÀÌÅÍ = ºÒ·¯¿Â ¼¼ÀÌºê µ¥ÀÌÅÍ
+			//	í”Œë ˆì´ì–´ ìŠ¤í…Œì´íŠ¸ ë°ì´í„° = ë¶ˆëŸ¬ì˜¨ ì„¸ì´ë¸Œ ë°ì´í„°
 			MEOPS->LevelData = LoadedData.SavedLevelData;
 			MEOPS->MainInventoryData = LoadedData.SavedInventory;
 			MEOPS->SetEquippedItemsFromMaps(LoadedData.SavedEquipment);
@@ -62,7 +92,7 @@ void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
 		}
 	}
 
-	//	2. ½ÇÁ¦ ÀüÅõ Ä³¸¯ÅÍ ¾×ÅÍ ½ºÆù ¹× Ä«¸Ş¶ó,HUD ¹ÙÀÎµù
+	//	2. ì‹¤ì œ ì „íˆ¬ ìºë¦­í„° ì•¡í„° ìŠ¤í° ë° ì¹´ë©”ë¼,HUD ë°”ì¸ë”©
 	RespawnPlayer(NewPlayer);
 }
 
@@ -74,20 +104,20 @@ void AMEOGameMode::HandlePlayerDeath(AController* VictimController, AActor* Kill
 		return;
 	}
 
-	//	1. µ¶¸³ Ä«¸Ş¶ó Æù¿¡ »ç¸Á ÅëÁö (Ä«¸Ş¶ó´Â ÆÄ±«µÇÁö ¾Ê°í »ç¸Á ÁÂÇ¥ À¯Áö ¶Ç´Â °üÀü ÀüÈ¯)
-	if (AMEOCameraPawn* CameraPawn = MEOPC->GetControlledCameraPawn())	//	ÇÃ·¹ÀÌ¾î ÄÁÆ®·Ñ·¯°¡ °¡Áø AMEOCameraPawn¸¦ Getter ÇÑ´Ù.
+	//	1. ë…ë¦½ ì¹´ë©”ë¼ í°ì— ì‚¬ë§ í†µì§€ (ì¹´ë©”ë¼ëŠ” íŒŒê´´ë˜ì§€ ì•Šê³  ì‚¬ë§ ì¢Œí‘œ ìœ ì§€ ë˜ëŠ” ê´€ì „ ì „í™˜)
+	if (AMEOCameraPawn* CameraPawn = MEOPC->GetControlledCameraPawn())	//	í”Œë ˆì´ì–´ ì»¨íŠ¸ë¡¤ëŸ¬ê°€ ê°€ì§„ AMEOCameraPawnë¥¼ Getter í•œë‹¤.
 	{
 		CameraPawn->OnTargetCharacterDied();
 	}
 
-	// 2. TODO: [°æÇèÄ¡/»ç¸Á Æä³ÎÆ¼ ¼­ºê½Ã½ºÅÛ ¿¬µ¿]
-	// ÇöÀç Áö¿ª ·¹º§(CurrentAreaLevel) ±âÁØ °æÇèÄ¡ Â÷°¨ ¿¬»ê ¼öÇà
+	// 2. TODO: [ê²½í—˜ì¹˜/ì‚¬ë§ í˜ë„í‹° ì„œë¸Œì‹œìŠ¤í…œ ì—°ë™]
+	// í˜„ì¬ ì§€ì—­ ë ˆë²¨(CurrentAreaLevel) ê¸°ì¤€ ê²½í—˜ì¹˜ ì°¨ê° ì—°ì‚° ìˆ˜í–‰
 	(void)Killer;
 
-	//	ÇÃ·¹ÀÌ¾î°¡ Á¶Á¾ÇÏ´Â Ä³¸¯ÅÍ°¡ Á×À¸¸é
-	//	ÇØ¾ßÇÏ´Â ÀÏµéÀ» Á¤¸®ÇÏ°í °ü¸®ÇÏ´Â°÷
-	//	¾îÂîº¸¸é ¼Ò¸êÀÚ ¿ªÈ°À» ÇÏ´Â°Ç°¡?
-	//	±×·³ ¸ó½ºÅÍ°¡ Á×À¸¸é °ü¸®´Â ´©°¡ÇØÁÖÁö?¾ÈÇØÁàµµ µÇ³ª?Áö ¾Ë¾Æ¼­ ÇÏ³ª?
+	//	í”Œë ˆì´ì–´ê°€ ì¡°ì¢…í•˜ëŠ” ìºë¦­í„°ê°€ ì£½ìœ¼ë©´
+	//	í•´ì•¼í•˜ëŠ” ì¼ë“¤ì„ ì •ë¦¬í•˜ê³  ê´€ë¦¬í•˜ëŠ”ê³³
+	//	ì–´ì°Œë³´ë©´ ì†Œë©¸ì ì—­í™œì„ í•˜ëŠ”ê±´ê°€?
+	//	ê·¸ëŸ¼ ëª¬ìŠ¤í„°ê°€ ì£½ìœ¼ë©´ ê´€ë¦¬ëŠ” ëˆ„ê°€í•´ì£¼ì§€?ì•ˆí•´ì¤˜ë„ ë˜ë‚˜?ì§€ ì•Œì•„ì„œ í•˜ë‚˜?
 	
 }
 
@@ -99,7 +129,7 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
 		return;
 	}
 
-	//	PlayerStart ÁöÁ¡ Å½»ö
+	//	PlayerStart ì§€ì  íƒìƒ‰
 	AActor* StartSpot = FindPlayerStart(MEOPC);
 	const FVector SpanwLoc = StartSpot ? StartSpot->GetActorLocation() : FVector::ZeroVector;
 	const FRotator SpawnRot = StartSpot ? StartSpot->GetActorRotation() : FRotator::ZeroRotator;
@@ -108,32 +138,41 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
 	SpawnParams.Owner = MEOPC;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
-	//	1. µ¶¸³ Ä«¸Ş¶ó Æù°ú ºĞ¸®µÈ ½ÇÁ¦ ÀüÅõ Ä³¸¯ÅÍ ¾×ÅÍ ½ºÆù
+	//	1. ë…ë¦½ ì¹´ë©”ë¼ í°ê³¼ ë¶„ë¦¬ëœ ì‹¤ì œ ì „íˆ¬ ìºë¦­í„° ì•¡í„° ìŠ¤í°
 	APawn* NewCharacter = GetWorld()->SpawnActor<APawn>(CombatCharacterClass, SpanwLoc, SpawnRot, SpawnParams);
 	if (NewCharacter)
 	{
-		//	2. Ä«¸Ş¶ó ÆùÀÇ ÃßÁ¾ ´ë»óÀ» ½Å±Ô Ä³¸¯ÅÍ·Î ¿¬°á
+        //  1-1. ì¸ë²¤í† ë¦¬ ì»´í¬ë„ŒíŠ¸ì— ì•„ì´í…€/ì ‘ì‚¬ ë§ˆìŠ¤í„° í…Œì´ë¸” ì£¼ì…
+        if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(NewCharacter))
+        {
+            if (UMEOInventoryComponent* InvComp = PlayerChar->GetInventoryComponent())
+            {
+                InvComp->SetItemDataTables(ItemBaseDataTable, AffixDataTable);
+            }
+        }
+
+		//	2. ì¹´ë©”ë¼ í°ì˜ ì¶”ì¢… ëŒ€ìƒì„ ì‹ ê·œ ìºë¦­í„°ë¡œ ì—°ê²° (Controllerì˜ ControlledCombatCharacterë„ í•¨ê»˜ ë“±ë¡ë¨)
 		MEOPC->BindCameraToCharacter(NewCharacter);
 
-		//	3. PlayerStateÀÇ ¿µ±¸ µ¥ÀÌÅÍ(SSOT)¸¦ ½Å±Ô Ä³¸¯ÅÍ ÄÄÆ÷³ÍÆ®·Î º¹¿ø
+		//	3. PlayerStateì˜ ì˜êµ¬ ë°ì´í„°(SSOT)ë¥¼ ì‹ ê·œ ìºë¦­í„° ì»´í¬ë„ŒíŠ¸ë¡œ ë³µì›
 		AMEOPlayerState* MEOPS = MEOPC->GetPlayerState<AMEOPlayerState>();
 		if (MEOPS)
 		{
 			MEOPS->SyncDataToCharacter(NewCharacter);
 		}
 
-		//	4. ÃÖ»óÀ§ HUD À§Á¬ÀÇ µ¨¸®°ÔÀÌÆ®¸¦ ½Å±Ô Ä³¸¯ÅÍ ÄÄÆ÷³ÍÆ®¿¡ Àç¿¬°á (UI Àç»ı¼º Æ¨±è ¹æÁö)
+		//	4. ìµœìƒìœ„ HUD ìœ„ì ¯ì˜ ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ ì‹ ê·œ ìºë¦­í„° ì»´í¬ë„ŒíŠ¸ì— ì¬ì—°ê²° (UI ì¬ìƒì„± íŠ•ê¹€ ë°©ì§€)
 		if (AMEOHUD* MEOHUD = MEOPC->GetMEOHUD())
 		{
 			MEOHUD->BindHUDToCharacter(NewCharacter, MEOPS);
-			//	MEOHUDÀÛ¼ºÈÄ ÁÖ¼® ÇØÁ¦ -> ÀÛ¼º¿Ï·á,ÇìÁ¦
+			//	MEOHUDì‘ì„±í›„ ì£¼ì„ í•´ì œ -> ì‘ì„±ì™„ë£Œ,í—¤ì œ
 		}
 	}
 }
 
 bool AMEOGameMode::RequestPortalUse(APlayerController* Player)
 {
-	//	À¯È¿ÇÏÁö ¾ÊÀº ¿äÃ»ÀÌ°Å³ª ÀÜ¿© Æ÷Å» È½¼ö°¡ 0ÀÌ¸é ÁøÀÔ Â÷´Ü
+	//	ìœ íš¨í•˜ì§€ ì•Šì€ ìš”ì²­ì´ê±°ë‚˜ ì”ì—¬ í¬íƒˆ íšŸìˆ˜ê°€ 0ì´ë©´ ì§„ì… ì°¨ë‹¨
 	if (!IsValid(Player) || RemainingPortalUses <= 0)
 	{
 		return false;
@@ -141,4 +180,44 @@ bool AMEOGameMode::RequestPortalUse(APlayerController* Player)
 
 	RemainingPortalUses--;
 	return true;
+}
+
+void AMEOGameMode::RegisterMonster(AMEOMonsterBase* Monster)
+{
+    if (IsValid(Monster))
+    {
+        Monster->OnMonsterLootDropped.RemoveDynamic(this, &AMEOGameMode::HandleMonsterLootDropped);
+        Monster->OnMonsterLootDropped.AddDynamic(this, &AMEOGameMode::HandleMonsterLootDropped);
+    }
+
+    //  ? ì—¬ê¸°ì„œ ì²˜ìŒ ë ˆì§€ìŠ¤íŠ¸ë¦¬ ë“±ë¡í•˜ëŠ”ê±° ì•„ë‹Œê°€? ê·¼ë° RemoveDynamicì„í•œë‹¤?
+    //  ì•ˆì „ì¥ì¹˜ì¸ê°€? í˜¹ì‹œ ìºì‹œë‚˜ ë°ì´í„° ì°Œêº¼ê¸°ê°€ ë‚¨ì•„ì„œ ì•ˆì „í•˜ê²Œ ìƒˆë¡œ ë“±ë¡í•˜ëŠ”ê±´ê°€?
+}
+
+void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
+{
+    UWorld* World = GetWorld();
+    if (!World || DroppedItems.IsEmpty())
+    {
+        return;
+    }
+
+    UClass* SpawnClass = LootItemActorClass ? LootItemActorClass.Get() : AMEOLootItemActor::StaticClass();
+
+    FActorSpawnParameters SpawnParams;
+    SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    for (const FMEOInventoryItemInstance& RawItem : DroppedItems)
+    {
+        FMEOInventoryItemInstance SpawnItem = RawItem;
+        if (!SpawnItem.InstanceId.IsValid())
+        {
+            SpawnItem.InstanceId = FGuid::NewGuid();
+        }
+
+        if (AMEOLootItemActor* LootActor = World->SpawnActor<AMEOLootItemActor>(SpawnClass, DropLocation, FRotator::ZeroRotator, SpawnParams))
+        {
+            LootActor->InitializeLootItem(SpawnItem, DropLocation);
+        }
+    }
 }

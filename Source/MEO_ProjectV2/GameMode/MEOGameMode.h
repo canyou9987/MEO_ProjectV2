@@ -1,11 +1,15 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
 #include "MEOGameMode.generated.h"
 
+class AMEOLootItemActor;
+class AMEOMonsterBase;
+class UDataTable;
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOGameMode : public AGameModeBase
@@ -16,30 +20,50 @@ public:
 	AMEOGameMode();
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+    virtual void BeginPlay() override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
 
-	//	ÇÃ·¹ÀÌ¾î Ä³¸¯ÅÍ »ç¸Á ½Ã È£Ãâ (°æÇèÄ¡ ÆĞ³ÎÆ¼ ¿¬»ê ¹× Ä«¸Ş¶ó ½ÃÁ¡ °íÁ¤ Ã³¸®)
+	//	í”Œë ˆì´ì–´ ìºë¦­í„° ì‚¬ë§ ì‹œ í˜¸ì¶œ (ê²½í—˜ì¹˜ íŒ¨ë„í‹° ì—°ì‚° ë° ì¹´ë©”ë¼ ì‹œì  ê³ ì • ì²˜ë¦¬)
 	UFUNCTION(BlueprintCallable, Category = "Rule Engine")
 	void HandlePlayerDeath(AController* VictimController, AActor* Killer);
 
-	//	½Å±Ô ÇÃ·¹ÀÌ¾î Ä³¸¯ÅÍ ¾×ÅÍ ½ºÆù ¹× PlayerState SSOT µ¥ÀÌÅÍ ÁÖÀÔ
+	//	ì‹ ê·œ í”Œë ˆì´ì–´ ìºë¦­í„° ì•¡í„° ìŠ¤í° ë° PlayerState SSOT ë°ì´í„° ì£¼ì…
 	UFUNCTION(BlueprintCallable, Category = "Rule Engine")
 	void RespawnPlayer(APlayerController* TargetController);
 
-	//	¸Ê Æ÷Å» »ç¿ë ¿äÃ» ¹× ÀÜ¿© È½¼ö Â÷°¨ °ËÁõ
+	//	ë§µ í¬íƒˆ ì‚¬ìš© ìš”ì²­ ë° ì”ì—¬ íšŸìˆ˜ ì°¨ê° ê²€ì¦
 	UFUNCTION(BlueprintCallable, Category = "Portal System")
 	bool RequestPortalUse(APlayerController* Player);
 
+    //  ë™ì  ìŠ¤í°ëœ ëª¬ìŠ¤í„´ì˜ ë“œë ì´ë²¤íŠ¸ë¥¼ GameModeì— ë“±ë¡
+    UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
+    void RegisterMonster(AMEOMonsterBase* Monster);
+
 protected:
-	//	¸Ê ÀÎ½ºÅÏ½º´ç Çã¿ëµÇ´Â ÃÖ´ë Æ÷Å» ÁøÀÔ È½¼ö
+    //  ëª¬ìŠ¤í„° ì‚¬ë§ ì‹œ ì „ë¦¬í’ˆ ì•¡í„° ì›”ë“œ ìŠ¤í° í•¸ë“¤ëŸ¬
+    UFUNCTION()
+    void HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
+
+	//	ë§µ ì¸ìŠ¤í„´ìŠ¤ë‹¹ í—ˆìš©ë˜ëŠ” ìµœëŒ€ í¬íƒˆ ì§„ì… íšŸìˆ˜
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Map Rules")
 	int32 MaxPortal = 6;
 
-	//	ÇöÀç ³²¾ÆÀÖ´Â Æ÷Å» »ç¿ë °¡´É È½¼ö
+	//	í˜„ì¬ ë‚¨ì•„ìˆëŠ” í¬íƒˆ ì‚¬ìš© ê°€ëŠ¥ íšŸìˆ˜
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Map Rules")
 	int32 RemainingPortalUses = 6;
 
-	//	½ÇÁ¦ ½ºÆùÇÒ ÇÃ·¹ÀÌ¾î ÀüÅõ Ä³¸¯ÅÍ Å¬·¡½º (AMEOPlayerCharacter ±¸Çö ÈÄ ºí·çÇÁ¸°Æ® ÇÒ´ç)
+	//	ì‹¤ì œ ìŠ¤í°í•  í”Œë ˆì´ì–´ ì „íˆ¬ ìºë¦­í„° í´ë˜ìŠ¤ (AMEOPlayerCharacter êµ¬í˜„ í›„ ë¸”ë£¨í”„ë¦°íŠ¸ í• ë‹¹)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Classes")
 	TSubclassOf<APawn> CombatCharacterClass;
+
+    //  ì›”ë“œ ë°”ë‹¥ì— ìŠ¤í°í•  ì „ë¦¬í’ˆ ì•¡í„° í´ë˜ìŠ¤ (BP_MEOLootItemActor í• ë‹¹, ë¯¸ì§€ì • ì‹œ ê¸°ë³¸ C++ í´ë˜ìŠ¤ ì‚¬ìš©)
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category = "Classes")
+    TSubclassOf<AMEOLootItemActor> LootItemActorClass;
+
+    //  ì¸ë²¤í† ë¦¬ ë° í¬ë˜í”„íŒ…ì— ì£¼ì…í•  ë§ˆìŠ¤í„° ë°ì´í„° í…Œì´ë¸”
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
+    TObjectPtr<UDataTable> ItemBaseDataTable = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
+    TObjectPtr<UDataTable> AffixDataTable = nullptr;
 };

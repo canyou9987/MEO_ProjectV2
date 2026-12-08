@@ -5,6 +5,8 @@
 #include "MEO_ProjectV2/GameMode/MEOCameraPawn.h"
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
 #include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
+#include "MEO_ProjectV2/World/MEOLootItemActor.h"
+#include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/Pawn.h"
@@ -98,6 +100,13 @@ void AMEOPlayerController::OnPossess(APawn* InPawn)
 	// 2. BindCameraToCharacter(ControlledCombatCharacter)를 호출해 카메라가 캐릭터를 추종하도록 연결합니다.
 	// 3. GetMEOHUD()->BindHUDToCharacter(...)를 호출해 체력/마나 구체 및 인벤토리 델리게이트를 UI에 바인딩합니다.
 	// 어떤 정보를 UI에 넘길지는 전투 캐릭터(AMEOPlayerCharacter)에서 구현
+}
+
+void AMEOPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+    DOREPLIFETIME(AMEOPlayerController, ControlledCombatCharacter);
 }
 
 void AMEOPlayerController::RequestSkillCast(int32 SkillSlotIndex, const FVector& TargetLocation,AActor* TargetActor)
@@ -269,6 +278,21 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
 	//	뭐 인벤토리 추가해야하는데 꽉찼을때,던전 포탈은 열려잇는데 횟수가 없을때,상자가 잠겨있을때(POE2에는 잠긴상자는 없다),일회용 성소를 사용했을때 등등
 	//	상호작용을 하더라도 각각의 조건이 맞지 않는다면 행동이 취소되어야만 한다.
 	//	상호작용은 좌클릭으로 진행하며 우선권이 제일높다.
+
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    //  1.월드 바닥에 전리품 액터 루팅 처리 (내부에서 서버 거리 검증 + 인벤토리 빈 슬룻  삽입 수행)
+    if (AMEOLootItemActor* LootActor = Cast<AMEOLootItemActor>(TargetInteractable))
+    {
+        LootActor->TryPickupByPlayer(PlayerChar);
+        return;
+        //  아이템이 "플레이어야 날 가져가" 하는꼴인가?
+    }
+
 }
 
 bool AMEOPlayerController::Server_RequestDodgeRoll_Validate(FVector_NetQuantize RollDirection)
@@ -339,6 +363,12 @@ void AMEOPlayerController::Server_RequestSkillCast_Implementation(int SkillSlotI
 
 void AMEOPlayerController::BindCameraToCharacter(AActor* CharacterActor)
 {
+    //  독립 카메라와 분리된 실제 조종 전투 캐릭터 참조 등록
+    if (APawn* CombatPawn = Cast<APawn>(CharacterActor))
+    {
+        ControlledCombatCharacter = CombatPawn;
+    }
+
 	if (IsValid(ControlledCameraPawn))
 	{
 		ControlledCameraPawn->SetTargetCharacter(CharacterActor);

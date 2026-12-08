@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -23,113 +23,113 @@ public:
 	virtual void PlayerTick(float DeltaTime) override;
 	virtual void SetupInputComponent() override;
 	virtual void OnPossess(APawn* InPawn) override;
-
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	// -------------------------------------------------------------------------
-	// [1. Å¬¶óÀÌ¾ğÆ® ¾×¼Ç ¿äÃ» ¹× ÀÔ·Â ¹öÆÛ¸µ API]
+	// [1. í´ë¼ì´ì–¸íŠ¸ ì•¡ì…˜ ìš”ì²­ ë° ì…ë ¥ ë²„í¼ë§ API]
 	// -------------------------------------------------------------------------
 	
-	//	½ºÅ³ ½ÃÀü ¿äÃ» (RPC ½º·ÎÆ²¸µ °ËÁõ ¹× ºÒ°¡½Ã ÀÎÇ² ¹öÆÛ ÀúÀå)
+	//	ìŠ¤í‚¬ ì‹œì „ ìš”ì²­ (RPC ìŠ¤ë¡œí‹€ë§ ê²€ì¦ ë° ë¶ˆê°€ì‹œ ì¸í’‹ ë²„í¼ ì €ì¥)
 	UFUNCTION(BlueprintCallable, Category = "MEO|Input")
 	void RequestSkillCast(int32 SkillSlotIndex, const FVector& TargetLocation , AActor* TargetActor );
 
-	//	±¸¸£±â(È¸ÇÇ) ¿äÃ» (Ä¿¼­ ¹æÇâ ¶Ç´Â ÀÌµ¿ ¹æÇâÀ¸·Î È¸Æ÷)
+	//	êµ¬ë¥´ê¸°(íšŒí”¼) ìš”ì²­ (ì»¤ì„œ ë°©í–¥ ë˜ëŠ” ì´ë™ ë°©í–¥ìœ¼ë¡œ íšŒí¬)
 	UFUNCTION(BlueprintCallable, Category = "MEO|Input")
 	void RequestDodgeRoll();
 
-	//	¹Ù´Ú ¾ÆÀÌÅÛ ·çÆÃ, Æ÷Å» ÁøÀÔ, »óÀÚ ¿­±â µî »óÈ£ÀÛ¿ë ¿äÃ»
+	//	ë°”ë‹¥ ì•„ì´í…œ ë£¨íŒ…, í¬íƒˆ ì§„ì…, ìƒì ì—´ê¸° ë“± ìƒí˜¸ì‘ìš© ìš”ì²­
 	UFUNCTION(BlueprintCallable, Category = "MEO|Input")
 	void RequestInteract();
 
-	//	ÁÖ¹«±â(1¹ø ¼¼Æ®) <-> º¸Á¶¹«±â (2¹ø ¼¼Æ®) Dual Spec ½º¿Ò ¿äÃ»
+	//	ì£¼ë¬´ê¸°(1ë²ˆ ì„¸íŠ¸) <-> ë³´ì¡°ë¬´ê¸° (2ë²ˆ ì„¸íŠ¸) Dual Spec ìŠ¤ì™‘ ìš”ì²­
 	UFUNCTION(BlueprintCallable, Category = "MEO|Input")
 	void RequestWeaponSwap();
 
-	//	¾Ö´Ï¸ŞÀÌ¼Ç ¼±/ÈÄµô·¹ÀÌ Áß ÀÔ·ÂµÈ ½ºÅ³ Ä¿¸Çµå¸¦ ÀÏÁ¤ ½Ã°£(0.2ÃÊ) µ¿¾È ¹öÆÛ¸¦ º¸°ü
+	//	ì• ë‹ˆë©”ì´ì…˜ ì„ /í›„ë”œë ˆì´ ì¤‘ ì…ë ¥ëœ ìŠ¤í‚¬ ì»¤ë§¨ë“œë¥¼ ì¼ì • ì‹œê°„(0.2ì´ˆ) ë™ì•ˆ ë²„í¼ë¥¼ ë³´ê´€
 	void QueueInputBuffer(int SkillSlotIndex, const FVector& TargetLoc, AActor* TargetActor);
 
 	// -------------------------------------------------------------------------
-	// [1. Å¬¶óÀÌ¾ğÆ® ¾×¼Ç ¿äÃ» ¹× ÀÔ·Â ¹öÆÛ¸µ API]
+	// [1. í´ë¼ì´ì–¸íŠ¸ ì•¡ì…˜ ìš”ì²­ ë° ì…ë ¥ ë²„í¼ë§ API]
 	// -------------------------------------------------------------------------
 
-	//	½ºÆù ¶Ç´Â ¸®½ºÆùµÈ ÇÃ·¹ÀÌ¾î Ä³¸¯ÅÍ¸¦ µ¶¸³ Ä«¸Ş¶ó Æù¿¡ ÃßÁ¾ ´ë»óÀ¸·Î µî·Ï
+	//	ìŠ¤í° ë˜ëŠ” ë¦¬ìŠ¤í°ëœ í”Œë ˆì´ì–´ ìºë¦­í„°ë¥¼ ë…ë¦½ ì¹´ë©”ë¼ í°ì— ì¶”ì¢… ëŒ€ìƒìœ¼ë¡œ ë“±ë¡
 	UFUNCTION(BlueprintCallable, Category = "MEO|Camera")
 	void BindCameraToCharacter(AActor* CharacterActor);
 
-	//	ÇöÀç ÄÁÆ®·Ñ·¯¿¡ ¿¬°áµÈ MEOHUD ¾×ÅÍ¸¦ Ä³½ºÆÃÇÏ¿© ¹İÈ¯ÇÕ´Ï´Ù.
+	//	í˜„ì¬ ì»¨íŠ¸ë¡¤ëŸ¬ì— ì—°ê²°ëœ MEOHUD ì•¡í„°ë¥¼ ìºìŠ¤íŒ…í•˜ì—¬ ë°˜í™˜í•©ë‹ˆë‹¤.
 	UFUNCTION(BlueprintPure, Category = "MEO|UI")
 	AMEOHUD* GetMEOHUD() const;
 
 protected:
 	// -------------------------------------------------------------------------
-	// [3. ¼­¹ö ±ÇÇÑ °ËÁõ RPC (Client -> Server)]
+	// [3. ì„œë²„ ê¶Œí•œ ê²€ì¦ RPC (Client -> Server)]
 	// -------------------------------------------------------------------------
 
-	//	[RPC] ¼­¹ö¿¡ ½ºÅ³ ½ÃÀüÀ» ¿äÃ» (WithValidationÀ» ÅëÇØ ÇÙ/Ä¡Æ® °ËÁõ ¼öÇà(?))
-	//	FVector_NetQuantize100À» »ç¿ëÇÏ¿© ¼Ò¼öÁ¡ 2±îÁö¸¸ ³×Æ®¿öÅ©·Î Àü¼ÛÇØ ÁÂÇ¥ ÆĞÅ¶ ´ë¿ªÆøÀ» Àı¾à (?)
+	//	[RPC] ì„œë²„ì— ìŠ¤í‚¬ ì‹œì „ì„ ìš”ì²­ (WithValidationì„ í†µí•´ í•µ/ì¹˜íŠ¸ ê²€ì¦ ìˆ˜í–‰(?))
+	//	FVector_NetQuantize100ì„ ì‚¬ìš©í•˜ì—¬ ì†Œìˆ˜ì  2ê¹Œì§€ë§Œ ë„¤íŠ¸ì›Œí¬ë¡œ ì „ì†¡í•´ ì¢Œí‘œ íŒ¨í‚· ëŒ€ì—­í­ì„ ì ˆì•½ (?)
 	UFUNCTION(Server,Reliable,WithValidation)
 	void Server_RequestSkillCast(int SkillSlotIndex, FVector_NetQuantize100 TargetLocation, AActor* TargetActor);
 	
-	//	±¸¸£±â ½ÇÇà ¼­¹ö ¿äÃ» (i-Frame ¹«Àû ÆÇÁ¤ ¹× ½ºÅÂ¹Ì³ª Â÷°¨Àº ¼­¹ö ±ÇÇÑÀ¸·Î Ã³¸®)
+	//	êµ¬ë¥´ê¸° ì‹¤í–‰ ì„œë²„ ìš”ì²­ (i-Frame ë¬´ì  íŒì • ë° ìŠ¤íƒœë¯¸ë‚˜ ì°¨ê°ì€ ì„œë²„ ê¶Œí•œìœ¼ë¡œ ì²˜ë¦¬)
 	UFUNCTION(Server,Reliable,WithValidation)
 	void Server_RequestDodgeRoll(FVector_NetQuantize RollDirection);
 
-	//	¿ùµå ¿ÀºêÁ§Æ® »óÈ£ÀÛ¿ë ¼­¹ö ¿äÃ» (·çÆÃ °Å¸® ¹× ¾ÆÀÌÅÛ ¼ÒÀ¯±Ç °ËÁõ)
+	//	ì›”ë“œ ì˜¤ë¸Œì íŠ¸ ìƒí˜¸ì‘ìš© ì„œë²„ ìš”ì²­ (ë£¨íŒ… ê±°ë¦¬ ë° ì•„ì´í…œ ì†Œìœ ê¶Œ ê²€ì¦)
 	UFUNCTION(Server, Reliable, WithValidation)
 	void Server_RequestInteract(AActor* TargetInteractable);
 
-	//	¹«±â ¼¼Æ® ½º¿Ò ¼­¹ö ¿äÃ» (ÆĞ½Ãºê Æ®¸® Dual Spec Àç°è»ê Æ®¸®°Å)
+	//	ë¬´ê¸° ì„¸íŠ¸ ìŠ¤ì™‘ ì„œë²„ ìš”ì²­ (íŒ¨ì‹œë¸Œ íŠ¸ë¦¬ Dual Spec ì¬ê³„ì‚° íŠ¸ë¦¬ê±°)
 	UFUNCTION(Server, Reliable, WithValidation)
 	void Server_RequestWeaponSwap();
 
-	//	½ÇÁ¦ ÇÃ·¹ÀÌ¾î°¡ Á¶Á¾ÇÏ´Â ÀüÅõ Ä³¸¯ÅÍ ¾×ÅÍ ÂüÁ¶ (CameraPawn°ú ºĞ¸® °ü¸®)
-	UPROPERTY(BlueprintReadOnly, Category = "MEO|Character")
+	//	ì‹¤ì œ í”Œë ˆì´ì–´ê°€ ì¡°ì¢…í•˜ëŠ” ì „íˆ¬ ìºë¦­í„° ì•¡í„° ì°¸ì¡° (CameraPawnê³¼ ë¶„ë¦¬ ê´€ë¦¬)
+	UPROPERTY(Replicated,BlueprintReadOnly, Category = "MEO|Character")
 	TObjectPtr<APawn> ControlledCombatCharacter = nullptr;
 
-	//	ÄÁÆ®·Ñ·¯°¡ ¼ÒÀ¯(Possess)ÇÏ¿© ½ÃÁ¡ Á¦¾îÇÏ´Â ÄõÅÍºä Àü¿ë Ä«¸Ş¶ó Æù
+	//	ì»¨íŠ¸ë¡¤ëŸ¬ê°€ ì†Œìœ (Possess)í•˜ì—¬ ì‹œì  ì œì–´í•˜ëŠ” ì¿¼í„°ë·° ì „ìš© ì¹´ë©”ë¼ í°
 	UPROPERTY(BlueprintReadOnly, Category = "MEO|Camera")
 	TObjectPtr<AMEOCameraPawn> ControlledCameraPawn = nullptr;
 
 private:
 	// -------------------------------------------------------------------------
-	// [4. ³»ºÎ ÀÔ·Â ÇÚµé·¯ ¹× À¯Æ¿¸®Æ¼ ÇÔ¼ö]
+	// [4. ë‚´ë¶€ ì…ë ¥ í•¸ë“¤ëŸ¬ ë° ìœ í‹¸ë¦¬í‹° í•¨ìˆ˜]
 	// -------------------------------------------------------------------------
 
-	// ¸Å ÇÁ·¹ÀÓ ÀÎÇ² ¹öÆÛ Å¸ÀÌ¸Ó¸¦ °»½ÅÇÏ°í, Äµ½½ °¡´É ±¸°£(Recovery) ÁøÀÔ ½Ã Áï½Ã ½ºÅ³À» ¹ßµ¿
+	// ë§¤ í”„ë ˆì„ ì¸í’‹ ë²„í¼ íƒ€ì´ë¨¸ë¥¼ ê°±ì‹ í•˜ê³ , ìº”ìŠ¬ ê°€ëŠ¥ êµ¬ê°„(Recovery) ì§„ì… ì‹œ ì¦‰ì‹œ ìŠ¤í‚¬ì„ ë°œë™
 	void ProcessInputBuffer(float DeltaTime);
 
-	//	¸¶¿ì½º ÈÙ ÀÔ·ÂÀ» ¹Ş¾Æ Ä«¸Ş¶ó ÁÜ(Zoom In/Out )À» Á¶Àı
+	//	ë§ˆìš°ìŠ¤ íœ  ì…ë ¥ì„ ë°›ì•„ ì¹´ë©”ë¼ ì¤Œ(Zoom In/Out )ì„ ì¡°ì ˆ
 	void OnInputZoom(float AxisValue);
 
-	//	¸¶¿ì½º Ä¿¼­ ¾Æ·¡¿¡ À§Ä¡ÇÑ ¸ó½ºÅÍ ¶Ç´Â »óÈ£ÀÛ¿ë ¾×ÅÍ¸¦ ·¹ÀÌ Æ®·¹ÀÌ½º(Picking)ÇÔ
+	//	ë§ˆìš°ìŠ¤ ì»¤ì„œ ì•„ë˜ì— ìœ„ì¹˜í•œ ëª¬ìŠ¤í„° ë˜ëŠ” ìƒí˜¸ì‘ìš© ì•¡í„°ë¥¼ ë ˆì´ íŠ¸ë ˆì´ìŠ¤(Picking)í•¨
 	AActor* GetActorUnderCursor() const;
 
-	//	¸¶¿ì½º Ä¿¼­°¡ °¡¸®Å°´Â Áö¸é(World)ÀÇ 3D ÁÂÇ¥¸¦ ¹İÈ¯ÇÕ´Ï´Ù.
+	//	ë§ˆìš°ìŠ¤ ì»¤ì„œê°€ ê°€ë¦¬í‚¤ëŠ” ì§€ë©´(World)ì˜ 3D ì¢Œí‘œë¥¼ ë°˜í™˜í•©ë‹ˆë‹¤.
 	bool GetMouseCursorWorldLocation(FVector& OutWorldLocation) const;
 
-	//	UI ´ÜÃàÅ° ¹ÙÀÎµù¿ë ·¡ÆÛ ÇÔ¼öµé
+	//	UI ë‹¨ì¶•í‚¤ ë°”ì¸ë”©ìš© ë˜í¼ í•¨ìˆ˜ë“¤
 	void RequestToggleUI(EMEOUIWindowType WindowType);
 	void Input_ToggleInventory() { RequestToggleUI(EMEOUIWindowType::Inventory); }
 	void Input_PassiveTree() { RequestToggleUI(EMEOUIWindowType::PassiveTree); }
 	void Input_SkillMenu() { RequestToggleUI(EMEOUIWindowType::SkillMenu); }
 	void Input_CharacterUI() { RequestToggleUI(EMEOUIWindowType::CharacterStats); }
 
-	//	--- ÀÔ·Â ¹öÆÛ¸µ (Input Buffering) °ü·Ã º¯¼ö ---
-	int32 BufferedSkillSlot = -1;		// ¿¹¾àµÈ ½ºÅ³ ½½·Ô ÀÎµ¦½º (-1ÀÌ¸é ºñ¾îÀÖÀ½)
-	FVector BufferedTargetLocation;		//	¿¹¾àµÈ »çÀü ¸ñÇ¥ ÁÂÇ¥
+	//	--- ì…ë ¥ ë²„í¼ë§ (Input Buffering) ê´€ë ¨ ë³€ìˆ˜ ---
+	int32 BufferedSkillSlot = -1;		// ì˜ˆì•½ëœ ìŠ¤í‚¬ ìŠ¬ë¡¯ ì¸ë±ìŠ¤ (-1ì´ë©´ ë¹„ì–´ìˆìŒ)
+	FVector BufferedTargetLocation;		//	ì˜ˆì•½ëœ ì‚¬ì „ ëª©í‘œ ì¢Œí‘œ
 	UPROPERTY()
-	TObjectPtr<AActor> BufferedTargetActor = nullptr;	//	¿¹¾àµÈ Å¸°Ù ¾×ÅÍ
-	float BufferTimer = 0.0f;			//	³²Àº ¹öÆÛ À¯È¿½Ã°£
-	const float MAX_BUFFER_TIME = 0.2;	//	ÃÖ´ë 0.2ÃÊ ÀüÀÇ ¼±ÀÔ·Â Çã¿ë
+	TObjectPtr<AActor> BufferedTargetActor = nullptr;	//	ì˜ˆì•½ëœ íƒ€ê²Ÿ ì•¡í„°
+	float BufferTimer = 0.0f;			//	ë‚¨ì€ ë²„í¼ ìœ íš¨ì‹œê°„
+	const float MAX_BUFFER_TIME = 0.2;	//	ìµœëŒ€ 0.2ì´ˆ ì „ì˜ ì„ ì…ë ¥ í—ˆìš©
 
-	//	--- ³×Æ®¿öÅ© ÃÖÀûÈ­ (RPC Throttling) °ü·Ã º¯¼ö ----
-	//	RPC °úµµ È£Ãâ(±¤Å¬) Â÷´ÜÀ» À§ÇÑ Å¸ÀÓ½ºÅÆÇÁ , ¸¶Áö¸·À¸·Î ½ºÅ³ RPC¸¦ ¼­¹ö¿¡ Àü¼ÛÇÑ ¿ùµå ½Ã°£
+	//	--- ë„¤íŠ¸ì›Œí¬ ìµœì í™” (RPC Throttling) ê´€ë ¨ ë³€ìˆ˜ ----
+	//	RPC ê³¼ë„ í˜¸ì¶œ(ê´‘í´) ì°¨ë‹¨ì„ ìœ„í•œ íƒ€ì„ìŠ¤íƒ¬í”„ , ë§ˆì§€ë§‰ìœ¼ë¡œ ìŠ¤í‚¬ RPCë¥¼ ì„œë²„ì— ì „ì†¡í•œ ì›”ë“œ ì‹œê°„
 	float LastSkillRPCExecutionTime = 0.0f;
-	//	¼­¹ö º¸È£¸¦ À§ÇÑ ÃÖ¼Ò RPC È£Ãâ °£°İ (20Hz Á¦ÇÑ = 0.05ÃÊ)
+	//	ì„œë²„ ë³´í˜¸ë¥¼ ìœ„í•œ ìµœì†Œ RPC í˜¸ì¶œ ê°„ê²© (20Hz ì œí•œ = 0.05ì´ˆ)
 	const float MIN_RPC_INTERVAL = 0.05;
 
 public:
 	// -------------------------------------------------------------------------
-	//	¿ÜºÎ¿¡¼­ ¿¢¼¼½º ÇÏ±âÀ§ÇÑ Getter ÇÔ¼ö
+	//	ì™¸ë¶€ì—ì„œ ì—‘ì„¸ìŠ¤ í•˜ê¸°ìœ„í•œ Getter í•¨ìˆ˜
 	// -------------------------------------------------------------------------
 	UFUNCTION(BlueprintPure, Category = "MEO|Camera")
 	AMEOCameraPawn* GetControlledCameraPawn() { return ControlledCameraPawn;  }
