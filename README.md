@@ -61,6 +61,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `AMEOProjectileBase` & `UMEOPoolingSubsystem`: 풀 재사용 초기화(`ActivateProjectile`/`DeactiveAndReturnToPool`), 관통·유도·광역 폭발(`TriggerAoEExplosion`) 판정 및 `DT_ActiveSkills` 데이터 주도 스폰 연동
 * **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투_진행도_연동_명세.md)**
   * `AMEOMonsterBase`: 등급별 스탯 스케일링(`UMEOStatComponent` 연동), 진영 판정 기반 팀킬 차단, 원거리 투사체·근접 범위 공격 분기 및 맵 진행도·전리품 추첨 직결 구조
+* **[Layer 5: 월드 전리품(Loot) 스폰 및 루팅 상호작용 파이프라인 명세](./Docs/Layer_5_월드_전리품_스폰_및_루팅_파이프라인_명세.md)**
+  * `AMEOLootItemActor` & `AMEOGameMode`: 몬스터 드랍 이벤트 구독, 원형 산개 스폰, `OnRep_ItemInstance` 복제 및 블루프린트 시각화 훅 연동
+  * `AMEOPlayerController` 서버 권한 루팅 RPC, 2D 픽업 사거리 검증 및 중복 획득(`bIsPickedUp`) 차단 파이프라인
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
@@ -96,8 +99,15 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
   * `AMEOMonsterBase`: 등급·레벨 기반 스탯 스케일링, 근접·원거리 전투 판정 및 사망 시 맵 진행도·루트 드랍 연동 몬스터 베이스 (`AMEOCharacterBase` 상속)
+* **`AI/`**
+  * `AMEOMonsterAIController`: 서버 권한 기반 블랙보드·비헤이비어 트리 초기화 및 사망 시 AI 로직 중단 컨트롤러 (`AAIController`)
+  * `UMEOBTService_UpdateTarget`: 주기적 타겟 탐색 및 공격 사거리 판정 블랙보드 갱신 서비스 (`UBTService`)
+  * `UMEOBTTask_AttackTarget`: 사거리 내 타겟 공격 실행 태스크 노드 (`UBTTaskNode`)
 * **`Combat/`**
   * `AMEOProjectileBase`: 오브젝트 풀링 기반 직격·관통·유도·광역 폭발 전투 투사체 액터 (`AActor`)
+* **`World/`**
+  * `AMEOLootItemActor`: 월드 바닥 전리품 시각화, 네트워크 데이터 복제 및 서버 거리 검증 루팅 액터 (`AActor`)
+
 ---
 
 ## 3. 형상 관리 규칙
