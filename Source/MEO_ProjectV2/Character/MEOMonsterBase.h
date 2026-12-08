@@ -83,6 +83,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "MEO|Monster")
     int32 GetMonsterLevel() const { return MonsterLevel; }
 
+    UFUNCTION(BlueprintPure, Category = "MEO|Monster|Combat")
+    float GetAttackRange() const { return MeleeAttackRange; }
+
     //  루트 아이템 액터 스폰 매니저(GameMode 등)가 구독하는 드랍 이벤트
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOMonsterLootDropped OnMonsterLootDropped;
