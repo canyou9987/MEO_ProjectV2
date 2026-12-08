@@ -59,7 +59,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `AMEOPlayerController` 서버 RPC 연동 스킬 조준 시전, 무적 프레임(i-Frame) 구르기 회피 및 Dual Spec 무기 스왑 실행
 * **[Layer 4 (3부): 전투 투사체 및 오브젝트 풀링 연동 명세](./Docs/Layer_4_(3부)_전투_투사체_및_오브젝트_풀링_연동_명세.md)**
   * `AMEOProjectileBase` & `UMEOPoolingSubsystem`: 풀 재사용 초기화(`ActivateProjectile`/`DeactiveAndReturnToPool`), 관통·유도·광역 폭발(`TriggerAoEExplosion`) 판정 및 `DT_ActiveSkills` 데이터 주도 스폰 연동
-  * **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투_진행도_연동_명세.md)**
+* **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투_진행도_연동_명세.md)**
   * `AMEOMonsterBase`: 등급별 스탯 스케일링(`UMEOStatComponent` 연동), 진영 판정 기반 팀킬 차단, 원거리 투사체·근접 범위 공격 분기 및 맵 진행도·전리품 추첨 직결 구조
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
