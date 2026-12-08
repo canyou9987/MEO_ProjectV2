@@ -3,6 +3,7 @@
 
 #include "MEO_ProjectV2/Combat/MEOProjectileBase.h"
 #include "MEO_ProjectV2/Character/MEOCharacterBase.h"
+#include "MEO_ProjectV2/Character/MEOMonsterBase.h"     //  <- 이것도 인터페이스로 대체가 가능하지 않을까?
 #include "MEO_ProjectV2/SubSystem/MEOPoolingSubsystem.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -310,6 +311,24 @@ bool AMEOProjectileBase::IsVaildEntryTarget(AActor* CandidateActor) const
     //  음? 그러게? 지금 그냥 플레이어,몬스터 베이스밖에 없고,발사체에서 체크하는건 내가 쏜건지 체크하는거라
     //  아군 오사,NPC 오사가 일어나지 않도록 예외처리 잘해야겠네?
     //  반대로 적 몬스터 끼리도 오사가 안일어나도록 처리를 잘해줘야겟네?
+
+    //  추가 : 발사자와 피격 대상의 진영 판별 (몬스터 간 팀킬 및 플레이어 간 아군 오사 차단)
+    const AMEOMonsterBase* InstigatorMonster = Cast<AMEOMonsterBase>(CachedDamagePacket.InstigatorActor);
+    const AMEOMonsterBase* CandidateMonster = Cast<AMEOMonsterBase>(CandidateChar);
+
+    const EMEOCharacterFaction InstigatorFaction = InstigatorMonster
+        ? InstigatorMonster->GetFaction()
+        : EMEOCharacterFaction::Player;
+
+    const EMEOCharacterFaction CandidateFaction = CandidateMonster
+        ? CandidateMonster->GetFaction()
+        : EMEOCharacterFaction::Player;
+
+    if (CandidateFaction == EMEOCharacterFaction::Neutral || InstigatorFaction == CandidateFaction)
+    {
+        return false;
+    }
+
     return true;
 }
 

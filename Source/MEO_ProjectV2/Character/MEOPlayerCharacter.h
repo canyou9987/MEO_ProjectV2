@@ -74,9 +74,10 @@ public:
     UFUNCTION(BlueprintPure, Category = "MEO|Cobat")
     bool IsDodgeRolling() const { return bIsDodgeRolling; }
 
-protected:
     //  피격 정산 오버라이드: 구르기 무적(i-Frame) 구간일 경우 피해 무효화
     virtual bool ReceiveDamagePacket(FMEODamagePacket& InOutDamagePacket) override;
+
+protected:
 
     //  스킬 발동 오버라이드: 투사체 스폰 또는 근접,범위 판정 분기
     virtual void HandleSkillExecuted(
