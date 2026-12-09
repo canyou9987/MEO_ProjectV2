@@ -14,6 +14,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "InputAction.h"
+#include "MEO_ProjectV2/Character/MEOCharacterBase.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -389,8 +390,12 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
         CursorWorldLoc = ControlledCombatCharacter->GetActorLocation() + (ControlledCombatCharacter->GetActorForwardVector() * 500.0f);
     }
 
+    // 바닥(Floor)이나 배경 메시는 타겟 액터에서 제외하고 전투 캐릭터만 타겟으로 전달
     AActor* HoveredActor = GetActorUnderCursor();
-    RequestSkillCast(SlotIndex, CursorWorldLoc, HoveredActor);
+    AActor* CombatTarget = Cast<AMEOCharacterBase>(HoveredActor);
+
+    // HoveredActor -> CombatTarget 으로 변경!
+    RequestSkillCast(SlotIndex, CursorWorldLoc, CombatTarget);
 }
 
 void AMEOPlayerController::ProcessInputBuffer(float DeltaTime)

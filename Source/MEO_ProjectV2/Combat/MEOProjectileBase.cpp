@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "Engine/OverlapResult.h"
 #include "TimerManager.h"
+#include "GameplayTagContainer.h"
 
 // Sets default values
 AMEOProjectileBase::AMEOProjectileBase()
@@ -57,6 +58,7 @@ void AMEOProjectileBase::BeginPlay()
     {
         CollisionSphere->OnComponentBeginOverlap.AddDynamic(this, &AMEOProjectileBase::HandleSphereBeginOverlap);
         //  와 오버랩 이벤트를 만들지 않고 오버랩이 되면 이 이벤트가 실행되도록 하는거네? 신기하다....
+        CollisionSphere->OnComponentHit.AddDynamic(this, &AMEOProjectileBase::HandleSphereHit);
     }
 	
 }
@@ -71,6 +73,7 @@ void AMEOProjectileBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
     if (CollisionSphere)
     {
         CollisionSphere->OnComponentBeginOverlap.RemoveDynamic(this, &AMEOProjectileBase::HandleSphereBeginOverlap);
+        CollisionSphere->OnComponentHit.RemoveDynamic(this, &AMEOProjectileBase::HandleSphereHit);
     }
 
     Super::EndPlay(EndPlayReason);
@@ -104,7 +107,8 @@ void AMEOProjectileBase::ActivateProjectile(const FVector& SpawnLocation, const 
         ProjectileMovement->MaxSpeed = InSpeed;
         ProjectileMovement->Velocity = FinalDir * InSpeed;
 
-        if (IsValid(InHomingTarget) && InHomingTarget->GetRootComponent())
+        const bool bShouldHome = CachedDamagePacket.DamageTags.HasTag(FGameplayTag::RequestGameplayTag(FName("Skill.Homing"), false));
+        if (bShouldHome && IsValid(InHomingTarget) && InHomingTarget->GetRootComponent())
         {
             ProjectileMovement->bIsHomingProjectile = true;
             ProjectileMovement->HomingTargetComponent = InHomingTarget->GetRootComponent();
@@ -234,6 +238,21 @@ void AMEOProjectileBase::HandleSphereBeginOverlap(UPrimitiveComponent* Overlappe
     if (ExplosionRadius > 0.0f)
     {
         TriggerAoEExplosion(GetActorLocation());
+    }
+
+    DeactiveAndReturnToPool();
+}
+
+void AMEOProjectileBase::HandleSphereHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+{
+    if (!HasAuthority() || !bIsActiveInWorld || OtherActor == CachedDamagePacket.InstigatorActor)
+    {
+        return;
+    }
+
+    if (ExplosionRadius > 0.0f)
+    {
+        TriggerAoEExplosion(Hit.ImpactPoint);
     }
 
     DeactiveAndReturnToPool();
