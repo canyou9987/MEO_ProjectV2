@@ -4,12 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "InputActionValue.h"
 #include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
 #include "MEOPlayerController.generated.h"
 
 class AMEOCameraPawn;
 class AMEOHUD;
-
+class UInputMappingContext;
+class UInputAction;
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOPlayerController : public APlayerController
@@ -60,8 +62,48 @@ public:
 	AMEOHUD* GetMEOHUD() const;
 
 protected:
+    // -------------------------------------------------------------------------
+    //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
+    // -------------------------------------------------------------------------
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputMappingContext> DefaultMappingContext = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_Move = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_Zoom = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_DodgeRoll = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_Interact = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_WeaponSwap = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_ToggleInventory = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_TogglePassiveTree = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_ToggleSkillMenu = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput")
+    TObjectPtr<UInputAction> IA_ToggleCharacterUI = nullptr;
+
+    //  0~8번 스킬 퀵슬룻 입력 액션 배열 (인덱스 = 스킬 슬룻 번호)
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput|Skills")
+    TArray<TObjectPtr<UInputAction>> SkillSlotInputActions;
+
+
+protected:
 	// -------------------------------------------------------------------------
-	// [3. 서버 권한 검증 RPC (Client -> Server)]
+	// [4. 서버 권한 검증 RPC (Client -> Server)]
 	// -------------------------------------------------------------------------
 
 	//	[RPC] 서버에 스킬 시전을 요청 (WithValidation을 통해 핵/치트 검증 수행(?))
@@ -91,9 +133,13 @@ protected:
 
 private:
 	// -------------------------------------------------------------------------
-	// [4. 내부 입력 핸들러 및 유틸리티 함수]
+	// [5. Enhanced Input 콜백,내부 입력 핸들러 및 유틸리티 함수]
 	// -------------------------------------------------------------------------
 
+    void Input_Move(const FInputActionValue& Value);
+    void Input_Zoom(const FInputActionValue& Value);
+    void HandleSkillSlotInput(int32 SlotIndex);
+    
 	// 매 프레임 인풋 버퍼 타이머를 갱신하고, 캔슬 가능 구간(Recovery) 진입 시 즉시 스킬을 발동
 	void ProcessInputBuffer(float DeltaTime);
 

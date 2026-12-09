@@ -10,6 +10,10 @@
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/Pawn.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
+#include "InputAction.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -34,6 +38,16 @@ void AMEOPlayerController::BeginPlay()
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		InputMode.SetHideCursorDuringCapture(false);	//	마우스 클릭 드래그 시에도 커서가 사라지지 않도록 고정
 		SetInputMode(InputMode);
+
+        //  2. Enhanced Input Local Player Subsystem에 기본 IMC 등록
+        if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+        {
+            if (DefaultMappingContext)
+            {
+                Subsystem->ClearAllMappings();
+                Subsystem->AddMappingContext(DefaultMappingContext, 0);
+            }
+        }
 	}
 }
 
@@ -60,8 +74,10 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
 void AMEOPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
-	if (!InputComponent) return;
 
+    UEnhancedInputComponent* EnhancedInputComp = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!EnhancedInputComp) return;
+    /*
 	//	1. 카메라 줌 인/아웃 축 바인딩
 	InputComponent->BindAxis("MouseWheelAxis", this, &AMEOPlayerController::OnInputZoom);
 
@@ -75,6 +91,9 @@ void AMEOPlayerController::SetupInputComponent()
 	InputComponent->BindAction("TogglePassiveTree", IE_Pressed, this, &AMEOPlayerController::Input_PassiveTree);
 	InputComponent->BindAction("ToggleSkillMenu", IE_Pressed, this, &AMEOPlayerController::Input_SkillMenu);
 	InputComponent->BindAction("ToggleCharacterUI", IE_Pressed, this, &AMEOPlayerController::Input_CharacterUI);
+    */
+
+    //  IA와 IMC가 들어올것이므로 주석처리
 
 	// TODO: [Enhanced Input System 전환 및 스킬 퀵슬롯 바인딩]
 	// 프로젝트 확장 시 UE5 Enhanced Input(UEnhancedInputComponent)으로 마이그레이션하여 (IA와 IMC)
@@ -84,6 +103,77 @@ void AMEOPlayerController::SetupInputComponent()
 	// (예를 좌클릭의 경우 스킬시전,상호작용,UI클릭 처럼 복합기능이 붙어있어서 우선순위를 선정해야하는 경우 예외로 따로 바인딩 걸수있다.)
 	// 참고로 이동은 WASD 이다.마우스 클릭으로 이동하지 않는다.스킬시전시 버튼 누르면 마우스 커서 방향으로 대상으로 바로나간다.
 	// 마우스 커서를 창 끝으로 밀어서 카메라가 이동하는 경우는 없을 예정이다.(카메라 고정) 롤,스타 X , POE2 키보드 마우스 조작 O
+
+    //  IA 키 셋팅
+
+    //  1. WASD 이동 & 카메라 줌
+    if (IA_Move)
+    {
+        EnhancedInputComp->BindAction(IA_Move, ETriggerEvent::Triggered, this, &AMEOPlayerController::Input_Move);
+    }
+    if (IA_Zoom)
+    {
+        EnhancedInputComp->BindAction(IA_Zoom, ETriggerEvent::Triggered, this, &AMEOPlayerController::Input_Zoom);
+    }
+
+    //  2.  전투 및 상호작용 액션
+    if (IA_DodgeRoll)
+    {
+        EnhancedInputComp->BindAction(IA_DodgeRoll, ETriggerEvent::Started, this, &AMEOPlayerController::RequestDodgeRoll);
+    }
+    if (IA_Interact)
+    {
+        EnhancedInputComp->BindAction(IA_Interact, ETriggerEvent::Started, this, &AMEOPlayerController::RequestInteract);
+    }
+    //  흠 상호작용 키라....흠 좌클릭으로 상호작용을 하는데,문제는 스킬 발사하는 키 마우스 클릭이 들어가서 좌클릭으로 스킬사용도 포함이거든?
+    //  그리고 상호작용도 이제,NPC한테 말걸기,상호작용 오브젝트에 좌클릭하기,UI 패널조작,등등이 있을텐데,상호작용 키를 셋팅하는게 맞는지는 검토가 필요
+    //  그래서 좌클릭 = RequestInteract이 아니라 LeftClickEvent안에 RequestInteract,HandleSkillSlotInput 등등으로 복합적으로 들어가야 맞지않을까? 생각.
+    /*
+    *   대답:
+    *   POE2처럼 좌클릭 하나로
+        ① 바닥 아이템/NPC/포탈 상호작용 우선 판정 -> ② 대상이 없으면 0번 슬롯 스킬 시전을 처리하려면,
+        추후 IA_PrimaryClick 하나로 묶어서 GetActorUnderCursor()가 상호작용 대상일 때는 RequestInteract(), 그 외에는 HandleSkillSlotInput(0)을 호출하는 우선순위 분기 함수로 합치면 깔끔하게 해결됩니다.
+        지금 테스트 단계에서는 F키(IA_Interact)와 좌클릭(SkillSlot 0)을 분리해 두는 것이 디버깅하기 훨씬 편합니다.
+    */
+    if (IA_WeaponSwap)
+    {
+        EnhancedInputComp->BindAction(IA_WeaponSwap, ETriggerEvent::Started,this, &AMEOPlayerController::RequestWeaponSwap);
+    }
+
+    //  3. UI 패널 토글 단축키
+    if (IA_ToggleInventory)
+    {
+        EnhancedInputComp->BindAction(IA_ToggleInventory, ETriggerEvent::Started, this, &AMEOPlayerController::Input_ToggleInventory);
+    }
+    if (IA_TogglePassiveTree)
+    {
+        EnhancedInputComp->BindAction(IA_TogglePassiveTree, ETriggerEvent::Started, this, &AMEOPlayerController::Input_PassiveTree);
+    }
+    if (IA_ToggleSkillMenu)
+    {
+        EnhancedInputComp->BindAction(IA_ToggleSkillMenu, ETriggerEvent::Started, this, &AMEOPlayerController::Input_SkillMenu);
+    }
+    if (IA_ToggleCharacterUI)
+    {
+        EnhancedInputComp->BindAction(IA_ToggleCharacterUI, ETriggerEvent::Started, this, &AMEOPlayerController::Input_CharacterUI);
+    }
+
+    //  4.스킬 퀵슬룻(0~8번) 일괄 바인딩
+    for (int32 SlotIdx = 0; SlotIdx < SkillSlotInputActions.Num(); ++SlotIdx)
+    {
+        if (UInputAction* SkillA = SkillSlotInputActions[SlotIdx])
+        {
+            EnhancedInputComp->BindActionValueLambda(
+                SkillA,
+                ETriggerEvent::Started,
+                [this, SlotIdx](const FInputActionValue& /*Value*/)
+                {
+                    HandleSkillSlotInput(SlotIdx);
+                }
+            );
+        }
+    }
+
 }
 
 void AMEOPlayerController::OnPossess(APawn* InPawn)
@@ -203,6 +293,52 @@ void AMEOPlayerController::QueueInputBuffer(int SkillSlotIndex, const FVector& T
 	BufferedTargetLocation = TargetLoc;
 	BufferedTargetActor = TargetActor;
 	BufferTimer = MAX_BUFFER_TIME;	//	0.2초 동안 선입력 유지
+}
+
+void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
+{
+    const FVector2D MoveAxis = Value.Get<FVector2D>();
+    if (MoveAxis.IsNearlyZero() || !IsValid(ControlledCombatCharacter))
+    {
+        return;
+    }
+
+    //  구르기 중에는 방향 입력 덮어쓰기 방지
+    if (const AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+    {
+        if (PlayerChar->IsCharacterDead() || PlayerChar->IsDodgeRolling())
+        {
+            return;
+        }
+    }
+
+    //  카메라의 수평(Yaw)방향을 기준으로 WASD 이동 백터 산출
+    const FRotator CameraYawRot = IsValid(ControlledCameraPawn)
+        ? FRotator(0.0f, ControlledCameraPawn->GetActorRotation().Yaw, 0.0f)
+        : FRotator::ZeroRotator;
+
+    const FVector ForwardDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::X);
+    const FVector RightDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::Y);
+
+    ControlledCombatCharacter->AddMovementInput(ForwardDir, MoveAxis.Y);
+    ControlledCombatCharacter->AddMovementInput(RightDir, MoveAxis.X);
+}
+
+void AMEOPlayerController::Input_Zoom(const FInputActionValue& Value)
+{
+    OnInputZoom(Value.Get<float>());
+}
+
+void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
+{
+    FVector CursorWorldLoc = FVector::ZeroVector;
+    if (!GetMouseCursorWorldLocation(CursorWorldLoc) && IsValid(ControlledCombatCharacter))
+    {
+        CursorWorldLoc = ControlledCombatCharacter->GetActorLocation() + (ControlledCombatCharacter->GetActorForwardVector() * 500.0f);
+    }
+
+    AActor* HoveredActor = GetActorUnderCursor();
+    RequestSkillCast(SlotIndex, CursorWorldLoc, HoveredActor);
 }
 
 void AMEOPlayerController::ProcessInputBuffer(float DeltaTime)
