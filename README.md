@@ -77,6 +77,10 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **독립 카메라 무브먼트 무반응 해결:** 컨트롤러가 `AMEOCameraPawn`을 소유(`Possess`)하는 구조에서 전투 캐릭터(`Controller == nullptr`)의 물리 이동이 생략되는 현상을 `bRunPhysicsWithNoController = true` 설정으로 해결
   * **Enhanced Input 초기화 시점 교정:** `IMC` 등록 시점을 생성자에서 `BeginPlay()`의 로컬 플레이어 서브시스템 초기화 이후로 이관하고, 데이터 에셋(`Negate`) 기반 줌 반전 처리
   * **쿼터뷰 트윈스틱 조작감 구현:** 마우스 커서 방향 상시 회전 보간(`RInterpTo`)과 카메라 기준 WASD 8방향 구르기 방향 분리
+* **[에디터 통합 2부: 데이터 테이블 스킬 시전 및 투사체·풀링 파이프라인 트러블슈팅](./Docs/Troubleshooting_에디터_통합_2부_스킬_데이터_및_투사체_풀링.md)**
+  * **`BeginPlay` 초기화 순서 교정:** 블루프린트 `Event BeginPlay`보다 앞서 마스터 데이터 테이블이 주입되도록 C++ `Super::BeginPlay()` 이전으로 바인딩 시점 조정
+  * **유도 타겟 오염 차단 및 태그 분리:** 지면(`Floor`) 액터가 유도 타겟으로 전달되는 현상을 `AMEOCharacterBase` 캐스팅 필터로 차단하고, 유도 비행 조건을 `Skill.Homing` 태그 기반으로 분리
+  * **지형 충돌(`OnComponentHit`) 풀 반납 연결:** `ECC_WorldStatic` `Block` 충돌 시 즉시 폭발 판정 및 `UMEOPoolingSubsystem` 반납이 이루어지도록 히트 콜백 보완
 
 ---
 
