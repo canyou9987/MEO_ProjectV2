@@ -24,7 +24,7 @@ AMEOPlayerCharacter::AMEOPlayerCharacter()
         //  독립 카메라(CameraPawn) 구조로 인해 PlayerController가 직접 Possess 하지 않더라도
         //  이동 입력(AddMovementInput) 및 구르기(LaunchCharacter) 물리 연산이 정상 실행되도록 허용
         MoveComp->bRunPhysicsWithNoController = true;
-        MoveComp->bOrientRotationToMovement = true;
+        MoveComp->bOrientRotationToMovement = false;
         MoveComp->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
         MoveComp->MaxWalkSpeed = 600.0f;
     }

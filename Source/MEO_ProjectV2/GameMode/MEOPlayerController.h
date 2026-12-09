@@ -173,6 +173,9 @@ private:
 	//	서버 보호를 위한 최소 RPC 호출 간격 (20Hz 제한 = 0.05초)
 	const float MIN_RPC_INTERVAL = 0.05;
 
+    //  Input_Move에서 실시간으로 갱신되는 현재 WASD 입력 축 값
+    FVector2D CurrentMoveAxis = FVector2D::ZeroVector;
+
 public:
 	// -------------------------------------------------------------------------
 	//	외부에서 엑세스 하기위한 Getter 함수

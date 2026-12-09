@@ -66,8 +66,30 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
 		// TODO: [몬스터 타깃 프레임 및 바닥 아이템 하이라이트 연동 후 구현]
 		// 1. HoveredActor가 AMEOMonsterBase라면 GetMEOHUD()->SetTargetMonsterInfo()를 호출해 화면 상단 HP바를 갱신합니다.
 		// 2. HoveredActor가 IMEOInteractableInterface를 구현했다면 외곽선(Custom Depth Stencil) 하이라이트를 활성화합니다.	
-		
 		(void)HoverActored;
+
+        if (IsValid(ControlledCombatCharacter))
+        {
+            if (const AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+            {
+                //  사망하거나 구르기 중일 때는 구르기 방향을 유지하기 위해 커서 회전 일시 정지
+                if (!PlayerChar->IsCharacterDead() && !PlayerChar->IsDodgeRolling())
+                {
+                    FVector CursorWorldLoc;
+                    if (GetMouseCursorWorldLocation(CursorWorldLoc))
+                    {
+                        const FVector LookDir = (CursorWorldLoc - ControlledCombatCharacter->GetActorLocation()).GetSafeNormal2D();
+                        if (!LookDir.IsNearlyZero())
+                        {
+                            const FRotator TargetRot = LookDir.Rotation();
+                            const FRotator SmoothRot = FMath::RInterpTo(ControlledCombatCharacter->GetActorRotation(), TargetRot, DeltaTime, 20.0f);
+                            ControlledCombatCharacter->SetActorRotation(SmoothRot);
+                        }
+                    }
+                }
+            }
+        }
+
 	}
 }
 
@@ -110,6 +132,8 @@ void AMEOPlayerController::SetupInputComponent()
     if (IA_Move)
     {
         EnhancedInputComp->BindAction(IA_Move, ETriggerEvent::Triggered, this, &AMEOPlayerController::Input_Move);
+        EnhancedInputComp->BindAction(IA_Move, ETriggerEvent::Completed, this, &AMEOPlayerController::Input_Move);
+        EnhancedInputComp->BindAction(IA_Move, ETriggerEvent::Canceled, this, &AMEOPlayerController::Input_Move);
     }
     if (IA_Zoom)
     {
@@ -237,6 +261,7 @@ void AMEOPlayerController::RequestSkillCast(int32 SkillSlotIndex, const FVector&
 
 void AMEOPlayerController::RequestDodgeRoll()
 {
+    /*
 	FVector CurSorWorldLoc;
 	FVector RollDirection = FVector::ForwardVector; //	(컨트롤러인데 앞백터의 기준이....?)
 
@@ -256,6 +281,32 @@ void AMEOPlayerController::RequestDodgeRoll()
 	// WindUp 구간일 경우 불필요한 RPC 호출을 사전에 방지합니다.
 
 	Server_RequestDodgeRoll(RollDirection);
+    */
+
+    if (!IsValid(ControlledCombatCharacter))
+    {
+        return;
+    }
+
+    FVector RollDirection = ControlledCombatCharacter->GetActorForwardVector().GetSafeNormal2D();
+    
+    ////  1순위: WASD 이동 입력이 들어오고 있다면 해당 8방향으로 구르기
+    if (!CurrentMoveAxis.IsNearlyZero())
+    {
+        const FRotator CameraYawRot = IsValid(ControlledCameraPawn)
+            ? FRotator(0.0f, ControlledCameraPawn->GetActorRotation().Yaw, 0.0f)
+            : FRotator::ZeroRotator;
+    
+        const FVector ForwardDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::X);
+        const FVector RightDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::Y);
+    
+        RollDirection = (ForwardDir * CurrentMoveAxis.Y + RightDir * CurrentMoveAxis.X).GetSafeNormal2D();
+    }
+    
+    //  2순위: 제자리 정지 상태라면 현재 캐릭터가 바라보는 정면 방향으로 구르기
+    //  (정지 상태에서도 마우스 커서 방향 구르기를 원한다면 여기서 GetMouseCursorWorldLocation 분기를 쓰면 됩니다)
+    
+    Server_RequestDodgeRoll(RollDirection);
 
 }
 
@@ -297,8 +348,9 @@ void AMEOPlayerController::QueueInputBuffer(int SkillSlotIndex, const FVector& T
 
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
-    const FVector2D MoveAxis = Value.Get<FVector2D>();
-    if (MoveAxis.IsNearlyZero() || !IsValid(ControlledCombatCharacter))
+    // 지역 변수(const FVector2D MoveAxis) 대신 멤버 변수 CurrentMoveAxis에 저장해야 RequestDodgeRoll()에서 읽을 수 있음!
+    CurrentMoveAxis = Value.Get<FVector2D>();
+    if (CurrentMoveAxis.IsNearlyZero() || !IsValid(ControlledCombatCharacter))
     {
         return;
     }
@@ -312,7 +364,7 @@ void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
         }
     }
 
-    //  카메라의 수평(Yaw)방향을 기준으로 WASD 이동 백터 산출
+    // 카메라의 수평(Yaw) 방향을 기준으로 WASD 이동 벡터 산출
     const FRotator CameraYawRot = IsValid(ControlledCameraPawn)
         ? FRotator(0.0f, ControlledCameraPawn->GetActorRotation().Yaw, 0.0f)
         : FRotator::ZeroRotator;
@@ -320,8 +372,8 @@ void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
     const FVector ForwardDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::X);
     const FVector RightDir = FRotationMatrix(CameraYawRot).GetUnitAxis(EAxis::Y);
 
-    ControlledCombatCharacter->AddMovementInput(ForwardDir, MoveAxis.Y);
-    ControlledCombatCharacter->AddMovementInput(RightDir, MoveAxis.X);
+    ControlledCombatCharacter->AddMovementInput(ForwardDir, CurrentMoveAxis.Y);
+    ControlledCombatCharacter->AddMovementInput(RightDir, CurrentMoveAxis.X);
 }
 
 void AMEOPlayerController::Input_Zoom(const FInputActionValue& Value)
