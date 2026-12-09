@@ -46,8 +46,8 @@ https://github.com/user-attachments/assets/4d76a850-8cfb-40a3-8b74-89080d039b5b
 
 
     
-    - **전투 대상 타겟 필터링:** `HandleSkillSlotInput()`에서 커서 아래 액터를 `Cast<AMEOCharacterBase>(HoveredActor)`로 필터링하여, 배경이나 바닥 메시는 `TargetActor`로 전달되지 않도록 차단.
-    - **태그 기반 유도 제어(`Skill.Homing`):** `ActivateProjectile()`에서 `CachedDamagePacket.DamageTags`에 `Skill.Homing` 태그가 포함된 경우에만 유도(`bIsHomingProjectile`)를 활성화하고, 일반 투사체는 커서 방향 2D 벡터로 직선 비행하도록 개선.
+- **전투 대상 타겟 필터링:** `HandleSkillSlotInput()`에서 커서 아래 액터를 `Cast<AMEOCharacterBase>(HoveredActor)`로 필터링하여, 배경이나 바닥 메시는 `TargetActor`로 전달되지 않도록 차단.
+- **태그 기반 유도 제어(`Skill.Homing`):** `ActivateProjectile()`에서 `CachedDamagePacket.DamageTags`에 `Skill.Homing` 태그가 포함된 경우에만 유도(`bIsHomingProjectile`)를 활성화하고, 일반 투사체는 커서 방향 2D 벡터로 직선 비행하도록 개선.
 
 ---
 
