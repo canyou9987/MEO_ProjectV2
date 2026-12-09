@@ -30,14 +30,21 @@
 - **증상 (Symptom):**
     - 마우스 좌클릭으로 스킬을 발사하면 투사체가 커서 방향으로 직선 비행하지 않고, 맵 정중앙 `(0, 0, 0)` 좌표로 휘어져 날아간 뒤 그 자리에 멈춰 섬.
         
-        [시퀀스 01_2.mp4](%EC%8B%9C%ED%80%80%EC%8A%A4_01_2.mp4)
+
+https://github.com/user-attachments/assets/7e3193d9-2c8e-47ea-b975-c79ead2f54b1
+
+
         
 - **원인 분석 (Root Cause):**
     - `AMEOPlayerController::HandleSkillSlotInput()`에서 `GetActorUnderCursor()`로 커서 아래 액터를 조회할 때, 몬스터가 없는 지면을 클릭하면 월드 바닥 액터(`Floor`, `StaticMeshActor`)가 반환되어 `TargetActor`로 전달됨.
     - `AMEOProjectileBase::ActivateProjectile()`가 스킬의 유도 속성 여부와 무관하게 `IsValid(InHomingTarget)` 조건만으로 `bIsHomingProjectile = true`를 활성화하여, 모든 투사체가 `Floor` 액터의 피벗 위치인 `(0, 0, 0)`을 향해 유도 미사일처럼 비행함.
 - **해결 방안 (Resolution):**
     
-    [Unreal Engine 5 2026.12.09 - 23.23.02.07.mp4](Unreal_Engine_5_2026.12.09_-_23.23.02.07.mp4)
+  
+
+https://github.com/user-attachments/assets/4d76a850-8cfb-40a3-8b74-89080d039b5b
+
+
     
     - **전투 대상 타겟 필터링:** `HandleSkillSlotInput()`에서 커서 아래 액터를 `Cast<AMEOCharacterBase>(HoveredActor)`로 필터링하여, 배경이나 바닥 메시는 `TargetActor`로 전달되지 않도록 차단.
     - **태그 기반 유도 제어(`Skill.Homing`):** `ActivateProjectile()`에서 `CachedDamagePacket.DamageTags`에 `Skill.Homing` 태그가 포함된 경우에만 유도(`bIsHomingProjectile`)를 활성화하고, 일반 투사체는 커서 방향 2D 벡터로 직선 비행하도록 개선.
