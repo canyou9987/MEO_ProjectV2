@@ -101,6 +101,17 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOWeaponSetCompSwapped OnWeaponSetSwapped;
 
+    //  UI 위젯이 인벤토리 가로/세로 칸 수(12X5)와 아이템 크기(1X3)을 읽을수 있도록 Getter 선언
+    UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
+    int32 GetGridWidth() const { return GridWidth; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
+    int32 GetGridHeight() const { return GridHeight; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
+    FIntPoint GetItemGridSize(FName ItemBaseRowName) const;
+
+    
 private:
     UFUNCTION()
     void OnRep_InventoryItems();
@@ -115,7 +126,6 @@ private:
     void RebuildEquippedMapFromReplicatedArray();
     void NotifyStatsRecalculation();
 
-    FIntPoint GetItemGridSize(FName ItemBaseRowName) const;
     int32 GetItemMaxStackSize(FName ItemBaseRowName) const;
     bool IsTwoHandedWeapon(FName ItemBaseRowName)const;
     bool IsSlotCompatibleWithItem(FName ItemBaseRowName,EMEOEquipmentSlot TargetSlot)const;
