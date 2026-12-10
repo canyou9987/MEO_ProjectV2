@@ -4,6 +4,7 @@
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
 #include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
 #include "Blueprint/UserWidget.h"
+#include "MEO_ProjectV2/UI/MEOMainHUDWidget.h"
 
 AMEOHUD::AMEOHUD()
 {
@@ -33,6 +34,12 @@ void AMEOHUD::BindHUDToCharacter(APawn* TargetCharacter, AMEOPlayerState* Target
 	//(void)TargetPlayerState;
 
 	//	델리게이트로 받은 정보를 HUD에 출력하는 UI에 어떤 정보를 보낼지 관리하는곳인가?
+
+    //  MainHUD에 출력할 정보를 받아올 캐릭터를 바인딩함
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        MainHUD->BindToCharacter(TargetCharacter);
+    }
 }
 
 void AMEOHUD::ToggleUIWindow(EMEOUIWindowType WindowType)
@@ -52,6 +59,11 @@ void AMEOHUD::SetUIWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
 
 	// TODO: [UMG 메인 HUD 위젯 구현 후 해당 패널 위젯의 SetVisibility(ESlateVisibility) 호출]
 	// 토글형 UI(인벤토리 같은거)가 켜지도록 값을 지정하는곳?
+
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        MainHUD->SetWindowVisibility(WindowType, bVisible);
+    }
 }
 
 void AMEOHUD::SetTargetMonsterInfo(AActor* TargetMonster)

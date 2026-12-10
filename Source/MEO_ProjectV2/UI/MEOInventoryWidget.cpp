@@ -77,26 +77,34 @@ void UMEOInventoryWidget::BuildGridSlotsIfNeeded()
     const int32 Width = BoundInventoryComp->GetGridWidth();
     const int32 Height = BoundInventoryComp->GetGridHeight();
 
+    // 이미 동일한 규격(12x5 = 60칸)으로 생성되어 있으면 재생성 스킵
+    if (SlotWidgets.Num() == (Width * Height) && CachedWidth == Width && CachedHeight == Height)
+    {
+        return;
+    }
+
+    InventoryGridPanel->ClearChildren();
+    SlotWidgets.Empty(Width * Height);
+    CachedWidth = Width;
+    CachedHeight = Height;
+
     UClass* CreateClass = SlotWidgetClass ? SlotWidgetClass.Get() : UMEOInventorySlotWidget::StaticClass();
 
-    if (SlotWidgets.Num() == (Width * Height) && CachedWidth == Width && CachedHeight == Height)   //  슬룻칸이 아이템이 들어갈 만큼 존재하는가?그리고 캐시한 너비와 높이가 인벤토리에서 가져온 높이와 너비가 맞는가?
+    // 행(Y: 0~4) x 열(X: 0~11) 순으로 60개 슬롯 배치
+    for (int32 Y = 0; Y < Height; ++Y)
     {
-        //  행(Y:0~4) x 열(X: 0~11 )순으로 60개 슬룻 배치
-        for (int32 Y = 0; Y < Height; ++Y)
+        for (int32 X = 0; X < Width; ++X)
         {
-            for (int32 X = 0; X < Width; ++X)
+            UMEOInventorySlotWidget* NewSlot = CreateWidget<UMEOInventorySlotWidget>(GetOwningPlayer(), CreateClass);
+            if (NewSlot)
             {
-                UMEOInventorySlotWidget* NewSlot = CreateWidget<UMEOInventorySlotWidget>(GetOwningPlayer(), CreateClass);
-                if (NewSlot)
+                NewSlot->InitSlot(X, Y);
+                if (UUniformGridSlot* GridSlot = InventoryGridPanel->AddChildToUniformGrid(NewSlot, Y, X))
                 {
-                    NewSlot->InitSlot(X, Y);
-                    if (UUniformGridSlot* GridSlot = InventoryGridPanel->AddChildToUniformGrid(NewSlot, Y, X))
-                    {
-                        GridSlot->SetHorizontalAlignment(HAlign_Fill);
-                        GridSlot->SetVerticalAlignment(VAlign_Fill);
-                    }
-                    SlotWidgets.Add(NewSlot);
+                    GridSlot->SetHorizontalAlignment(HAlign_Fill);
+                    GridSlot->SetVerticalAlignment(VAlign_Fill);
                 }
+                SlotWidgets.Add(NewSlot);
             }
         }
     }
