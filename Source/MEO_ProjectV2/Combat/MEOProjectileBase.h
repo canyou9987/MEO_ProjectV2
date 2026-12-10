@@ -61,6 +61,16 @@ protected:
         const FHitResult& SweepResult
     );
 
+    UFUNCTION()
+    void HandleSphereHit(
+        UPrimitiveComponent* HitComponent,
+        AActor* OtherActor,
+        UPrimitiveComponent* OtherComp,
+        FVector NormalImpulse,
+        const FHitResult& Hit
+    );
+
+
     //  폭발 반경(AoE) 내 적 일괄 피격 처리
     void TriggerAoEExplosion(const FVector& ExplosionCenter);
 

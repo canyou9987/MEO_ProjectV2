@@ -69,14 +69,33 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 
 ---
 
-## 2. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
+## 2. 에디터 통합 및 트러블슈팅 기록 (Troubleshooting)
+
+C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In Editor) 검증 과정에서 해결한 주요 이슈 기록입니다.
+
+* **[에디터 통합 1부: Enhanced Input 전환과 독립 카메라 조작계 트러블슈팅](./Docs/Troubleshooting_에디터_통합_1부_조작계_및_이동.md)**
+  * **독립 카메라 무브먼트 무반응 해결:** 컨트롤러가 `AMEOCameraPawn`을 소유(`Possess`)하는 구조에서 전투 캐릭터(`Controller == nullptr`)의 물리 이동이 생략되는 현상을 `bRunPhysicsWithNoController = true` 설정으로 해결
+  * **Enhanced Input 초기화 시점 교정:** `IMC` 등록 시점을 생성자에서 `BeginPlay()`의 로컬 플레이어 서브시스템 초기화 이후로 이관하고, 데이터 에셋(`Negate`) 기반 줌 반전 처리
+  * **쿼터뷰 트윈스틱 조작감 구현:** 마우스 커서 방향 상시 회전 보간(`RInterpTo`)과 카메라 기준 WASD 8방향 구르기 방향 분리
+* **[에디터 통합 2부: 데이터 테이블 스킬 시전 및 투사체·풀링 파이프라인 트러블슈팅](./Docs/Troubleshooting_에디터_통합_2부_스킬_데이터_및_투사체_풀링.md)**
+  * **`BeginPlay` 초기화 순서 교정:** 블루프린트 `Event BeginPlay`보다 앞서 마스터 데이터 테이블이 주입되도록 C++ `Super::BeginPlay()` 이전으로 바인딩 시점 조정
+  * **유도 타겟 오염 차단 및 태그 분리:** 지면(`Floor`) 액터가 유도 타겟으로 전달되는 현상을 `AMEOCharacterBase` 캐스팅 필터로 차단하고, 유도 비행 조건을 `Skill.Homing` 태그 기반으로 분리
+  * **지형 충돌(`OnComponentHit`) 풀 반납 연결:** `ECC_WorldStatic` `Block` 충돌 시 즉시 폭발 판정 및 `UMEOPoolingSubsystem` 반납이 이루어지도록 히트 콜백 보완
+* **[에디터 통합 3부: 몬스터 전투·사망 및 전리품 드랍·루팅 코어 루프 트러블슈팅](./Docs/Troubleshooting_에디터_통합_3부_몬스터_전투_및_전리품_루팅_루프.md)**
+  * **데이터 테이블 정규화 설계:** 마스터 아이템 도감(`DT_ItemBase`)과 출처별 드랍 확률표(`DT_LootDrop`)를 외래 키(`ItemBaseRowName`) 구조로 분리하여 몬스터·보스·상자별 독립적인 드랍 풀 운용 기반 마련
+  * **전리품 스폰 파이프라인 연동:** `BP_MEOMonsterBase`의 `DT_LootDrop` 할당 및 `BP_MEOGameMode`의 `LootItemActorClass`(`BP_MEOLootItemActor`) 바인딩으로 몬스터 처치 시 전리품 산개 스폰 완성
+  * **코어 게임플레이 루프 검증:** 원거리 투사체 피격 $\rightarrow$ 6단계 데미지 정산 $\rightarrow$ 사망 및 전리품 드랍 $\rightarrow$ 커서 호버 `F`키 인벤토리 획득까지의 서버-클라이언트 루프 동작 확인
+
+---
+
+## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
 
 * **`DataStruct/`**
   * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 아이템/패시브 노드 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리/스킬 소켓 직렬화 구조체
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), 입력/RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -110,7 +129,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 
 ---
 
-## 3. 형상 관리 규칙
+## 4. 형상 관리 규칙
 
 * **Branch:** `main`(빌드 무결성 유지) / `feature/*`(기능 단위 개발)
 * **Commit:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `perf:`) 준수

@@ -18,12 +18,20 @@ AMEOPlayerCharacter::AMEOPlayerCharacter()
 {
     InventoryComponent = CreateDefaultSubobject<UMEOInventoryComponent>(TEXT("InventoryComponent"));
     PassiveTreeComponent = CreateDefaultSubobject<UMEOPassiveTreeComponent>(TEXT("PassiveTreeComponent"));
+
+    if (UCharacterMovementComponent* MoveComp = GetCharacterMovement())
+    {
+        //  독립 카메라(CameraPawn) 구조로 인해 PlayerController가 직접 Possess 하지 않더라도
+        //  이동 입력(AddMovementInput) 및 구르기(LaunchCharacter) 물리 연산이 정상 실행되도록 허용
+        MoveComp->bRunPhysicsWithNoController = true;
+        MoveComp->bOrientRotationToMovement = false;
+        MoveComp->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
+        MoveComp->MaxWalkSpeed = 600.0f;
+    }
 }
 
 void AMEOPlayerCharacter::BeginPlay()
 {
-    Super::BeginPlay();
-
     //  1. 블루프린트 디폴트로 주입된 마스터 데이터 테이블을 각 Layer 3 컴포넌트에 전달
     if (InventoryComponent)
     {
@@ -37,6 +45,8 @@ void AMEOPlayerCharacter::BeginPlay()
     {
         SkillComponent->SetSkillDataTables(ActiveSkillDataTable, SupportGemDataTable);
     }
+
+    Super::BeginPlay();
 
     //  2. 서버 권한에서 컴포넌트 변화 감지 델리게이트 바인딩 (PlayerState 실시간 백업용)
     if (HasAuthority())

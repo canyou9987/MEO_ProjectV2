@@ -98,7 +98,7 @@ struct FMEOAffixTableRow : public FTableRowBase
 
 //  루트 테이블 개별 드랍 후보 항목
 USTRUCT(BlueprintType)
-struct FMEOLootTableEntry
+struct FMEOLootTableEntry : public FTableRowBase
 {
     GENERATED_BODY()
 
