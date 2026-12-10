@@ -1,0 +1,106 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "MEO_ProjectV2/UI/MEOMainHUDWidget.h"
+#include "MEO_ProjectV2/UI/MEOInventoryWidget.h"
+#include "MEO_ProjectV2/Component/MEOStatComponent.h"
+#include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
+#include "Components/ProgressBar.h"
+#include "Components/TextBlock.h"
+
+void UMEOMainHUDWidget::NativeConstruct()
+{
+    Super::NativeConstruct();
+
+    //  시작 시 인벤토리 창은 숨김 처리
+    if (InventoryWindowWidget)
+    {
+        InventoryWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
+    }
+
+}
+
+void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
+{
+    if (BoundStatComp.IsValid())
+    {
+        BoundStatComp->OnHealthChanged.RemoveDynamic(this, &UMEOMainHUDWidget::HandleHealthChanged);
+        BoundStatComp->OnManaChanged.RemoveDynamic(this, &UMEOMainHUDWidget::HandleManaChanged);
+        BoundStatComp->OnEnergyShieldChanged.RemoveDynamic(this, &UMEOMainHUDWidget::HandleEnergyShieldChanged);
+    }
+
+    if (!IsValid(TargetCharacter))
+    {
+        return;
+    }
+
+    //  1. 스텟 컴포넌트(체력/마나/ES) 바인딩 및 초기값 즉시 동기화
+    if (UMEOStatComponent* StatComp = TargetCharacter->FindComponentByClass<UMEOStatComponent>())
+    {
+        BoundStatComp = StatComp;
+        StatComp->OnHealthChanged.AddDynamic(this, &UMEOMainHUDWidget::HandleHealthChanged);
+        StatComp->OnManaChanged.AddDynamic(this, &UMEOMainHUDWidget::HandleManaChanged);
+        StatComp->OnEnergyShieldChanged.AddDynamic(this, &UMEOMainHUDWidget::HandleEnergyShieldChanged);
+
+        const FMEOResourcePool& Pool = StatComp->GetResourcePool();
+        HandleHealthChanged(Pool.CurrentHealth, Pool.MaxHealth);
+        HandleManaChanged(Pool.CurrentMana, Pool.MaxMana);
+        HandleEnergyShieldChanged(Pool.CurrentEnergyShield, Pool.MaxEnergyShield);
+    }
+
+    //  2. 인벤토리 컴포넌트 바인딩
+    if (InventoryWindowWidget)
+    {
+        if (UMEOInventoryComponent* InvComp = TargetCharacter->FindComponentByClass<UMEOInventoryComponent>())
+        {
+            InventoryWindowWidget->BindToInventoryComponent(InvComp);
+        }
+    }
+}
+
+void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
+{
+    if (WindowType == EMEOUIWindowType::Inventory && InventoryWindowWidget)
+    {
+        InventoryWindowWidget->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        if (bVisible)
+        {
+            InventoryWindowWidget->RefreshInventoryGrid();
+        }
+    }
+}
+
+void UMEOMainHUDWidget::HandleHealthChanged(float CurrentValue, float MaxValue)
+{
+    const float Percent = (MaxValue > 0.0f) ? FMath::Clamp(CurrentValue / MaxValue, 0.0f, 1.0f) : 0.0f;
+    if (HealthProgressBar)
+    {
+        HealthProgressBar->SetPercent(Percent);
+    }
+    if (HealthValueText)
+    {
+        HealthValueText->SetText(FText::FromString(FString::Printf(TEXT("%0.0f / %0.0f"), CurrentValue, MaxValue)));
+    }
+}
+
+void UMEOMainHUDWidget::HandleManaChanged(float CurrentValue, float MaxValue)
+{
+    const float Percent = (MaxValue > 0.0f) ? FMath::Clamp(CurrentValue / MaxValue, 0.0f, 1.0f) : 0.0f;
+    if (ManaProgressBar)
+    {
+        ManaProgressBar->SetPercent(Percent);
+    }
+    if (ManaValueText)
+    {
+        ManaValueText->SetText(FText::FromString(FString::Printf(TEXT("%0.0f / %0.0f"), CurrentValue, MaxValue)));
+    }
+}
+
+void UMEOMainHUDWidget::HandleEnergyShieldChanged(float CurrentValue, float MaxValue)
+{
+    const float Percent = (MaxValue > 0.0f) ? FMath::Clamp(CurrentValue / MaxValue, 0.0f, 1.0f) : 0.0f;
+    if (EnergyShieldProgressBar)
+    {
+        EnergyShieldProgressBar->SetPercent(Percent);
+    }
+}
