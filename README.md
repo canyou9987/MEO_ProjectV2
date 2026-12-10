@@ -42,7 +42,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (1부): 캐릭터 전투 스탯 및 런타임 자원 관리 컴포넌트 명세](./Docs/Layer_3_(1부)_캐릭터_전투_스탯_및_런타임_자원_관리_컴포넌트_명세.md)**
   * `UMEOStatComponent`: Zero-Tick 이벤트 구동 스탯 집계 엔진 및 Dual Spec 1/2번 무기 세트 전환 필터링
   * `FMEOCombatStatSnapshot`·`FMEOResourcePool`·`FMEODamagePool` 조립을 통한 Layer 2 전투 파이프라인 직결
-* **[Layer 3 (2부): 2D 격자 인벤토리 및 장비·크래프팅 컴포넌트 명세](./Docs/Layer_3_(2부)_2D_격자_인벤토리_및_장비_크래프팅_컴포넌트_명세.md)**
+* **[Layer 3 (2부): 2D 격자 인벤토리 및 장비·크래프팅 컴포넌트 명세](./Docs/Layer_3_(2부)_2D_격자_인벤토리_및_장비·크래프팅_컴포넌트_명세.md)**
   * `UMEOInventoryComponent`: POE2 스타일 2D 격자(12×5) AABB 충돌 검사, 스택 병합 및 좌측 열 우선 자동 배치
   * Dual Spec(1/2번 무기 세트) 착용·교체·양손 무기 제약 규칙 및 `UMEOEconomySubsystem` 화폐 크래프팅 연동
 * **[Layer 3 (3부): 패시브 스킬 트리 및 Dual Spec 분기 컴포넌트 명세](./Docs/Layer_3_(3부)_패시브_스킬_트리_및_Dual_Spec_분기_컴포넌트_명세.md)**
@@ -51,6 +51,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_컴포넌트_명세.md)**
   * `UMEOSkillComponent`: 액티브 스킬(0~8번 슬롯) 및 직렬 보조 젬(최대 5링크) 소켓 관리, 동적 유효 태그 합집합 호환성 검증
   * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 최종 데미지 패킷 조립 및 메타 젬(Trigger) 자동 바인딩 동기화
+* **[Layer 3 (5부): C++ UMG UI 아키텍처 및 데이터·이벤트 파이프라인 명세](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
+  * `UMEOMainHUDWidget`·`UMEOInventoryWidget`·`UMEOInventorySlotWidget` 3단 위젯 분리 및 `BindWidgetOptional` 계약 기반 WBP 조립
+  * Zero-Tick 이벤트 구동(Push) 체력·마나·ES 게이지 동기화 및 12×5 2D 격자 인벤토리 다중 슬롯 점유 렌더링 파이프라인
 * **[Layer 4 (1부): 공통 전투 캐릭터 베이스 명세](./Docs/Layer_4_(1부)_공통_전투_캐릭터_베이스_명세.md)**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 `Stat`/`Skill` 컴포넌트 내장 및 6단계 피격 정산 허브(`ReceiveDamagePacket`) 통합
   * 동결(`Freeze`) 상태이상 연동 이동 속도 제어 및 중복 사망 차단 파이프라인
@@ -59,7 +62,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `AMEOPlayerController` 서버 RPC 연동 스킬 조준 시전, 무적 프레임(i-Frame) 구르기 회피 및 Dual Spec 무기 스왑 실행
 * **[Layer 4 (3부): 전투 투사체 및 오브젝트 풀링 연동 명세](./Docs/Layer_4_(3부)_전투_투사체_및_오브젝트_풀링_연동_명세.md)**
   * `AMEOProjectileBase` & `UMEOPoolingSubsystem`: 풀 재사용 초기화(`ActivateProjectile`/`DeactiveAndReturnToPool`), 관통·유도·광역 폭발(`TriggerAoEExplosion`) 판정 및 `DT_ActiveSkills` 데이터 주도 스폰 연동
-* **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투_진행도_연동_명세.md)**
+* **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투·진행도_연동_명세.md)**
   * `AMEOMonsterBase`: 등급별 스탯 스케일링(`UMEOStatComponent` 연동), 진영 판정 기반 팀킬 차단, 원거리 투사체·근접 범위 공격 분기 및 맵 진행도·전리품 추첨 직결 구조
 * **[Layer 5: 월드 전리품(Loot) 스폰 및 루팅 상호작용 파이프라인 명세](./Docs/Layer_5_월드_전리품_스폰_및_루팅_파이프라인_명세.md)**
   * `AMEOLootItemActor` & `AMEOGameMode`: 몬스터 드랍 이벤트 구독, 원형 산개 스폰, `OnRep_ItemInstance` 복제 및 블루프린트 시각화 훅 연동
@@ -85,6 +88,10 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **데이터 테이블 정규화 설계:** 마스터 아이템 도감(`DT_ItemBase`)과 출처별 드랍 확률표(`DT_LootDrop`)를 외래 키(`ItemBaseRowName`) 구조로 분리하여 몬스터·보스·상자별 독립적인 드랍 풀 운용 기반 마련
   * **전리품 스폰 파이프라인 연동:** `BP_MEOMonsterBase`의 `DT_LootDrop` 할당 및 `BP_MEOGameMode`의 `LootItemActorClass`(`BP_MEOLootItemActor`) 바인딩으로 몬스터 처치 시 전리품 산개 스폰 완성
   * **코어 게임플레이 루프 검증:** 원거리 투사체 피격 $\rightarrow$ 6단계 데미지 정산 $\rightarrow$ 사망 및 전리품 드랍 $\rightarrow$ 커서 호버 `F`키 인벤토리 획득까지의 서버-클라이언트 루프 동작 확인
+* **[에디터 통합 4부: C++ UMG UI 바인딩 및 2D 격자 인벤토리 시각화 트러블슈팅](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
+  * **`AMEOHUD` 바인딩 및 토글 파이프라인 연결:** `AMEOPlayerController::GetMEOHUD()`의 `Cast<AMEOHUD>(GetHUD())` 반환 및 `RequestToggleUI()` 연동을 통해 스폰 시 체력·마나 초기 동기화와 `I`키 창 토글 복구
+  * **60칸 동적 슬롯 생성 조건 교정:** `UMEOInventoryWidget::BuildGridSlotsIfNeeded()`의 반전된 조건문을 조기 반환(`return`) 구조로 수정하여 `12×5` 60칸 슬롯 정상 생성
+  * **UMG 클리핑 및 2D 다중 격자 점유 시각화 해결:** `WBP_MainHUD`의 `Size To Content`·앵커 배치 및 `Slot Padding (1.0)`으로 격자 경계선을 확보하고, `AMEOPlayerCharacter::BeginPlay()`에서 `GameMode` 마스터 데이터 테이블을 주입해 `1×3` 아이템의 다중 칸 점유 렌더링 검증
 
 ---
 
@@ -114,6 +121,10 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
+* **`UI/`**
+  * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 바인딩 및 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
+  * `UMEOInventoryWidget`: `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성 및 2D 다중 격자 아이템 점유 렌더링 위젯 (`UUserWidget`)
+  * `UMEOInventorySlotWidget`: 개별 격자 슬롯 좌표 초기화, 빈 칸·점유 상태 시각화 및 원점 아이템 라벨 출력 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)

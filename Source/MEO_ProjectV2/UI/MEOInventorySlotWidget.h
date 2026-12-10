@@ -1,0 +1,42 @@
+﻿// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
+#include "MEOInventorySlotWidget.generated.h"
+
+class UBorder;
+class UTextBlock;
+
+UCLASS()
+class MEO_PROJECTV2_API UMEOInventorySlotWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+    //  좌표 초기화 (GridX: 0~11, GridY: 0~4)
+    void InitSlot(int32 InGridX, int InGridY);
+
+    //  빈 칸 상태로 초기화
+    void SetEmptyState();
+
+    //  아이템 점유 상태로 갱신 (bIsOriginCell 이나 true인 좌상단 칸에만 아이템 이름 표시)
+    void SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell);
+
+    FGuid GetOccupyingItemId() const { return OccupyingItemId; }
+    FIntPoint GetGridCoord() const { return FIntPoint(GridX, GridY); }
+
+protected:
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UBorder> SlotBackgroundBorder;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> ItemLabelText;
+
+private:
+    int32 GridX = 0;
+    int32 GridY = 0;
+    FGuid OccupyingItemId;
+};

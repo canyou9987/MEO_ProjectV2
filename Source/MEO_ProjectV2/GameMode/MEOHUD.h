@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -20,35 +20,35 @@ public:
 
 	virtual void BeginPlay() override;
 
-	//	Ä³¸¯ÅÍ ½ºÆù/¸®½ºÆù ½Ã ½Å±Ô ÄÄÆ÷³ÍÆ® ¹× PlayerState µ¨¸®°ÔÀÌÆ®¸¦ HUD À§Á¬¿¡ Àç¿¬°á
+	//	ìºë¦­í„° ìŠ¤í°/ë¦¬ìŠ¤í° ì‹œ ì‹ ê·œ ì»´í¬ë„ŒíŠ¸ ë° PlayerState ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ HUD ìœ„ì ¯ì— ì¬ì—°ê²°
 	UFUNCTION(BlueprintCallable, Category = "HUD System")
 	void BindHUDToCharacter(APawn* TargetCharacter, AMEOPlayerState* TargetPlayerState);
 
-	//	´ÜÃàÅ° ÀÔ·Â¿¡ µû¸¥ UI Ã¢ Open/Close Åä±Û (PlayerController È£Ãâ)
+	//	ë‹¨ì¶•í‚¤ ì…ë ¥ì— ë”°ë¥¸ UI ì°½ Open/Close í† ê¸€ (PlayerController í˜¸ì¶œ)
 	UFUNCTION(BlueprintCallable, Category = "HUD System")
 	void ToggleUIWindow(EMEOUIWindowType WindowType);
 
-	//	Æ¯Á¤ UIÃ¢ Ç¥½Ã ¿©ºÎ Á÷Á¢ Á¦¾î
+	//	íŠ¹ì • UIì°½ í‘œì‹œ ì—¬ë¶€ ì§ì ‘ ì œì–´
 	UFUNCTION(BlueprintCallable, Category = "HUD System")
 	void SetUIWindowVisibility(EMEOUIWindowType WindowType, bool bVisible);
 
-	//	¸¶¿ì½º Ä¿¼­ È£¹ö ÁßÀÎ ¸ó½ºÅÍ HP ¹Ù ¹× Affix ÅøÆÁ Á¤º¸ °»½Å
+	//	ë§ˆìš°ìŠ¤ ì»¤ì„œ í˜¸ë²„ ì¤‘ì¸ ëª¬ìŠ¤í„° HP ë°” ë° Affix íˆ´íŒ ì •ë³´ ê°±ì‹ 
 	UFUNCTION(BlueprintCallable, Category = "HUD System")
 	void SetTargetMonsterInfo(AActor* TargetMonster);
 
 protected:
-	//	ÃÖ»óÀ§ HUD ·çÆ® À§Á¬ Å¬·¡½º (ºí·çÇÁ¸°Æ®¿¡¼­ ÁöÁ¤)
+	//	ìµœìƒìœ„ HUD ë£¨íŠ¸ ìœ„ì ¯ í´ë˜ìŠ¤ (ë¸”ë£¨í”„ë¦°íŠ¸ì—ì„œ ì§€ì •)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "HUD Config")
 	TSubclassOf<UUserWidget> MainHUDWidgetClass;
 
-	//	ºäÆ÷Æ®¿¡ ºÎÂøµÈ ¸ŞÀÎ HUD ÀÎ½ºÅÏ½º Æ÷ÀÎÅÍ (»ç¸Á ½Ã¿¡µµ ÆÄ±«µÇÁö ¾Ê°í À¯Áö)
+	//	ë·°í¬íŠ¸ì— ë¶€ì°©ëœ ë©”ì¸ HUD ì¸ìŠ¤í„´ìŠ¤ í¬ì¸í„° (ì‚¬ë§ ì‹œì—ë„ íŒŒê´´ë˜ì§€ ì•Šê³  ìœ ì§€)
 	UPROPERTY(BlueprintReadOnly, Category = "HUD System")
 	TObjectPtr<UUserWidget> MainHUDWidgetInstance = nullptr;
 
 private:
 	void InitializeMainHUDWidget();
 
-	//	°¢ ¸ğ´Ş UI Ã¢º° ÇöÀç ¿­¸² »óÅÂ Ä³½Ì
+	//	ê° ëª¨ë‹¬ UI ì°½ë³„ í˜„ì¬ ì—´ë¦¼ ìƒíƒœ ìºì‹±
 	TMap<EMEOUIWindowType, bool> WindowVisibilityMap;
 
 };

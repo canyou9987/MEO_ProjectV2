@@ -13,6 +13,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "MEO_ProjectV2/GameMode/MEOGameMode.h"
 
 AMEOPlayerCharacter::AMEOPlayerCharacter()
 {
@@ -51,6 +52,14 @@ void AMEOPlayerCharacter::BeginPlay()
     //  2. 서버 권한에서 컴포넌트 변화 감지 델리게이트 바인딩 (PlayerState 실시간 백업용)
     if (HasAuthority())
     {
+        if (const AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>())
+        {
+            if (InventoryComponent)
+            {
+                InventoryComponent->SetItemDataTables(MEOGM->GetItemBaseDataTable(), MEOGM->GetAffixDataTable());
+            }
+        }
+
         if (InventoryComponent)
         {
             InventoryComponent->OnInventoryUpdated.AddDynamic(this, &AMEOPlayerCharacter::HandleInventoryOrEquipmentChanged);

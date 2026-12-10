@@ -1,9 +1,10 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
 #include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
 #include "Blueprint/UserWidget.h"
+#include "MEO_ProjectV2/UI/MEOMainHUDWidget.h"
 
 AMEOHUD::AMEOHUD()
 {
@@ -13,26 +14,32 @@ void AMEOHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	//	·¹º§ ÁøÀÔ½Ã ÃÖ»óÀ§ ¸ŞÀÎ HUD À§Á¬ ºäÆ÷Æ®¿¡ ´Ü 1È¸ »ı¼º ¹× °íÁ¤ ºÎÂø
+	//	ë ˆë²¨ ì§„ì…ì‹œ ìµœìƒìœ„ ë©”ì¸ HUD ìœ„ì ¯ ë·°í¬íŠ¸ì— ë‹¨ 1íšŒ ìƒì„± ë° ê³ ì • ë¶€ì°©
 	InitializeMainHUDWidget();
 
-	//	¸ŞÀÎ HUD´Â ÆÄ±«µÇÁö ¾Ê´Â´Ù.
+	//	ë©”ì¸ HUDëŠ” íŒŒê´´ë˜ì§€ ì•ŠëŠ”ë‹¤.
 }
 
 void AMEOHUD::BindHUDToCharacter(APawn* TargetCharacter, AMEOPlayerState* TargetPlayerState)
 {
-	//	HUD ¹Ì»ı¼º½Ã º¹±¸
+	//	HUD ë¯¸ìƒì„±ì‹œ ë³µêµ¬
 	if (!MainHUDWidgetInstance)
 	{
 		InitializeMainHUDWidget();
 	}
 
-	// TODO: [UMG ¸ŞÀÎ HUD À§Á¬(UMEOMainHUDWidget) ¹× Layer 3 ÄÄÆ÷³ÍÆ® ±¸Çö ÈÄ ¿¬µ¿]
-	// ½Å±Ô ½ºÆùµÈ Ä³¸¯ÅÍÀÇ Ã¼·Â/¸¶³ª/ES º¯°æ µ¨¸®°ÔÀÌÆ®¿Í ÀÎº¥Åä¸®¡¤½ºÅ³ µ¨¸®°ÔÀÌÆ®¸¦ À§Á¬¿¡ Àç¿¬°á
-	(void)TargetCharacter;
-	(void)TargetPlayerState;
+	// TODO: [UMG ë©”ì¸ HUD ìœ„ì ¯(UMEOMainHUDWidget) ë° Layer 3 ì»´í¬ë„ŒíŠ¸ êµ¬í˜„ í›„ ì—°ë™]
+	// ì‹ ê·œ ìŠ¤í°ëœ ìºë¦­í„°ì˜ ì²´ë ¥/ë§ˆë‚˜/ES ë³€ê²½ ë¸ë¦¬ê²Œì´íŠ¸ì™€ ì¸ë²¤í† ë¦¬Â·ìŠ¤í‚¬ ë¸ë¦¬ê²Œì´íŠ¸ë¥¼ ìœ„ì ¯ì— ì¬ì—°ê²°
+	//(void)TargetCharacter;
+	//(void)TargetPlayerState;
 
-	//	µ¨¸®°ÔÀÌÆ®·Î ¹ŞÀº Á¤º¸¸¦ HUD¿¡ Ãâ·ÂÇÏ´Â UI¿¡ ¾î¶² Á¤º¸¸¦ º¸³¾Áö °ü¸®ÇÏ´Â°÷ÀÎ°¡?
+	//	ë¸ë¦¬ê²Œì´íŠ¸ë¡œ ë°›ì€ ì •ë³´ë¥¼ HUDì— ì¶œë ¥í•˜ëŠ” UIì— ì–´ë–¤ ì •ë³´ë¥¼ ë³´ë‚¼ì§€ ê´€ë¦¬í•˜ëŠ”ê³³ì¸ê°€?
+
+    //  MainHUDì— ì¶œë ¥í•  ì •ë³´ë¥¼ ë°›ì•„ì˜¬ ìºë¦­í„°ë¥¼ ë°”ì¸ë”©í•¨
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        MainHUD->BindToCharacter(TargetCharacter);
+    }
 }
 
 void AMEOHUD::ToggleUIWindow(EMEOUIWindowType WindowType)
@@ -40,27 +47,32 @@ void AMEOHUD::ToggleUIWindow(EMEOUIWindowType WindowType)
 	const bool bCurrentVisble = WindowVisibilityMap.FindRef(WindowType);
 	SetUIWindowVisibility(WindowType, !bCurrentVisble);
 
-	//	¾î¶² Åä±ÛÇü UI°¡ ÄÑÁúÁö EMEOUIWindowTypeÀ¯ÇüÀ¸·Î ¹Ş¾Æ¼­ Àü´ŞÇÏ´Â°÷?
-	//	Å¬·¡½º ¿ÜºÎ¿¡¼­µµ ÀÛµ¿½ÃÅ³·Á°í ¾à°£ ¹öÆ°°°Àº ´À³¦À¸·Î ¸¸µç°Í °°´Ù.
-	//	¾È±×·¨À¸¸é ±×³É MEOHUD->WindowVisibilityMap.Add(WindowType, bVisible);
-	//	¸¦ ÇØµµ µ¿ÀÛÀº ÇÏ´Ï±ñ ¸»ÀÌ´Ù.(WindowVisibilityMap°¡ privateÀÌ¹Ç·Î ºÒ°¡´É)
+	//	ì–´ë–¤ í† ê¸€í˜• UIê°€ ì¼œì§ˆì§€ EMEOUIWindowTypeìœ í˜•ìœ¼ë¡œ ë°›ì•„ì„œ ì „ë‹¬í•˜ëŠ”ê³³?
+	//	í´ë˜ìŠ¤ ì™¸ë¶€ì—ì„œë„ ì‘ë™ì‹œí‚¬ë ¤ê³  ì•½ê°„ ë²„íŠ¼ê°™ì€ ëŠë‚Œìœ¼ë¡œ ë§Œë“ ê²ƒ ê°™ë‹¤.
+	//	ì•ˆê·¸ë¬ìœ¼ë©´ ê·¸ëƒ¥ MEOHUD->WindowVisibilityMap.Add(WindowType, bVisible);
+	//	ë¥¼ í•´ë„ ë™ì‘ì€ í•˜ë‹ˆê¹ ë§ì´ë‹¤.(WindowVisibilityMapê°€ privateì´ë¯€ë¡œ ë¶ˆê°€ëŠ¥)
 }
 
 void AMEOHUD::SetUIWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
 {
 	WindowVisibilityMap.Add(WindowType, bVisible);
 
-	// TODO: [UMG ¸ŞÀÎ HUD À§Á¬ ±¸Çö ÈÄ ÇØ´ç ÆĞ³Î À§Á¬ÀÇ SetVisibility(ESlateVisibility) È£Ãâ]
-	// Åä±ÛÇü UI(ÀÎº¥Åä¸® °°Àº°Å)°¡ ÄÑÁöµµ·Ï °ªÀ» ÁöÁ¤ÇÏ´Â°÷?
+	// TODO: [UMG ë©”ì¸ HUD ìœ„ì ¯ êµ¬í˜„ í›„ í•´ë‹¹ íŒ¨ë„ ìœ„ì ¯ì˜ SetVisibility(ESlateVisibility) í˜¸ì¶œ]
+	// í† ê¸€í˜• UI(ì¸ë²¤í† ë¦¬ ê°™ì€ê±°)ê°€ ì¼œì§€ë„ë¡ ê°’ì„ ì§€ì •í•˜ëŠ”ê³³?
+
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        MainHUD->SetWindowVisibility(WindowType, bVisible);
+    }
 }
 
 void AMEOHUD::SetTargetMonsterInfo(AActor* TargetMonster)
 {
-	// TODO: [AMEOMonsterBase ±¸Çö ÈÄ »ó´Ü ¸ó½ºÅÍ Ã¼·Â¹Ù ¹× Affix ÅÂ±× UI °»½Å]
+	// TODO: [AMEOMonsterBase êµ¬í˜„ í›„ ìƒë‹¨ ëª¬ìŠ¤í„° ì²´ë ¥ë°” ë° Affix íƒœê·¸ UI ê°±ì‹ ]
 	(void)TargetMonster;
 
-	//	Affix ÅÂ±× UI °»½ÅÀº ¸¶¹ı ¸ó½ºÅÍ ÀÌ»ó¸¸ Àû¿ë ´ë»óÀÌ´Ù.
-	//	ÀÏ¹İ ¸ó½ºÅÍ(ÇÏ¼öÀÎ Á¦¿Ü)´Â Affix ÅÂ±×¸¦ °¡ÁöÁö ¾Ê´Â´Ù.(¾Æ¸¶µµ)
+	//	Affix íƒœê·¸ UI ê°±ì‹ ì€ ë§ˆë²• ëª¬ìŠ¤í„° ì´ìƒë§Œ ì ìš© ëŒ€ìƒì´ë‹¤.
+	//	ì¼ë°˜ ëª¬ìŠ¤í„°(í•˜ìˆ˜ì¸ ì œì™¸)ëŠ” Affix íƒœê·¸ë¥¼ ê°€ì§€ì§€ ì•ŠëŠ”ë‹¤.(ì•„ë§ˆë„)
 }
 
 void AMEOHUD::InitializeMainHUDWidget()

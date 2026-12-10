@@ -39,6 +39,11 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
     void RegisterMonster(AMEOMonsterBase* Monster);
 
+    //  외부에서 GameMode의 데이터 테이블 가져오기 위한 Getter
+    UDataTable* GetItemBaseDataTable() const { return ItemBaseDataTable; }
+
+    UDataTable* GetAffixDataTable() const { return AffixDataTable; }
+
 protected:
     //  몬스터 사망 시 전리품 액터 월드 스폰 핸들러
     UFUNCTION()

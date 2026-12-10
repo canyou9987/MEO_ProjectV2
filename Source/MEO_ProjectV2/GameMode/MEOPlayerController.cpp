@@ -607,9 +607,9 @@ bool AMEOPlayerController::GetMouseCursorWorldLocation(FVector& OutWorldLocation
 AMEOHUD* AMEOPlayerController::GetMEOHUD() const
 {
 	// TODO: [AMEOHUD 클래스 구현 후 Cast 반환]
-	// return Cast<AMEOHUD>(GetHUD());
+	 return Cast<AMEOHUD>(GetHUD());
 
-	return nullptr;
+	//return nullptr;
 }
 void AMEOPlayerController::RequestToggleUI(EMEOUIWindowType WindowType)
 {
@@ -621,4 +621,9 @@ void AMEOPlayerController::RequestToggleUI(EMEOUIWindowType WindowType)
 	// } (void)WindowType;
 
 	// UI출력을 구현을 하는게 아니라 구현된 UI를 출력하도록 요청을 보내는 곳이다.
+
+    if (AMEOHUD* MEOHUD = GetMEOHUD())
+    {
+        MEOHUD->ToggleUIWindow(WindowType);
+    }
 }
