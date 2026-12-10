@@ -60,6 +60,7 @@ void AMEOGameMode::BeginPlay()
     //  레벨에 미리 배치된 모든 몬스터의 전리품 드랍 델리게이트 바인딩
     if (UWorld* World = GetWorld())
     {
+
         for (TActorIterator<AMEOMonsterBase> It(World); It; ++It)
         {
             RegisterMonster(*It);
