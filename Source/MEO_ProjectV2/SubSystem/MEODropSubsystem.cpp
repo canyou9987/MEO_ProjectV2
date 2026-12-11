@@ -5,7 +5,7 @@
 #include "MEO_ProjectV2/SubSystem/MEODiceSubsystem.h"
 #include "Engine/World.h"
 
-TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArray<FMEOLootTableEntry>& LootTable, const FMEOLootGenerationContext& Context, int32 BaseDropsRolls)
+TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArray<FMEOLootTableEntry>& LootTable, const FMEOLootGenerationContext& Context, int32 BaseDropsRolls,UDataTable* ItemBaseDataTable,UDataTable* AffixDataTable)
 {
     TArray<FMEOInventoryItemInstance> DroppedItems;
 
@@ -66,6 +66,63 @@ TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArr
             ? MinS
             : FMath::RoundToInt(DiceSub->RollDice(1, MaxS - MinS + 1, static_cast<float>(MinS - 1)));
 
+        //  4.장비 아이템인 경우 희귀도 추첨 및 접사(Affix) 롤링
+        bool bIsCurrency = false;
+        if (ItemBaseDataTable)
+        {
+            if (const FMEOItemBaseRow* BaseRow = ItemBaseDataTable->FindRow<FMEOItemBaseRow>(ChosenEntry.ItemBaseRowName, TEXT("GenerateLootDrops")))
+            {
+                bIsCurrency = BaseRow->bIsCurrency;
+            }
+        }
+
+        if (!bIsCurrency && AffixDataTable)
+        {
+            NewItem.Rarity = RollItemRarity(Context.IncreasedItemRarity);
+
+            //  희귀도에 따른 목표 접사 개수 (Magic: 1~2개,Rare 3~6개, Unique: 4개)    //  근데 고유는 고유아이템이라 어떤 스텟이 붙어야하는지 고정인데...?
+            int32 TargetAffixCount = 0;
+            if (NewItem.Rarity == EMEOItemRarity::Magic)
+            {
+                TargetAffixCount = FMath::RoundToInt(DiceSub->RollDice(1, 2, 0.0f));
+            }
+            if (NewItem.Rarity == EMEOItemRarity::Rare)
+            {
+                TargetAffixCount = FMath::RoundToInt(DiceSub->RollDice(1, 4, 2.0f));    //  3~6개
+            }
+            if (NewItem.Rarity == EMEOItemRarity::Unique)
+            {
+                TargetAffixCount = 4;
+            }
+
+            TArray<FName> UsedStatTags;
+            int32 PrefixCount = 0;
+            int32 SuffixCount = 0;
+            const int32 MaxPerSlot = (NewItem.Rarity == EMEOItemRarity::Magic) ? 1 : 3;
+
+            for (int32 AffixIdx = 0; AffixIdx < TargetAffixCount; ++AffixIdx)
+            {
+                //  접두사(Prefix) / 접미사 (Suffix) 교차 선택
+                EMEOAffixSlot DesiredSlot = (AffixIdx % 2 == 0) ? EMEOAffixSlot::Prefix : EMEOAffixSlot::Suffix;
+                if (DesiredSlot == EMEOAffixSlot::Prefix && PrefixCount >= MaxPerSlot)
+                {
+                    DesiredSlot = EMEOAffixSlot::Suffix;
+                }
+                else if (DesiredSlot == EMEOAffixSlot::Suffix && SuffixCount >= MaxPerSlot)
+                {
+                    DesiredSlot = EMEOAffixSlot::Prefix;
+                }
+
+                FMEOItemModifierInstance RolledAffix;
+                if (RollRandomAffixFromTable(AffixDataTable, NewItem.ItemLevel, DesiredSlot, UsedStatTags, RolledAffix))
+                {
+                    NewItem.Modifiers.Add(RolledAffix);
+                    UsedStatTags.Add(RolledAffix.StatTag);
+                    if (DesiredSlot == EMEOAffixSlot::Prefix) PrefixCount++;
+                    else SuffixCount++;
+                }
+            }
+        }
         DroppedItems.Add(NewItem);
     }
 

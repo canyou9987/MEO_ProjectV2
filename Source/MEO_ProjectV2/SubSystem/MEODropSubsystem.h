@@ -20,7 +20,9 @@ public:
     TArray<FMEOInventoryItemInstance> GenrateLootDrops(
         const TArray<FMEOLootTableEntry>& LootTable,
         const FMEOLootGenerationContext& Context,
-        int32 BaseDropsRolls = 1
+        int32 BaseDropsRolls = 1,
+        UDataTable* ItemBaseDataTable = nullptr,
+        UDataTable* AffixDataTable = nullptr
     );
 
     //  희귀도(IIR 보정 반영) 무작위 추첨

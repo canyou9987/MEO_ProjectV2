@@ -156,6 +156,12 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Monster|DataTables")
     TObjectPtr<UDataTable> LootDropTable = nullptr;
 
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Monster|DataTables")
+    TObjectPtr<UDataTable> ItemBaseDataTable = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Monster|DataTables")
+    TObjectPtr<UDataTable> AffixDataTable = nullptr;
+
 private:
     UPROPERTY()
     TWeakObjectPtr<AActor> CurrentAggroTarget;

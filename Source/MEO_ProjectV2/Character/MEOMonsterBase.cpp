@@ -374,7 +374,7 @@ void AMEOMonsterBase::HandleDeath(AActor* KillerActor)
 
             if (TableEntries.Num() > 0)
             {
-                const TArray<FMEOInventoryItemInstance> DroppedItems = DropSub->GenrateLootDrops(TableEntries, LootCtx, BaseRolls);
+                const TArray<FMEOInventoryItemInstance> DroppedItems = DropSub->GenrateLootDrops(TableEntries, LootCtx, BaseRolls,ItemBaseDataTable,AffixDataTable);
                 if (DroppedItems.Num() > 0) //  드랍아이템할 아이템이 있다면 브로드 캐스트로 아이템을 드랍한다.
                 {
                     OnMonsterLootDropped.Broadcast(this, GetActorLocation(), DroppedItems);
