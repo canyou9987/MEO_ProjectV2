@@ -111,6 +111,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
     FIntPoint GetItemGridSize(FName ItemBaseRowName) const;
 
+    UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
+    EMEOEquipmentSlot GetDefaultEquipSlotForItem(FName ItemBaseRowName) const;
     
 private:
     UFUNCTION()

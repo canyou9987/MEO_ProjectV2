@@ -19,6 +19,9 @@ public:
     //  좌표 초기화 (GridX: 0~11, GridY: 0~4)
     void InitSlot(int32 InGridX, int InGridY);
 
+    //  장비 슬룻 초기화
+    void InitAsEquipmentSlot(EMEOEquipmentSlot InEquipSlot);
+
     //  빈 칸 상태로 초기화
     void SetEmptyState();
 
@@ -29,6 +32,8 @@ public:
     FIntPoint GetGridCoord() const { return FIntPoint(GridX, GridY); }
 
 protected:
+    virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UBorder> SlotBackgroundBorder;
 
@@ -38,5 +43,6 @@ protected:
 private:
     int32 GridX = 0;
     int32 GridY = 0;
+    EMEOEquipmentSlot AssignedEquipSlot = EMEOEquipmentSlot::None;
     FGuid OccupyingItemId;
 };

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
 #include "MEOInventoryWidget.generated.h"
 
 class UUniformGridPanel;
@@ -32,11 +33,17 @@ protected:
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UUniformGridPanel> InventoryGridPanel;
 
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget>MainHand1SlotWidget;
 private:
     void BuildGridSlotsIfNeeded();
 
     UFUNCTION()
     void HandleInventoryUpdated();
+
+    UFUNCTION()
+    void HandleEquipmentUpdated(EMEOEquipmentSlot ChangedSlot);
+    void RefreshEquipmentSlots();
 
     UPROPERTY()
     TWeakObjectPtr<UMEOInventoryComponent> BoundInventoryComp;

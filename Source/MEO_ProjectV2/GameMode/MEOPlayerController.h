@@ -61,6 +61,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "MEO|UI")
 	AMEOHUD* GetMEOHUD() const;
 
+    //  인벤토리 아이템을 해당 아이템의 허용 장비 슬룻(또는 지정 슬룻)에 착용 요청
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot = EMEOEquipmentSlot::None);
+
+    //  착용 중인 장비 슬룻 헤제 요청
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestUnequipItem(EMEOEquipmentSlot Slot);
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -100,6 +108,13 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput|Skills")
     TArray<TObjectPtr<UInputAction>> SkillSlotInputActions;
 
+    //  인벤토리 아이템을 해당 아이템의 허용 장비 슬룻(또는 지정 슬룻)에 착용 요청
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot = EMEOEquipmentSlot::None);
+
+    //  착용 중인 장비 슬룻 헤제 요청
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestUnequipItem(EMEOEquipmentSlot Slot);
 
 protected:
 	// -------------------------------------------------------------------------
@@ -130,6 +145,8 @@ protected:
 	//	컨트롤러가 소유(Possess)하여 시점 제어하는 쿼터뷰 전용 카메라 폰
 	UPROPERTY(BlueprintReadOnly, Category = "MEO|Camera")
 	TObjectPtr<AMEOCameraPawn> ControlledCameraPawn = nullptr;
+
+
 
 private:
 	// -------------------------------------------------------------------------

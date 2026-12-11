@@ -2,6 +2,7 @@
 
 
 #include "MEO_ProjectV2/UI/MEOInventorySlotWidget.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
 
@@ -9,6 +10,14 @@ void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
     GridX = InGridX;
     GridY = InGridY;
+    SetEmptyState();
+}
+
+void UMEOInventorySlotWidget::InitAsEquipmentSlot(EMEOEquipmentSlot InEquipSlot)
+{
+    GridX = -1;
+    GridY = -1;
+    AssignedEquipSlot = InEquipSlot;
     SetEmptyState();
 }
 
@@ -25,7 +34,15 @@ void UMEOInventorySlotWidget::SetEmptyState()
     }
     if (ItemLabelText)
     {
-        ItemLabelText->SetText(FText::GetEmpty());
+        //  장비 슬룻이면 빈 칸일 때 부위 라벨 힌트 표시
+        if (AssignedEquipSlot == EMEOEquipmentSlot::MainHand1)
+        {
+            ItemLabelText->SetText(FText::FromString(TEXT("[MainHand 1]")));
+        }
+        else
+        {
+            ItemLabelText->SetText(FText::GetEmpty());
+        }
     }
 }
 
@@ -53,6 +70,33 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
             ItemLabelText->SetText(FText::GetEmpty());
         }
     }
+}
+
+FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+    {
+        if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+        {
+            //  1.장비 슬룻 클릭 -> 장착 헤제 후 인벤토리로 복귀
+            if (AssignedEquipSlot != EMEOEquipmentSlot::None)
+            {
+                if (OccupyingItemId.IsValid())
+                {
+                    PC->RequestUnequipItem(AssignedEquipSlot);
+                    return FReply::Handled();
+                }
+            }
+            //  2.  인벤토리 그리드 칸 클릭-> 허용 장비 슬룻으로 즉시 장착
+            else if (OccupyingItemId.IsValid())
+            {
+                PC->RequestEquipItem(OccupyingItemId);
+                return FReply::Handled();
+            }
+        }
+    }
+
+    return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
 }
 
 //  아이템 갯수와 아이템 이미지를 출력하는건 여기가 아닌가?

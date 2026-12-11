@@ -4,6 +4,7 @@
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "MEO_ProjectV2/SubSystem/MEOEconomySubsystem.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 // Sets default values for this component's properties
@@ -547,6 +548,33 @@ FIntPoint UMEOInventoryComponent::GetItemGridSize(FName ItemBaseRowName) const
 
     return FIntPoint(1, 1);
 
+}
+
+EMEOEquipmentSlot UMEOInventoryComponent::GetDefaultEquipSlotForItem(FName ItemBaseRowName) const
+{
+    if (!ItemBaseDataTable || ItemBaseRowName.IsNone())
+    {
+        return EMEOEquipmentSlot::None;
+    }
+
+    const FMEOItemBaseRow* Row = ItemBaseDataTable->FindRow<FMEOItemBaseRow>(ItemBaseRowName, TEXT("GetDefaultEquipSlotForItem"));
+    if (!Row)
+    {
+        return EMEOEquipmentSlot::None;
+    }
+
+    //  Dual Spec 활성 무기 세트 (1 또는 2)에 맞춰 주무기/보조무기 슬롯 자동 선택
+    if (Row->AllowedEquipSlot == EMEOEquipmentSlot::MainHand1 || Row->AllowedEquipSlot == EMEOEquipmentSlot::MainHand2)
+    {
+        return (ActiveWeaponSet == 2) ? EMEOEquipmentSlot::MainHand2 : EMEOEquipmentSlot::MainHand1;
+    }
+
+    if (Row->AllowedEquipSlot == EMEOEquipmentSlot::OffHand1 || Row->AllowedEquipSlot == EMEOEquipmentSlot::OffHand2)
+    {
+        return (ActiveWeaponSet == 2) ? EMEOEquipmentSlot::OffHand2 : EMEOEquipmentSlot::OffHand1;
+    }
+
+    return Row->AllowedEquipSlot;
 }
 
 int32 UMEOInventoryComponent::GetItemMaxStackSize(FName ItemBaseRowName) const

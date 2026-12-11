@@ -12,14 +12,22 @@ void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInv
     if (BoundInventoryComp.IsValid())
     {
         BoundInventoryComp->OnInventoryUpdated.RemoveDynamic(this, &UMEOInventoryWidget::HandleInventoryUpdated);
+        BoundInventoryComp->OnEquipmentUpdated.RemoveDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated); 
     }
     BoundInventoryComp = InInventoryComp;
+
+    if (MainHand1SlotWidget)
+    {
+        MainHand1SlotWidget->InitAsEquipmentSlot(EMEOEquipmentSlot::MainHand1);
+    }
 
     if (BoundInventoryComp.IsValid())
     {
         BoundInventoryComp->OnInventoryUpdated.AddDynamic(this, &UMEOInventoryWidget::HandleInventoryUpdated);
+        BoundInventoryComp->OnEquipmentUpdated.AddDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated); 
         BuildGridSlotsIfNeeded();
         RefreshInventoryGrid();
+        RefreshEquipmentSlots(); 
     }
 }
 
@@ -113,4 +121,29 @@ void UMEOInventoryWidget::BuildGridSlotsIfNeeded()
 void UMEOInventoryWidget::HandleInventoryUpdated()
 {
     RefreshInventoryGrid();
+}
+
+void UMEOInventoryWidget::HandleEquipmentUpdated(EMEOEquipmentSlot ChangedSlot)
+{
+    RefreshEquipmentSlots();
+}
+
+void UMEOInventoryWidget::RefreshEquipmentSlots()
+{
+    if (!BoundInventoryComp.IsValid() || !MainHand1SlotWidget)
+    {
+        return;
+    }
+
+    const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedMap = BoundInventoryComp->GetEquippedItemsMap();
+    if (const FMEOInventoryItemInstance* MainHandItem = EquippedMap.Find(EMEOEquipmentSlot::MainHand1))
+    {
+        if (MainHandItem->IsValid())
+        {
+            MainHand1SlotWidget->SetOccupiedState(*MainHandItem, true);
+            return;
+        }
+    }
+
+    MainHand1SlotWidget->SetEmptyState();
 }

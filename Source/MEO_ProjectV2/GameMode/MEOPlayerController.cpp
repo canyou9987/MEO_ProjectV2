@@ -15,6 +15,7 @@
 #include "InputMappingContext.h"
 #include "InputAction.h"
 #include "MEO_ProjectV2/Character/MEOCharacterBase.h"
+#include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -611,6 +612,75 @@ AMEOHUD* AMEOPlayerController::GetMEOHUD() const
 
 	//return nullptr;
 }
+void AMEOPlayerController::RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
+{
+    if (!ItemInstanceId.IsValid())
+    {
+        return;
+    }
+    Server_RequestEquipItem(ItemInstanceId, TargetSlot);
+}
+void AMEOPlayerController::RequestUnequipItem(EMEOEquipmentSlot Slot)
+{
+    if (Slot == EMEOEquipmentSlot::None)
+    {
+        return;
+    }
+    Server_RequestUnequipItem(Slot);
+}
+bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
+{
+    return ItemInstanceId.IsValid();
+}
+void AMEOPlayerController::Server_RequestEquipItem_Implementation(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
+    {
+        //  TargetSlot 이 None이면 아이템 데이터 테이블의 허용 슬룻으로 자동 매핑
+        EMEOEquipmentSlot ResolvedSlot = TargetSlot;
+        if (ResolvedSlot == EMEOEquipmentSlot::None)
+        {
+            for (const FMEOInventoryItemInstance& Item : InvComp->GetInventoryItems())
+            {
+                if (Item.InstanceId == ItemInstanceId)
+                {
+                    ResolvedSlot = InvComp->GetDefaultEquipSlotForItem(Item.ItemBaseRowName);
+                    break;
+                }
+            }
+        }
+        if (ResolvedSlot != EMEOEquipmentSlot::None)
+        {
+            InvComp->EquipItemFromInventory(ItemInstanceId, ResolvedSlot);
+        }
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnequipItem_Validate(EMEOEquipmentSlot Slot)
+{
+    return Slot != EMEOEquipmentSlot::None;
+}
+
+void AMEOPlayerController::Server_RequestUnequipItem_Implementation(EMEOEquipmentSlot Slot)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
+    {
+        InvComp->UnequipItemToInventory(Slot);
+    }
+}
+
 void AMEOPlayerController::RequestToggleUI(EMEOUIWindowType WindowType)
 {
 	// 플레이어 컨트롤러가 직접 위젯을 생성/제어하지 않고, HUD 액터로 토글 명령을 위임하여 결합도를 낮춥니다.
