@@ -1,4 +1,4 @@
-# MEO_ProjectV2 — ARPG 아이템 코어 루프 구현 완료
+# MEO_ProjectV2 — ARPG 아이템 코어 루프 구현
 
 **작성일:** 2026-12-11
 
