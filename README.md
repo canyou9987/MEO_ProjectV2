@@ -98,6 +98,10 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
 * **[에디터 통합 5부: 몬스터 AI Behavior Tree 조립 및 양방향 전투 루프 트러블슈팅](./Docs/Layer_4_(5부)_몬스터_AI_및_양방향_전투_파이프라인_명세.md)**
   * **C++ SSOT 블랙보드 키 동기화:** `AMEOMonsterAIController::BBKey_*` 상수에 맞춰 `BB_Monster` 키(`TargetActor`, `TargetLocation`, `IsInAttackRange`)를 구성하고 `NavMeshBoundsVolume` 기반 플레이어 추격 구현
   * **몬스터 기본 공격 데이터 테이블 연동:** `DT_MonsterActiveSkills`에 `Monster_BasicAttack` 행을 등록하고 `BaseCooldown`을 설정하여 근접 원호 피격 $\rightarrow$ 플레이어 체력 감쇄 $\rightarrow$ 사망에 이르는 양방향 전투 루프 검증
+* **[에디터 통합 6부: 아이템 드랍 접사 롤링 및 장비 착용·스탯 실시간 동기화 루프](./Docs/MEO_ItemCoreLoop_Milestone.md)**
+  * **드랍 시 희귀도 및 접사 자동 롤링 연결:** `UMEODropSubsystem::GenrateLootDrops()`와 `AMEOMonsterBase::HandleDeath()`에 `DT_ItemBase`·`DT_Affixes`를 연동하여 장비 드랍 시 희귀도 추첨(`Magic`/`Rare`/`Unique`) 및 중복 스탯 배제 기반 접두/접미사 자동 부여 구현
+  * **상하 분할 인벤토리·장비창 UI 및 서버 권한 착용 RPC 연동:** `WBP_Inventory` 계층을 상단 `CanvasPanel_Equipment`(`MainHand1SlotWidget`)와 하단 `12×5` `InventoryGridPanel`로 분리하고, 클릭 시 `Server_RequestEquipItem`/`Server_RequestUnequipItem` RPC를 통한 원자적 장착·해제 구현
+  * **스탯·HUD 실시간 재계산 검증:** `UniqueBoss` 처치 후 획득한 장비 착용 시 `UMEOStatComponent::RecalculateAllStats()`가 `Stat.Life.Flat`·`Stat.Mana.Flat` 접사를 합산해 좌측 체력(`100 -> 120~124`)·마나(`50 -> 79`) 게이지에 즉시 반영하고 해제 시 원복되는 엔드-투-엔드 루프 검증
 
 ---
 
@@ -108,7 +112,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -117,24 +121,24 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOAilmentSubsystem`: 6대 상태이상 판정 및 DoT/CC 틱 매니저 (`UTickableWorldSubsystem`)
   * `MEOTimeSubsystem`: 스킬 쿨타임, 행동 속도 배율 및 히트스톱 제어 매니저 (`UTickableWorldSubsystem`)
   * `MEOTriggerSubsystem`: 전투 이벤트 기반 메타 젬 자동 시전 및 재귀 차단 매니저 (`UWorldSubsystem`)
-  * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍 및 접사 롤링 엔진 (`UWorldSubsystem`)
+  * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍, 희귀도 추첨 및 `DT_Affixes` 기반 접사 롤링 엔진 (`UWorldSubsystem`)
   * `MEOEconomySubsystem`: 7대 화폐 오브 크래프팅 및 타락 변이 엔진 (`UWorldSubsystem`)
   * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UWorldSubsystem`)
   * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
   * `MEOStatComponent`: 태그 기반 전투 스탯 집계, 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
-  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
+  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체·슬롯 자동 매핑, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
 * **`UI/`**
   * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 바인딩 및 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
-  * `UMEOInventoryWidget`: `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성 및 2D 다중 격자 아이템 점유 렌더링 위젯 (`UUserWidget`)
-  * `UMEOInventorySlotWidget`: 개별 격자 슬롯 좌표 초기화, 빈 칸·점유 상태 시각화 및 원점 아이템 라벨 출력 위젯 (`UUserWidget`)
+  * `UMEOInventoryWidget`: 상단 장비 영역(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·델리게이트 동기화 위젯 (`UUserWidget`)
+  * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화 및 좌/우클릭 장착·해제 요청 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
-  * `AMEOMonsterBase`: 등급·레벨 기반 스탯 스케일링, 근접·원거리 전투 판정 및 사망 시 맵 진행도·루트 드랍 연동 몬스터 베이스 (`AMEOCharacterBase` 상속)
+  * `AMEOMonsterBase`: 등급·레벨 기반 스탯 스케일링, 근접·원거리 전투 판정 및 사망 시 맵 진행도·루트·접사 드랍 연동 몬스터 베이스 (`AMEOCharacterBase` 상속)
 * **`AI/`**
   * `AMEOMonsterAIController`: 서버 권한 기반 블랙보드·비헤이비어 트리 초기화 및 사망 시 AI 로직 중단 컨트롤러 (`AAIController`)
   * `UMEOBTService_UpdateTarget`: 주기적 타겟 탐색 및 공격 사거리 판정 블랙보드 갱신 서비스 (`UBTService`)
