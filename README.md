@@ -64,6 +64,9 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * `AMEOProjectileBase` & `UMEOPoolingSubsystem`: 풀 재사용 초기화(`ActivateProjectile`/`DeactiveAndReturnToPool`), 관통·유도·광역 폭발(`TriggerAoEExplosion`) 판정 및 `DT_ActiveSkills` 데이터 주도 스폰 연동
 * **[Layer 4 (4부): 몬스터 캐릭터 및 전투·진행도 연동 명세](./Docs/Layer_4_(4부)_몬스터_캐릭터_및_전투·진행도_연동_명세.md)**
   * `AMEOMonsterBase`: 등급별 스탯 스케일링(`UMEOStatComponent` 연동), 진영 판정 기반 팀킬 차단, 원거리 투사체·근접 범위 공격 분기 및 맵 진행도·전리품 추첨 직결 구조
+* **[Layer 4 (5부): 몬스터 AI 및 양방향 전투 파이프라인 명세](./Docs/Layer_4_(5부)_몬스터_AI_및_양방향_전투_파이프라인_명세.md)**
+  * `AMEOMonsterAIController`·`UMEOBTService_UpdateTarget`·`UMEOBTTask_AttackTarget`: 서버 권한 블랙보드·비헤이비어 트리 기반 타겟 탐색, NavMesh 추격 및 사거리 내 공격 전환 파이프라인
+  * `DT_MonsterActiveSkills` 기반 몬스터 기본 공격 시전, 근접 원호 피격 정산(`ExecuteMeleeArcHit`) 및 HUD 체력 게이지 실시간 피드백 루프
 * **[Layer 5: 월드 전리품(Loot) 스폰 및 루팅 상호작용 파이프라인 명세](./Docs/Layer_5_월드_전리품_스폰_및_루팅_파이프라인_명세.md)**
   * `AMEOLootItemActor` & `AMEOGameMode`: 몬스터 드랍 이벤트 구독, 원형 산개 스폰, `OnRep_ItemInstance` 복제 및 블루프린트 시각화 훅 연동
   * `AMEOPlayerController` 서버 권한 루팅 RPC, 2D 픽업 사거리 검증 및 중복 획득(`bIsPickedUp`) 차단 파이프라인
@@ -92,6 +95,9 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`AMEOHUD` 바인딩 및 토글 파이프라인 연결:** `AMEOPlayerController::GetMEOHUD()`의 `Cast<AMEOHUD>(GetHUD())` 반환 및 `RequestToggleUI()` 연동을 통해 스폰 시 체력·마나 초기 동기화와 `I`키 창 토글 복구
   * **60칸 동적 슬롯 생성 조건 교정:** `UMEOInventoryWidget::BuildGridSlotsIfNeeded()`의 반전된 조건문을 조기 반환(`return`) 구조로 수정하여 `12×5` 60칸 슬롯 정상 생성
   * **UMG 클리핑 및 2D 다중 격자 점유 시각화 해결:** `WBP_MainHUD`의 `Size To Content`·앵커 배치 및 `Slot Padding (1.0)`으로 격자 경계선을 확보하고, `AMEOPlayerCharacter::BeginPlay()`에서 `GameMode` 마스터 데이터 테이블을 주입해 `1×3` 아이템의 다중 칸 점유 렌더링 검증
+* **[에디터 통합 5부: 몬스터 AI Behavior Tree 조립 및 양방향 전투 루프 트러블슈팅](./Docs/Layer_4_(5부)_몬스터_AI_및_양방향_전투_파이프라인_명세.md)**
+  * **C++ SSOT 블랙보드 키 동기화:** `AMEOMonsterAIController::BBKey_*` 상수에 맞춰 `BB_Monster` 키(`TargetActor`, `TargetLocation`, `IsInAttackRange`)를 구성하고 `NavMeshBoundsVolume` 기반 플레이어 추격 구현
+  * **몬스터 기본 공격 데이터 테이블 연동:** `DT_MonsterActiveSkills`에 `Monster_BasicAttack` 행을 등록하고 `BaseCooldown`을 설정하여 근접 원호 피격 $\rightarrow$ 플레이어 체력 감쇄 $\rightarrow$ 사망에 이르는 양방향 전투 루프 검증
 
 ---
 
