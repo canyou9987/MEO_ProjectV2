@@ -561,3 +561,41 @@ struct FMEOSupportGemTableRow : public FTableRowBase
         MoreDamageMultiplier.Chaos = 1.0f;
     }
 };
+
+//  무기 1개의 베이스 스탯 + 로컬 접사(물리 피해 %, 플랫 원소 피해 등)가 반영된 최종 스팩
+USTRUCT(BlueprintType)
+struct FMEOComputedWeaponStats
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category = "Weapon")
+    bool bHasWeapon = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Weapon")
+    FMEODamagePool MinDamage;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Weapon")
+    FMEODamagePool MaxDamage;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Weapon")
+    float CriticalStrikeChance = 0.05f;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Weapon")
+    float AttacksPerSecond = 1.0f;
+};
+
+//  방어구 1개의 베이스 스탯 + 로컬 접사(방어도 %,플랫 방어도 등)가 반영된 최종 방어 스팩
+USTRUCT(BlueprintType)
+struct FMEOComputedArmorStats
+{
+    GENERATED_BODY()
+
+    UPROPERTY(BlueprintReadOnly, Category = "Armor")
+    float Armor = 0.0f;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Armor")
+    float Evasion = 0.0f;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Armor")
+    float EnergyShield = 0.0f;
+};

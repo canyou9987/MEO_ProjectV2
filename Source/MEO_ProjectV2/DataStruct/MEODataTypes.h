@@ -220,6 +220,14 @@ struct FMEOItemBaseRow : public FTableRowBase
 {
     GENERATED_BODY()
 
+    //  UI 및 툴팁에 표시할 아이템 이름 (예: "철검","공성 석궁")
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    FText DisplayName;
+
+    //  착용 요구 레벨
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    int32 RequiredLevel = 1;
+
     //  인벤토리 2D 격자 차지 크기 (예: 반지 1x1,갑옷 2x3,양손 석궁 2x4)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
     FIntPoint GridSize = FIntPoint(1, 1);
@@ -243,6 +251,47 @@ struct FMEOItemBaseRow : public FTableRowBase
     //  화폐 오브인 경우 적용할 크래프팅 타입
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase", meta = (EditCondition = "bIsCurrency"))
     EMEOCurrencyType CurrencyType = EMEOCurrencyType::Transmutation;
+
+    //  --- 무기 베이스 스탯 (장비가 무기일 때 설정) --- (생각해보니깐 이상태면 방어구에 무기 스텟 넣을수있는데...?)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Weapon", meta = (EditCondition = "!bIsCurrency"))
+    float BasePhysicalDamageMin = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Weapon", meta = (EditCondition = "!bIsCurrency"))
+    float BasePhysicalDamageMax = 0.0f;
+    //  생각 해보니깐,이건 물리피해네? 지팡이나 셉터는 물리피해 말고도 화염피해,냉기피해 가 기본 데미지 일수 있는데?(화염 피해가 기본으로 들어가는 화염 석궁도 나쁘진 않겟네?)
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Weapon", meta = (EditCondition = "!bIsCurrency"))
+    float BaseCritChance = 0.05f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Weapon", meta = (EditCondition = "!bIsCurrency"))
+    float BaseAttacksPerSecond = 1.2f;
+
+    //  --- 방어구 베이스 스탯 (장비가 방어구/방패일 때 설정) --- (생각해보니깐 이상태면 무기에 방어구 스텟 넣을수있는데...?)   //  딱히 안막아도 될지도?
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Armor", meta = (EditCondition = "!bIsCurrency"))
+    float BaseArmor = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Armor", meta = (EditCondition = "!bIsCurrency"))
+    float BaseEvasion = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Armor", meta = (EditCondition = "!bIsCurrency"))
+    float BaseEnergyShield = 0.0f;
+    //  아 생각해보니깐 화폐 바를때,크레프팅 할때 문제가 생기겟구나?
+    //  무기에서 방어구 접사가 붙으면 안되고 방어구에 무기 접사가 붙으면 안되니깐. (안될거 없지 않나......?)
+
+    //  아이템 베이스 자체에 고정으로 부여되는 암시적 속성 (Implicit)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Implicit", meta = (EditCondition = "!bIsCurrency"))
+    TArray<FMEOItemModifierInstance> ImplicitModifiers;
+
+    bool IsWeaponBase() const { return BasePhysicalDamageMax > 0.0f; }
+    bool IsArmorBase() const { return BaseArmor> 0.0|| BaseEvasion > 0.0f|| BaseEnergyShield > 0.0f; }
+    //  아 여기서 검사를 때려버리는구나..... 크레프팅할때 무기/방어구 접사를 가져오려고?
+
+    //  음 근데,반지는?허리띠는?목걸이는?호신부는?포션은?지팡이나 셉터는?
+    //  ㅎㅎ;;
+    //  생각해보니간 캐릭터 기본 데이터 구조체도 딱히 만든 기억이 없는데?
+    //  뭐 힘,민첩,지능 도 딱히 어디다가 적은 기억이....?
+    //  아 그 요구치도 필요한데?,그 장착 레벨 제한과 힘이나 민첩 같은?
+    //  아직 뭐가 많이 안되있긴 하네;;
 };
 
 //  패시브 스킬 노드 등급 분류

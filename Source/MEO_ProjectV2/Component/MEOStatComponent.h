@@ -73,6 +73,21 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOActorDied OnActorDied;
+
+    //  아이템 베이스 데이터 테이블 등록 (장비 베이스 스탯 및 로컬 접사 연산용)
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void SetItemBaseDataTable(UDataTable* InItemBaseDataTable);
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    static FMEOComputedWeaponStats ComputeWeaponStatsForItem(const FMEOInventoryItemInstance& Item, const FMEOItemBaseRow& BaseRow);
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    static FMEOComputedArmorStats ComputeArmorStatsForItem(const FMEOInventoryItemInstance& Item, const FMEOItemBaseRow& BaseRow);
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    const FMEOComputedWeaponStats& GetActiveWeaponStats() const { return ActiveWeaponStats; }
+    //  추후 무기 말고 방어구,장신구 등등에도 추가예정....?
+
 private:
     UFUNCTION()
     void OnRep_ResourcePool();
@@ -100,6 +115,16 @@ private:
 
     UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
     bool bIsDead = false;
+
+    UPROPERTY()
+    TObjectPtr<UDataTable> ItemBaseDataTable = nullptr;
+
+    UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
+    FMEOComputedWeaponStats ActiveWeaponStats;
+
+    float EquipmentComputedArmor = 0.0f;
+    float EquipmentComputedEvasion = 0.0f;
+    float EquipmentComputedEnergyShield = 0.0f;
 
 		
 };

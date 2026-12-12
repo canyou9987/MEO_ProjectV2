@@ -6,6 +6,7 @@
 #include "MEO_ProjectV2/SubSystem/MEOResourceSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEOTriggerSubsystem.h"
+#include "MEO_ProjectV2/SubSystem/MEODiceSubsystem.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
 
@@ -532,14 +533,63 @@ bool UMEOSkillComponent::BuildSkillDamagePacket(int32 SkillSlotIndex, AActor* Ta
     OutDamagePacket.ConverasionRules    = ActiveRow->SkillConversionRules;
     OutDamagePacket.StatSnapShot        = StatComp->GetCombatStatSnapshot();
 
-    // 기본 피해 및 플랫 추가 피해 세팅
-    OutDamagePacket.BaseDamage.Physical = ActiveRow->BaseSpellDamage.Physical * LevelDamageScale;
-    OutDamagePacket.BaseDamage.Fire = ActiveRow->BaseSpellDamage.Fire * LevelDamageScale;
-    OutDamagePacket.BaseDamage.Cold = ActiveRow->BaseSpellDamage.Cold * LevelDamageScale;
-    OutDamagePacket.BaseDamage.Lightning = ActiveRow->BaseSpellDamage.Lightning * LevelDamageScale;
-    OutDamagePacket.BaseDamage.Chaos = ActiveRow->BaseSpellDamage.Chaos * LevelDamageScale;
+    //  연결된 보조 젬들의 부여 태그까지 합산해 Attack / Spell 여부 판별
+    FGameplayTagContainer EffectiveTags = ActiveRow->SkillTags;
+    if (SupportGemDataTable)
+    {
+        for (const FName& SupportName : SlotEntry->LinkedSupportGemRowNames)
+        {
+            if (const FMEOSupportGemTableRow* SupportRow = SupportGemDataTable->FindRow<FMEOSupportGemTableRow>(
+                SupportName, TEXT("BuildSkillDamagePacket_TagCheck")))
+            {
+                EffectiveTags.AppendTags(SupportRow->GrantedSkillTags);
+            }
+        }
+    }
 
-    OutDamagePacket.AddedFlatDamage = StatComp->GetAddedFlatDamagePool();
+    const FGameplayTag AttackTag = FGameplayTag::RequestGameplayTag(FName("Skill.Attack"),false);
+    const bool bIsAttackSkill = AttackTag.IsValid() && EffectiveTags.HasTag(AttackTag);
+
+    if (bIsAttackSkill)
+    {
+        //  [Attack 스킬 분기] 활성 무기의 로컬 계산 피해(Min~Max)를 굴린 뒤 스킬 무기 피해 계수 x 젬 레벨 배율을 곱함
+        const FMEOComputedWeaponStats& WeaponStats = StatComp->GetActiveWeaponStats();
+        UMEODiceSubsystem* DiceSub = GetWorld() ? GetWorld()->GetSubsystem<UMEODiceSubsystem>() : nullptr;
+
+        auto RollRange = [DiceSub](float MinVal, float MaxVal)->float
+            {
+                if (MaxVal <= MinVal) return MinVal;
+                const float Alpha = DiceSub ? (DiceSub->RollDice(1, 1000, -1.0f) / 999.0f) : 0.5f;
+                return FMath::Lerp(MinVal, MaxVal, FMath::Clamp(Alpha, 0.0f, 1.0f));
+            };
+
+        const float WpnMult = FMath::Max(0.0f, ActiveRow->WeaponDamageMultiplier * LevelDamageScale);
+        OutDamagePacket.BaseDamage.Physical     = RollRange(WeaponStats.MinDamage.Physical,  WeaponStats.MaxDamage.Physical)     * WpnMult;
+        OutDamagePacket.BaseDamage.Fire         = RollRange(WeaponStats.MinDamage.Fire,      WeaponStats.MaxDamage.Fire)         * WpnMult;
+        OutDamagePacket.BaseDamage.Cold         = RollRange(WeaponStats.MinDamage.Cold,      WeaponStats.MaxDamage.Cold)         * WpnMult;
+        OutDamagePacket.BaseDamage.Lightning    = RollRange(WeaponStats.MinDamage.Lightning, WeaponStats.MaxDamage.Lightning)    * WpnMult;
+        OutDamagePacket.BaseDamage.Chaos        = RollRange(WeaponStats.MinDamage.Chaos,     WeaponStats.MaxDamage.Chaos)        * WpnMult;
+
+        //  장신구,장갑 등 글로벌 플랫 피해 합산
+        OutDamagePacket.AddedFlatDamage = StatComp->GetAddedFlatDamagePool();
+    }
+    else
+    {
+        //  [Spell 스킬 분기] 무기 피해를 무시하고 스킬 젬 자체 BaseSpellDamage를 레벨 스케일링하여 사용 <- 정확히는 "무도 무기"인데;;
+        OutDamagePacket.BaseDamage.Physical     = ActiveRow->BaseSpellDamage.Physical   * LevelDamageScale;
+        OutDamagePacket.BaseDamage.Fire         = ActiveRow->BaseSpellDamage.Fire       * LevelDamageScale;
+        OutDamagePacket.BaseDamage.Cold         = ActiveRow->BaseSpellDamage.Cold       * LevelDamageScale;
+        OutDamagePacket.BaseDamage.Lightning    = ActiveRow->BaseSpellDamage.Lightning  * LevelDamageScale;
+        OutDamagePacket.BaseDamage.Chaos        = ActiveRow->BaseSpellDamage.Chaos      * LevelDamageScale;
+
+        //  주문 전용 글로벌 플랫 피해(Stat.Spell.Damage.*.Flat) 합산
+        OutDamagePacket.AddedFlatDamage.Physical    = StatComp->GetStatValueByTag(FName("Stat.Spell.Damage.Physical.Flat"));
+        OutDamagePacket.AddedFlatDamage.Fire        = StatComp->GetStatValueByTag(FName("Stat.Spell.Damage.Fire.Flat"));
+        OutDamagePacket.AddedFlatDamage.Cold        = StatComp->GetStatValueByTag(FName("Stat.Spell.Damage.Cold.Flat"));
+        OutDamagePacket.AddedFlatDamage.Lightning   = StatComp->GetStatValueByTag(FName("Stat.Spell.Damage.Lightning.Flat"));
+        OutDamagePacket.AddedFlatDamage.Chaos       = StatComp->GetStatValueByTag(FName("Stat.Spell.Damage.Chaos.Flat"));
+    }
+    
 
     //  연결된 모든 보조 젬의 태그, 플랫 피해, 속성 전환, 곱연산 증폭(More) 배율 누적 적용
     if (SupportGemDataTable)

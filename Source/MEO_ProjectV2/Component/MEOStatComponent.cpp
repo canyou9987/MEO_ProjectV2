@@ -39,6 +39,7 @@ void UMEOStatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(UMEOStatComponent, CachedStatSnapshot);
     DOREPLIFETIME(UMEOStatComponent, ResourcePool);
     DOREPLIFETIME(UMEOStatComponent, bIsDead);
+    DOREPLIFETIME(UMEOStatComponent, ActiveWeaponStats);
 }
 
 void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedItems, const TArray<FName>& ActivePassiveNodes)
@@ -49,6 +50,32 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
     }
 
     AggregatedTagStats.Empty();
+    ActiveWeaponStats = FMEOComputedWeaponStats();
+    EquipmentComputedArmor          = 0.0f;
+    EquipmentComputedEvasion        = 0.0f;
+    EquipmentComputedEnergyShield   = 0.0f;
+
+    auto IsWeaponLocalTag = [](FName Tag) -> bool
+        {
+            return Tag == FName("Stat.Damage.Physical.Flat")
+                || Tag == FName("Stat.Damage.Physical.Increased")
+                || Tag == FName("Stat.Damage.Fire.Flat")
+                || Tag == FName("Stat.Damage.Cold.Flat")
+                || Tag == FName("Stat.Damage.Lightning.Flat")
+                || Tag == FName("Stat.Damage.Chaos.Flat")
+                || Tag == FName("Stat.CritChance.Percent")
+                || Tag == FName("Stat.AttackSpeed.Percent");
+        };
+
+    auto IsArmorLocalTag = [](FName Tag) -> bool
+        {
+            return Tag == FName("Stat.Armor.Flat")
+                || Tag == FName("Stat.Armor.Increased")
+                || Tag == FName("Stat.Evasion.Flat")
+                || Tag == FName("Stat.Evasion.Increased")
+                || Tag == FName("Stat.EnergyShield.Flat")
+                || Tag == FName("Stat.EnergyShield.Increased");
+        };
 
     //  1.장착 중인 장버의 접사(Modifiers) 수치 집계 (비활성 무기 세트는 제외)
     for (const TPair<EMEOEquipmentSlot, FMEOInventoryItemInstance>& Pair : EquippedItems)
@@ -72,12 +99,50 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
             continue;
         }
 
+        const FMEOItemBaseRow* BaseRow = ItemBaseDataTable
+            ? ItemBaseDataTable->FindRow<FMEOItemBaseRow>(Item.ItemBaseRowName, TEXT("RecalculateAllStats"))
+            : nullptr;
+
+        const bool bIsWeapon = BaseRow && BaseRow->IsWeaponBase();
+        const bool bIsArmor = BaseRow && BaseRow->IsArmorBase();
+
+        if (bIsWeapon)
+        {
+            //  주무기 로컬 스펙 계산 (전투 Attack 스킬이 직접 참조)
+            if (Slot == EMEOEquipmentSlot::MainHand1 || Slot == EMEOEquipmentSlot::MainHand2)
+            {
+                ActiveWeaponStats = ComputeWeaponStatsForItem(Item, *BaseRow);
+            }
+        }
+
+        if (bIsArmor)
+        {
+            //  방어구 부위별 로컬 방어 수치 계산 후 장비 합산 풀에 누적
+            const FMEOComputedArmorStats PieceArmor = ComputeArmorStatsForItem(Item, *BaseRow);
+            EquipmentComputedArmor        += PieceArmor.Armor;
+            EquipmentComputedEvasion      += PieceArmor.Evasion;
+            EquipmentComputedEnergyShield += PieceArmor.EnergyShield;
+        }
+
+        //  로컬로 소모되지 않은 글로벌 속성(생명력,마나,저항,글로벌 피해 등)만 AggregatedTagStats에 합산
+        auto AccumulateGlobalOnly = [&](const FMEOItemModifierInstance& Mod)
+            {
+                if (Mod.StatTag.IsNone()) return;
+                if (bIsWeapon && IsWeaponLocalTag(Mod.StatTag)) return;
+                if (bIsArmor && IsArmorLocalTag(Mod.StatTag)) return;
+
+                AggregatedTagStats.FindOrAdd(Mod.StatTag) += Mod.RolledValue;
+            };
+        if (BaseRow)
+        {
+            for (const FMEOItemModifierInstance& ImplicitMod : BaseRow->ImplicitModifiers)
+            {
+                AccumulateGlobalOnly(ImplicitMod);
+            }
+        }
         for (const FMEOItemModifierInstance& Mod : Item.Modifiers)
         {
-            if (!Mod.StatTag.IsNone())
-            {
-                AggregatedTagStats.FindOrAdd(Mod.StatTag) += Mod.RolledValue;
-            }
+            AccumulateGlobalOnly(Mod);
         }
     }
 
@@ -94,9 +159,9 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
     ResourcePool.MaxMana = FMath::Max(0.0f, (BaseMaxMana + FlatMana) * (1.0f + IncMana));
     ResourcePool.CurrentMana = FMath::Min(ResourcePool.CurrentMana, ResourcePool.MaxMana);
 
-    const float FlatES = GetStatValueByTag(FName("Stat.EnergyShield.Flat"));
+    const float TotalFlatES = EquipmentComputedEnergyShield + GetStatValueByTag(FName("Stat.EnergyShield.Flat"));
     const float IncEs = GetStatValueByTag(FName("Stat.EnergyShield.Increased"));
-    ResourcePool.MaxEnergyShield = FMath::Max(0.0f, FlatES * (1.0f + IncEs));
+    ResourcePool.MaxEnergyShield = FMath::Max(0.0f, TotalFlatES * (1.0f + IncEs));
     ResourcePool.CurrentEnergyShield = FMath::Min(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
 
     ResourcePool.MaxSpirit = FMath::Max(0.0f, GetStatValueByTag(FName("Stat.Spirit.Flat")));
@@ -204,6 +269,117 @@ float UMEOStatComponent::GetStatValueByTag(FName StatTag, float DefaultValue) co
     //  스킬도 DA로 만들어야하나?흠....이 데이터를 다루는 것들이 뭐가있지?DT는 써봤고,DA는 쓴다면 이번이 처음이고, 다른툴이나 유틸리티가 존재할까?
     //  아니면 유틸리트를 만들어야할까? 만들어야한다면 만들예정
 }
+void UMEOStatComponent::SetItemBaseDataTable(UDataTable* InItemBaseDataTable)
+{
+    ItemBaseDataTable = InItemBaseDataTable;
+}
+
+FMEOComputedWeaponStats UMEOStatComponent::ComputeWeaponStatsForItem(const FMEOInventoryItemInstance& Item, const FMEOItemBaseRow& BaseRow)
+{
+    FMEOComputedWeaponStats Result;
+    if (!Item.IsValid() || !BaseRow.IsWeaponBase())
+    {
+        return Result;
+    }
+
+    Result.bHasWeapon = true;
+
+    float LocalFlatPhys = 0.0f;
+    float LocalIncPhys = 0.0f;
+    float LocalFlatFire = 0.0f;
+    float LocalFlatCold = 0.0f;
+    float LocalFlatLightning = 0.0f;
+    float LocalFlatChaos = 0.0f;
+    float LocalIncCrit = 0.0f;
+    float LocalIncAttackSpeed = 0.0;
+    //  원소 %피해 증가가 빠져있는데? 그리고 여기서 이렇게 변수 코딩하는게 맞아?
+    //  이걸 구조체로 만들어서 관리할수는 없었을까?
+
+    auto AccumulateLocalMod = [&](const FMEOItemModifierInstance& Mod)
+        {
+            if (Mod.StatTag == FName("Stat.Damage.Physical.Flat"))              LocalFlatPhys += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Physical.Increased"))    LocalIncPhys += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Fire.Flat"))             LocalFlatFire += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Cold.Flat"))             LocalFlatCold += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Lightning.Flat"))        LocalFlatLightning += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Chaos.Flat"))            LocalFlatChaos += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.CritChance.Percent"))           LocalIncCrit += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.AttackSpeed.Percent"))          LocalIncAttackSpeed += Mod.RolledValue;
+        };
+    //  흠....이걸 Function Library로 만들 필요까진 없으려나?
+    //  만든 다면 어떻게 만들지?
+    //  한다면 AccumulateLocalMod이게 아니라 ComputeWeaponStatsForItem 이쪽인가? 근데 어차피 캐릭터들은 다 UMEOStatComponent이걸 가지고 있을거니 상관없나?
+
+    for (const FMEOItemModifierInstance& ImplicitMod : BaseRow.ImplicitModifiers)
+    {
+        AccumulateLocalMod(ImplicitMod);
+    }
+    for (const FMEOItemModifierInstance& Mod : Item.Modifiers)
+    {
+        AccumulateLocalMod(Mod);
+    }
+
+    //  물리 피해는 베이스 + 로컬 플랫을 더한 뒤 로컬 물리 피해 % 증가를 곱연산 적용
+    const float PhysScale = FMath::Max(0.0f, 1.0f + LocalIncPhys);
+    Result.MinDamage.Physical = (BaseRow.BasePhysicalDamageMin + LocalFlatPhys) * PhysScale;
+    Result.MaxDamage.Physical = (BaseRow.BasePhysicalDamageMax + LocalFlatPhys) * PhysScale;
+
+    //  원소/카오스 플랫 피해는 무기의 로컬 속성 피해로 합산
+    Result.MinDamage.Fire       = LocalFlatFire;
+    Result.MaxDamage.Fire       = LocalFlatFire;
+    Result.MinDamage.Cold       = LocalFlatCold;
+    Result.MaxDamage.Cold       = LocalFlatCold;
+    Result.MinDamage.Lightning  = LocalFlatLightning;
+    Result.MaxDamage.Lightning  = LocalFlatLightning;
+    Result.MinDamage.Chaos      = LocalFlatChaos;
+    Result.MaxDamage.Chaos      = LocalFlatChaos;
+    //  음 이게 맞아? 이러면 (화염피해 10~10) 이 되버리는거 아니야? 원래는 (화염피해 3~18) 같이 나와야 하는데?
+
+    Result.CriticalStrikeChance = FMath::Clamp(BaseRow.BaseCritChance * (1.0f + LocalIncCrit), 0.0f, 1.0f);
+    Result.AttacksPerSecond = FMath::Max(0.1f,BaseRow.BaseAttacksPerSecond * (1.0f + LocalIncAttackSpeed));
+
+    return Result;
+}
+
+FMEOComputedArmorStats UMEOStatComponent::ComputeArmorStatsForItem(const FMEOInventoryItemInstance& Item, const FMEOItemBaseRow& BaseRow)
+{
+    FMEOComputedArmorStats Result;
+    if (!Item.IsValid() || !BaseRow.IsArmorBase())
+    {
+        return Result;
+    }
+
+    float LocalFlatArmor = 0.0f, LocalIncArmor = 0.0f;
+    float LocalFlatEvasion = 0.0f, LocalIncEvasion = 0.0f;
+    float LocalFlatES = 0.0f, LocalIncES = 0.0f;
+
+    auto AccumulateLocalMod = [&](const FMEOItemModifierInstance& Mod)
+        {
+            if (Mod.StatTag == FName("Stat.Armor.Flat"))                      LocalFlatArmor += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Armor.Increased"))            LocalIncArmor += Mod.RolledValue;     //  근데 RolledValue 이거 언제 돌리는거지?
+            else if (Mod.StatTag == FName("Stat.Evasion.Flat"))               LocalFlatEvasion += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Evasion.Increased"))          LocalIncEvasion += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.EnergyShield.Flat"))          LocalFlatES += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.EnergyShield.Increased"))     LocalIncES += Mod.RolledValue;
+        };
+
+    for (const FMEOItemModifierInstance& ImplicitMod : BaseRow.ImplicitModifiers)
+    {
+        AccumulateLocalMod(ImplicitMod);
+    }
+    for (const FMEOItemModifierInstance& Mod : Item.Modifiers)
+    {
+        AccumulateLocalMod(Mod);
+    }
+
+    Result.Armor        = FMath::Max(0.0f, (BaseRow.BaseArmor + LocalFlatArmor)     * (1.0f + LocalIncArmor));
+    Result.Evasion      = FMath::Max(0.0f, (BaseRow.BaseEvasion + LocalFlatEvasion) * (1.0f + LocalIncEvasion));
+    Result.EnergyShield = FMath::Max(0.0f, (BaseRow.BaseEnergyShield + LocalFlatES) * (1.0f + LocalIncES));
+
+    return Result;
+}
+
+
 
 void UMEOStatComponent::OnRep_ResourcePool()
 {
@@ -214,9 +390,11 @@ void UMEOStatComponent::OnRep_ResourcePool()
 
 void UMEOStatComponent::RebuildStatSnapshotFromTagMap()
 {
-    //  공격 스텟 집계
+    //  공격 스텟 집계 (무기 장착 시 무기 기본 치멍타 확률을 베이스로 사용)
+    const float BaseCrit = ActiveWeaponStats.bHasWeapon ? ActiveWeaponStats.CriticalStrikeChance : 0.05f;
+    const float GlobalIncCrit = GetStatValueByTag(FName("Stat.CritChance.Percent"));
     CachedStatSnapshot.AccuracyRating = FMath::Max(0.0f, 1000.0f + GetStatValueByTag(FName("Stat.Accuracy.Flat")));
-    CachedStatSnapshot.CriticalStrikeChance = FMath::Clamp(0.05f+GetStatValueByTag(FName("Stat.CritChance.Percent")),0.0f,1.0f);
+    CachedStatSnapshot.CriticalStrikeChance = FMath::Clamp(BaseCrit * (1.0f+GlobalIncCrit),0.0f,1.0f);
     CachedStatSnapshot.CriticalDamageMultiplier = FMath::Max(1.0f, 1.5f + GetStatValueByTag(FName("Stat.CritMulti.Percent")));
 
     CachedStatSnapshot.IncreasedDamagePercent.Physical  = GetStatValueByTag(FName("Stat.Damage.Physical.Increased"));
@@ -225,15 +403,16 @@ void UMEOStatComponent::RebuildStatSnapshotFromTagMap()
     CachedStatSnapshot.IncreasedDamagePercent.Lightning = GetStatValueByTag(FName("Stat.Damage.Lightning.Increased"));
     CachedStatSnapshot.IncreasedDamagePercent.Chaos     = GetStatValueByTag(FName("Stat.Damage.Chaos.Increased"));
     //  지금 퍼센트 증가(예시:화염피해 30%증가 )만 보이고 플랫증가(예시: 화염피해(3~18)추가)는 보이지이 않는것같은데, 포함하고 있는건가??
+    //  포함 되있음
 
     //  방어 및 속성별 저항 집계 (MEOCombatTypes.h의 Resitances 필드 사용)
-    const float FlatArmor = GetStatValueByTag(FName("Stat.Armor.Flat"));
+    const float TotalFlatArmor = EquipmentComputedArmor + GetStatValueByTag(FName("Stat.Armor.Flat"));
     const float IncArmor = GetStatValueByTag(FName("Stat.Armor.Increased"));
-    CachedStatSnapshot.Armor = FMath::Max(0.0f, FlatArmor * (1.0f + IncArmor));
+    CachedStatSnapshot.Armor = FMath::Max(0.0f, TotalFlatArmor * (1.0f + IncArmor));
 
-    const float FlatEvasion = GetStatValueByTag(FName("Stat.Evasion.Flat"));
+    const float TotalFlatEvasion = EquipmentComputedEvasion + GetStatValueByTag(FName("Stat.Evasion.Flat"));
     const float IncEvasion = GetStatValueByTag(FName("Stat.Evasion.Increased"));
-    CachedStatSnapshot.EvasionRating = FMath::Max(0.0f, FlatEvasion * (1.0f + IncEvasion));
+    CachedStatSnapshot.EvasionRating = FMath::Max(0.0f, TotalFlatEvasion * (1.0f + IncEvasion));
 
     //  여기는 플랫 증가는 있는데, 퍼센트 증가는 없네? 방어에서는 퍼센트증가는안쓰기로 했었나? <- 반영 완료
     //  ES는?마나는?정신력은? 여기가 아닌가? <- 아님
