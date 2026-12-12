@@ -2,9 +2,12 @@
 
 
 #include "MEO_ProjectV2/UI/MEOInventorySlotWidget.h"
+#include "MEO_ProjectV2/UI/MEOItemTooltipWidget.h"
+#include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "GameFramework/Pawn.h"
 
 void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
@@ -24,6 +27,7 @@ void UMEOInventorySlotWidget::InitAsEquipmentSlot(EMEOEquipmentSlot InEquipSlot)
 void UMEOInventorySlotWidget::SetEmptyState()
 {
     OccupyingItemId.Invalidate();
+    SetToolTip(nullptr);
 
     if (SlotBackgroundBorder)
     {
@@ -70,6 +74,9 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
             ItemLabelText->SetText(FText::GetEmpty());
         }
     }
+
+    //  멀티 셀(예: 1x3 검) 어느 칸에 마우스를 올려도 동일한 아이템 툴팁 표시
+    UpdateHoverTooltip(ItemInstance);
 }
 
 FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -97,6 +104,35 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
     }
 
     return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance)
+{
+    if (!TooltipWidgetClass || !ItemInstance.IsValid())
+    {
+        SetToolTip(nullptr);
+        return;
+    }
+
+    if (!CachedTooltipWidget)
+    {
+        CachedTooltipWidget = CreateWidget<UMEOItemTooltipWidget>(GetOwningPlayer(), TooltipWidgetClass);
+    }
+
+    if (CachedTooltipWidget)
+    {
+        const UDataTable* ItemBaseDT = nullptr;
+        if (const APawn* OwningPawn = GetOwningPlayerPawn())
+        {
+            if (const UMEOInventoryComponent* InvComp = OwningPawn->FindComponentByClass<UMEOInventoryComponent>())
+            {
+                ItemBaseDT = InvComp->GetItemBaseDataTable();
+            }
+        }
+
+        CachedTooltipWidget->SetupTooltip(ItemInstance, ItemBaseDT);
+        SetToolTip(CachedTooltipWidget);
+    }
 }
 
 //  아이템 갯수와 아이템 이미지를 출력하는건 여기가 아닌가?

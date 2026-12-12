@@ -113,7 +113,10 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
     EMEOEquipmentSlot GetDefaultEquipSlotForItem(FName ItemBaseRowName) const;
-    
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Inventory")
+    UDataTable* GetItemBaseDataTable() const { return ItemBaseDataTable; }
+
 private:
     UFUNCTION()
     void OnRep_InventoryItems();

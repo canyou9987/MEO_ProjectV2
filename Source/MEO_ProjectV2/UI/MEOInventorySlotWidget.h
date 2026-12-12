@@ -9,6 +9,7 @@
 
 class UBorder;
 class UTextBlock;
+class UMEOItemTooltipWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOInventorySlotWidget : public UUserWidget
@@ -40,9 +41,18 @@ protected:
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UTextBlock> ItemLabelText;
 
+    //  에디터 WBP_InventorySlot에서 지정할 WBP_ItemTooltip 클래스
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Tooltip")
+    TSubclassOf<UMEOItemTooltipWidget> TooltipWidgetClass;
+
 private:
+    void UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance);
+
     int32 GridX = 0;
     int32 GridY = 0;
     EMEOEquipmentSlot AssignedEquipSlot = EMEOEquipmentSlot::None;
     FGuid OccupyingItemId;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UMEOItemTooltipWidget> CachedTooltipWidget;
 };
