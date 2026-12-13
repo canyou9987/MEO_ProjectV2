@@ -628,6 +628,22 @@ void AMEOPlayerController::RequestUnequipItem(EMEOEquipmentSlot Slot)
     }
     Server_RequestUnequipItem(Slot);
 }
+void AMEOPlayerController::RequestApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId)
+{
+    if (!CurrencyInstanceId.IsValid() || !TargetItemInstanceId.IsValid())
+    {
+        return;
+    }
+
+    if (HasAuthority())
+    {
+        Server_ApplyCurrency_Implementation(CurrencyInstanceId, TargetItemInstanceId);
+    }
+    else    //  흠...이 둘의 차이가 뭐지?
+    {
+        Server_ApplyCurrency(CurrencyInstanceId, TargetItemInstanceId);
+    }
+}
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {
     return ItemInstanceId.IsValid();
@@ -678,6 +694,20 @@ void AMEOPlayerController::Server_RequestUnequipItem_Implementation(EMEOEquipmen
     if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
     {
         InvComp->UnequipItemToInventory(Slot);
+    }
+}
+
+void AMEOPlayerController::Server_ApplyCurrency_Implementation(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
+    {
+        InvComp->ApplyCurrencyToItem(CurrencyInstanceId, TargetItemInstanceId);
     }
 }
 

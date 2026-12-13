@@ -6,6 +6,7 @@
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
+#include "Components/TextBlock.h"
 
 void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInventoryComp)
 {
@@ -18,6 +19,7 @@ void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInv
 
     if (MainHand1SlotWidget)
     {
+        MainHand1SlotWidget->SetParentInventoryWidget(this);
         MainHand1SlotWidget->InitAsEquipmentSlot(EMEOEquipmentSlot::MainHand1);
     }
 
@@ -49,6 +51,20 @@ void UMEOInventoryWidget::RefreshInventoryGrid()
 
     //  2.인벤토리 내 아이템들의 2D 점유 영역(GridPosition ~ GridPosition + ItemSize)을 순회하며 표시
     const TArray<FMEOInventoryItemInstance>& Items = BoundInventoryComp->GetInventoryItems();
+
+    //  선택된 화폐 오브가 소진되어 사라졌으면 크래프팅 모드 자동 해제
+    if (ActiveCurrencyInstanceId.IsValid())
+    {
+        const bool bStillExists = Items.ContainsByPredicate([this](const FMEOInventoryItemInstance& Item)
+            {
+                return Item.IsValid() && Item.InstanceId == ActiveCurrencyInstanceId && Item.StackCount > 0;
+            });
+
+        if (!bStillExists)
+        {
+            ClearSelectedCurrency();
+        }
+    }
     for (const FMEOInventoryItemInstance& Item : Items)
     {
         if (!Item.IsValid())
@@ -73,6 +89,36 @@ void UMEOInventoryWidget::RefreshInventoryGrid()
             }
         }
     }
+}
+
+void UMEOInventoryWidget::SelectCurrencyForCrafting(FGuid InCurrencyInstanceId, FName InCurrencyRowName)
+{
+    ActiveCurrencyInstanceId = InCurrencyInstanceId;
+    ActiveCurrencyRowName = InCurrencyRowName;
+
+    if (CraftingStatusText)
+    {
+        const FString Msg = FString::Printf(TEXT("[크래프팅] %s 선택됨 - 대상 장비 좌클릭 (Shift: 연속 / 우클릭: 취소)"), *InCurrencyRowName.ToString());
+        CraftingStatusText->SetText(FText::FromString(Msg));
+        CraftingStatusText->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+    }
+
+    RefreshInventoryGrid();
+
+}
+
+void UMEOInventoryWidget::ClearSelectedCurrency()
+{
+    ActiveCurrencyInstanceId.Invalidate();
+    ActiveCurrencyRowName = NAME_None;
+
+    if (CraftingStatusText)
+    {
+        CraftingStatusText->SetVisibility(ESlateVisibility::Collapsed);
+    }
+
+    RefreshInventoryGrid();
+
 }
 
 void UMEOInventoryWidget::BuildGridSlotsIfNeeded()
@@ -106,6 +152,7 @@ void UMEOInventoryWidget::BuildGridSlotsIfNeeded()
             UMEOInventorySlotWidget* NewSlot = CreateWidget<UMEOInventorySlotWidget>(GetOwningPlayer(), CreateClass);
             if (NewSlot)
             {
+                NewSlot->SetParentInventoryWidget(this);
                 NewSlot->InitSlot(X, Y);
                 if (UUniformGridSlot* GridSlot = InventoryGridPanel->AddChildToUniformGrid(NewSlot, Y, X))
                 {

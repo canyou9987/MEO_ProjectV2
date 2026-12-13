@@ -10,6 +10,7 @@
 class UUniformGridPanel;
 class UMEOInventoryComponent;
 class UMEOInventorySlotWidget;
+class UTextBlock;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOInventoryWidget : public UUserWidget
@@ -25,6 +26,19 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO/UI")
     void RefreshInventoryGrid();
 
+    //  화폐 오브 크래프팅 모드 진입/해제/조회
+    UFUNCTION(BlueprintCallable, Category = "MEO|Crafting")
+    void SelectCurrencyForCrafting(FGuid InCurrencyInstanceId, FName InCurrencyRowName);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Crafting")
+    void ClearSelectedCurrency();
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Crafting")
+    bool HasSelectedCurrency() const { return ActiveCurrencyInstanceId.IsValid(); }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Crafting")
+    FGuid GetSelectedCurrencyId() const { return ActiveCurrencyInstanceId; }
+
 protected:
     //  개별 각자 칸에 생성할 슬룻 위젯 클래스 (WBP_InventorySlot 할당)
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|UI")
@@ -35,6 +49,11 @@ protected:
 
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOInventorySlotWidget>MainHand1SlotWidget;
+
+    //  WBP_Inventory에 추가하면 크래프팅 안내 문구 표시
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UTextBlock> CraftingStatusText;
+
 private:
     void BuildGridSlotsIfNeeded();
 
@@ -53,4 +72,7 @@ private:
 
     int32 CachedWidth = 0;
     int32 CachedHeight = 0;
+
+    FGuid ActiveCurrencyInstanceId;
+    FName ActiveCurrencyRowName = NAME_None;
 };

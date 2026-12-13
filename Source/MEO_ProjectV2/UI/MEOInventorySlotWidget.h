@@ -10,6 +10,7 @@
 class UBorder;
 class UTextBlock;
 class UMEOItemTooltipWidget;
+class UMEOInventoryWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOInventorySlotWidget : public UUserWidget
@@ -31,6 +32,8 @@ public:
 
     FGuid GetOccupyingItemId() const { return OccupyingItemId; }
     FIntPoint GetGridCoord() const { return FIntPoint(GridX, GridY); }
+
+    void SetParentInventoryWidget(UMEOInventoryWidget* InParentWidget) { ParentInventoryWidget = InParentWidget; }
 
 protected:
     virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
@@ -55,4 +58,8 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UMEOItemTooltipWidget> CachedTooltipWidget;
+
+    TWeakObjectPtr<UMEOInventoryWidget> ParentInventoryWidget;
+    FName OccupyingItemRowName = NAME_None;
+    bool bIsCurrencyItem = false;
 };

@@ -69,6 +69,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
     void RequestUnequipItem(EMEOEquipmentSlot Slot);
 
+    //  화폐 크래프팅 요청 함수
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId);
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -108,14 +112,6 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput|Skills")
     TArray<TObjectPtr<UInputAction>> SkillSlotInputActions;
 
-    //  인벤토리 아이템을 해당 아이템의 허용 장비 슬룻(또는 지정 슬룻)에 착용 요청
-    UFUNCTION(Server,Reliable,WithValidation)
-    void Server_RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot = EMEOEquipmentSlot::None);
-
-    //  착용 중인 장비 슬룻 헤제 요청
-    UFUNCTION(Server, Reliable, WithValidation)
-    void Server_RequestUnequipItem(EMEOEquipmentSlot Slot);
-
 protected:
 	// -------------------------------------------------------------------------
 	// [4. 서버 권한 검증 RPC (Client -> Server)]
@@ -146,7 +142,16 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "MEO|Camera")
 	TObjectPtr<AMEOCameraPawn> ControlledCameraPawn = nullptr;
 
+    //  인벤토리 아이템을 해당 아이템의 허용 장비 슬룻(또는 지정 슬룻)에 착용 요청
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot = EMEOEquipmentSlot::None);
 
+    //  착용 중인 장비 슬룻 헤제 요청
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestUnequipItem(EMEOEquipmentSlot Slot);
+
+    UFUNCTION(Server, Reliable)
+    void Server_ApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId);
 
 private:
 	// -------------------------------------------------------------------------

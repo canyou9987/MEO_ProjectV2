@@ -9,6 +9,7 @@
 #include "Components/TextBlock.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "MEO_ProjectV2/UI/MEOInventoryWidget.h" 
 
 void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
@@ -27,6 +28,8 @@ void UMEOInventorySlotWidget::InitAsEquipmentSlot(EMEOEquipmentSlot InEquipSlot)
 
 void UMEOInventorySlotWidget::SetEmptyState()
 {
+    OccupyingItemRowName = NAME_None;
+    bIsCurrencyItem = false;
     OccupyingItemId.Invalidate();
     SetToolTip(nullptr);
 
@@ -54,11 +57,37 @@ void UMEOInventorySlotWidget::SetEmptyState()
 void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell, const UDataTable* InItemBaseDatTable)
 {
     OccupyingItemId = ItemInstance.InstanceId;
+    OccupyingItemRowName = ItemInstance.ItemBaseRowName;
+    bIsCurrencyItem = false;
+
+    if (InItemBaseDatTable)
+    {
+        if (const FMEOItemBaseRow* BaseRow = InItemBaseDatTable->FindRow<FMEOItemBaseRow>(ItemInstance.ItemBaseRowName, TEXT("SetOccupiedState")))
+        {
+            bIsCurrencyItem = BaseRow->bIsCurrency;
+        }
+    }
 
     if (SlotBackgroundBorder)
     {
-        //  아이템 점유 칸 강조 배경 (희귀도별 색상 확장이 용이한 구조)
-        SlotBackgroundBorder->SetBrushColor(FLinearColor(0.22f, 0.35f, 0.55f, 0.90f));
+        const bool bIsSelectedCurrency = ParentInventoryWidget.IsValid()
+            && (ParentInventoryWidget->GetSelectedCurrencyId() == ItemInstance.InstanceId);
+
+        if (bIsSelectedCurrency)
+        {
+            //  현재 크래프팅용으로 집어 든 화폐 오브 강조 (황금색)
+            SlotBackgroundBorder->SetBrushColor(FLinearColor(0.85f, 0.65f, 0.12f, 0.95f));
+        }
+        else if (bIsCurrencyItem)
+        {
+            //  일반 화폐 오브 슬롯 배경 (청록/금빛 톤)
+            SlotBackgroundBorder->SetBrushColor(FLinearColor(0.45f, 0.38f, 0.18f, 0.90f));
+        }
+        else
+        {
+            //  일반 장비 아이템 점유 배경
+            SlotBackgroundBorder->SetBrushColor(FLinearColor(0.22f, 0.35f, 0.55f, 0.90f));
+        }
     }
 
     if (ItemLabelText)
@@ -82,11 +111,61 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
 
 FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-    if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+    const FKey EffectingButton = InMouseEvent.GetEffectingButton();
+    UMEOInventoryWidget* InvWidget = ParentInventoryWidget.Get();
+
+    //  1. 우클릭 처리
+    if (EffectingButton == EKeys::RightMouseButton)
     {
+        //  이미 화폐 오브를 집어 든 상태면 우클릭으로 크래프팅 취소
+        if (InvWidget && InvWidget->HasSelectedCurrency())
+        {
+            InvWidget->ClearSelectedCurrency();
+            return FReply::Handled();
+        }
+
+        //  인벤토리 내 화폐 오브를 우클릭하면 크래프팅 모드 진입
+        if (AssignedEquipSlot == EMEOEquipmentSlot::None && OccupyingItemId.IsValid() && bIsCurrencyItem && InvWidget)
+        {
+            InvWidget->SelectCurrencyForCrafting(OccupyingItemId, OccupyingItemRowName);
+            return FReply::Handled();
+        }
+    }
+
+    //  2. 좌클릭 처리
+    if (EffectingButton == EKeys::LeftMouseButton)
+    {
+        //  크래프팅 모드 활성 상태일 때
+        if (InvWidget && InvWidget->HasSelectedCurrency())
+        {
+            const FGuid CurrencyId = InvWidget->GetSelectedCurrencyId();
+
+            //  유효한 대상 아이템(자기 자신 제외, 다른 화폐 제외)을 좌클릭하면 오브 적용
+            if (OccupyingItemId.IsValid() && OccupyingItemId != CurrencyId && !bIsCurrencyItem)
+            {
+                if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+                {
+                    PC->RequestApplyCurrency(CurrencyId, OccupyingItemId);
+                }
+
+                //  Shift 키를 누르고 있지 않으면 1회 적용 후 크래프팅 모드 해제
+                if (!InMouseEvent.IsShiftDown())
+                {
+                    InvWidget->ClearSelectedCurrency();
+                }
+            }
+            else
+            {
+                //  빈 칸이나 다른 화폐를 좌클릭하면 크래프팅 모드 해제
+                InvWidget->ClearSelectedCurrency();
+            }
+
+            return FReply::Handled();
+        }
+
+        //  일반 상태: 기존 장착 / 장착 해제 로직
         if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
         {
-            //  1.장비 슬룻 클릭 -> 장착 헤제 후 인벤토리로 복귀
             if (AssignedEquipSlot != EMEOEquipmentSlot::None)
             {
                 if (OccupyingItemId.IsValid())
@@ -95,11 +174,11 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
                     return FReply::Handled();
                 }
             }
-            //  2.  인벤토리 그리드 칸 클릭-> 허용 장비 슬룻으로 즉시 장착
             else if (OccupyingItemId.IsValid())
             {
                 PC->RequestEquipItem(OccupyingItemId);
                 return FReply::Handled();
+
             }
         }
     }
