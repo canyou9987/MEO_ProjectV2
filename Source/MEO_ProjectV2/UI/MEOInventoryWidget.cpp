@@ -68,7 +68,7 @@ void UMEOInventoryWidget::RefreshInventoryGrid()
                 if (SlotWidgets.IsValidIndex(FlatIndex) && SlotWidgets[FlatIndex])
                 {
                     const bool bIsOrigin = (OffsetX == 0 && OffsetY == 0);
-                    SlotWidgets[FlatIndex]->SetOccupiedState(Item, bIsOrigin);
+                    SlotWidgets[FlatIndex]->SetOccupiedState(Item, bIsOrigin,BoundInventoryComp->GetItemBaseDataTable());
                 }
             }
         }
@@ -140,7 +140,7 @@ void UMEOInventoryWidget::RefreshEquipmentSlots()
     {
         if (MainHandItem->IsValid())
         {
-            MainHand1SlotWidget->SetOccupiedState(*MainHandItem, true);
+            MainHand1SlotWidget->SetOccupiedState(*MainHandItem, true,BoundInventoryComp->GetItemBaseDataTable());
             return;
         }
     }

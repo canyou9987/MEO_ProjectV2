@@ -26,8 +26,8 @@ public:
     //  빈 칸 상태로 초기화
     void SetEmptyState();
 
-    //  아이템 점유 상태로 갱신 (bIsOriginCell 이나 true인 좌상단 칸에만 아이템 이름 표시)
-    void SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell);
+    //  아이템 점유 상태로 갱신 (bIsOriginCell 이나 true인 좌상단 칸에만 아이템 이름 표시) 아이템 조회를 위햄 UDataTable 추가    
+    void SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell,const UDataTable* InItemBaseDatTable = nullptr);
 
     FGuid GetOccupyingItemId() const { return OccupyingItemId; }
     FIntPoint GetGridCoord() const { return FIntPoint(GridX, GridY); }
@@ -46,7 +46,7 @@ protected:
     TSubclassOf<UMEOItemTooltipWidget> TooltipWidgetClass;
 
 private:
-    void UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance);
+    void UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance, const UDataTable* InItemBaseDatTable = nullptr);
 
     int32 GridX = 0;
     int32 GridY = 0;

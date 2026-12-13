@@ -8,6 +8,7 @@
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 
 void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
@@ -50,7 +51,7 @@ void UMEOInventorySlotWidget::SetEmptyState()
     }
 }
 
-void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell)
+void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& ItemInstance, bool bIsOriginCell, const UDataTable* InItemBaseDatTable)
 {
     OccupyingItemId = ItemInstance.InstanceId;
 
@@ -76,7 +77,7 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
     }
 
     //  멀티 셀(예: 1x3 검) 어느 칸에 마우스를 올려도 동일한 아이템 툴팁 표시
-    UpdateHoverTooltip(ItemInstance);
+    UpdateHoverTooltip(ItemInstance, InItemBaseDatTable);
 }
 
 FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
@@ -106,12 +107,12 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
     return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
 }
 
-void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance)
+void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance, const UDataTable* InItemBaseDatTable)
 {
     if (!TooltipWidgetClass || !ItemInstance.IsValid())
     {
         SetToolTip(nullptr);
-        return;
+        return; 
     }
 
     if (!CachedTooltipWidget)
@@ -121,16 +122,31 @@ void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance
 
     if (CachedTooltipWidget)
     {
-        const UDataTable* ItemBaseDT = nullptr;
-        if (const APawn* OwningPawn = GetOwningPlayerPawn())
-        {
-            if (const UMEOInventoryComponent* InvComp = OwningPawn->FindComponentByClass<UMEOInventoryComponent>())
-            {
-                ItemBaseDT = InvComp->GetItemBaseDataTable();
-            }
-        }
+        //    const UDataTable* ItemBaseDT = nullptr;
+        //    const UMEOInventoryComponent* InvComp = nullptr;
 
-        CachedTooltipWidget->SetupTooltip(ItemInstance, ItemBaseDT);
+        //    if (const APawn* OwningPawn = GetOwningPlayerPawn())
+        //    {
+        //        InvComp = OwningPawn->FindComponentByClass<UMEOInventoryComponent>();
+        //    }
+        //    if (!InvComp && GetOwningPlayer())
+        //    {
+        //        InvComp = GetOwningPlayer()->FindComponentByClass<UMEOInventoryComponent>();
+        //        if (!InvComp && GetOwningPlayer()->PlayerState)
+        //        {
+        //            InvComp = GetOwningPlayer()->PlayerState->FindComponentByClass<UMEOInventoryComponent>();
+        //        }
+        //    }
+
+        //    if (InvComp)
+        //    {
+        //        ItemBaseDT = InvComp->GetItemBaseDataTable();
+        //    }
+
+        //    CachedTooltipWidget->SetupTooltip(ItemInstance, ItemBaseDT);
+        //    SetToolTip(CachedTooltipWidget);
+        //}
+        CachedTooltipWidget->SetupTooltip(ItemInstance, InItemBaseDatTable);
         SetToolTip(CachedTooltipWidget);
     }
 }
