@@ -132,6 +132,13 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
                 if (bIsArmor && IsArmorLocalTag(Mod.StatTag)) return;
 
                 AggregatedTagStats.FindOrAdd(Mod.StatTag) += Mod.RolledValue;
+
+                //  범위형 접사(반지/장갑의 화염 피해 5~12 추가 등)는 최대치도 별도 키로 누적
+                if (Mod.IsRangeModifier())
+                {
+                    const FName MaxTag = FName(*(Mod.StatTag.ToString() + TEXT(".Max")));
+                    AggregatedTagStats.FindOrAdd(MaxTag) += Mod.GetEffectiveMaxValue();
+                }
             };
         if (BaseRow)
         {
@@ -250,6 +257,19 @@ FMEODamagePool UMEOStatComponent::GetAddedFlatDamagePool() const
     return FlatPool;
 }
 
+FMEODamagePool UMEOStatComponent::GetAddedFlatDamageMaxPool() const
+{
+    const FMEODamagePool MinPool = GetAddedFlatDamagePool();
+    FMEODamagePool MaxPool;
+    MaxPool.Physical    = FMath::Max(MinPool.Physical,      GetStatValueByTag(FName("Stat.Damage.Physical.Flat.Max")));
+    MaxPool.Fire        = FMath::Max(MinPool.Fire,          GetStatValueByTag(FName("Stat.Damage.Fire.Flat.Max")));
+    MaxPool.Cold        = FMath::Max(MinPool.Cold,          GetStatValueByTag(FName("Stat.Damage.Cold.Flat.Max")));
+    MaxPool.Lightning   = FMath::Max(MinPool.Lightning,     GetStatValueByTag(FName("Stat.Damage.Lightning.Flat.Max")));
+    MaxPool.Chaos       = FMath::Max(MinPool.Chaos,         GetStatValueByTag(FName("Stat.Damage.Chaos.Flat.Max")));
+
+    return MaxPool;
+}
+
 float UMEOStatComponent::GetStatValueByTag(FName StatTag, float DefaultValue) const
 {
     if (const float* Found = AggregatedTagStats.Find(StatTag))
@@ -284,25 +304,48 @@ FMEOComputedWeaponStats UMEOStatComponent::ComputeWeaponStatsForItem(const FMEOI
 
     Result.bHasWeapon = true;
 
-    float LocalFlatPhys = 0.0f;
+    float LocalFlatPhysMin = 0.0f,          LocalFlatPhysMax = 0.0f;
     float LocalIncPhys = 0.0f;
-    float LocalFlatFire = 0.0f;
-    float LocalFlatCold = 0.0f;
-    float LocalFlatLightning = 0.0f;
-    float LocalFlatChaos = 0.0f;
+    float LocalFlatFireMin = 0.0f,          LocalFlatFireMax = 0.0f;
+    float LocalFlatColdMin = 0.0f,          LocalFlatColdMax = 0.0f;
+    float LocalFlatLightningMin = 0.0f,     LocalFlatLightningMax = 0.0f;
+    float LocalFlatChaosMin = 0.0f,         LocalFlatChaosMax = 0.0f;
     float LocalIncCrit = 0.0f;
     float LocalIncAttackSpeed = 0.0;
-    //  원소 %피해 증가가 빠져있는데? 그리고 여기서 이렇게 변수 코딩하는게 맞아?
+    //  원소 %피해 증가가 빠져있는데? 그리고 여기서 이렇게 변수 코딩하는게 맞아? <- 맞는듯?
     //  이걸 구조체로 만들어서 관리할수는 없었을까?
 
     auto AccumulateLocalMod = [&](const FMEOItemModifierInstance& Mod)
         {
-            if (Mod.StatTag == FName("Stat.Damage.Physical.Flat"))              LocalFlatPhys += Mod.RolledValue;
+            const float MinVal = Mod.RolledValue;
+            const float MaxVal = Mod.GetEffectiveMaxValue();
+
+            if (Mod.StatTag == FName("Stat.Damage.Physical.Flat"))
+            {
+                LocalFlatPhysMin += MinVal;
+                LocalFlatPhysMax += MaxVal;
+            }
             else if (Mod.StatTag == FName("Stat.Damage.Physical.Increased"))    LocalIncPhys += Mod.RolledValue;
-            else if (Mod.StatTag == FName("Stat.Damage.Fire.Flat"))             LocalFlatFire += Mod.RolledValue;
-            else if (Mod.StatTag == FName("Stat.Damage.Cold.Flat"))             LocalFlatCold += Mod.RolledValue;
-            else if (Mod.StatTag == FName("Stat.Damage.Lightning.Flat"))        LocalFlatLightning += Mod.RolledValue;
-            else if (Mod.StatTag == FName("Stat.Damage.Chaos.Flat"))            LocalFlatChaos += Mod.RolledValue;
+            else if (Mod.StatTag == FName("Stat.Damage.Fire.Flat"))
+            {
+                LocalFlatFireMin += MinVal;
+                LocalFlatFireMax += MaxVal;
+            }
+            else if (Mod.StatTag == FName("Stat.Damage.Cold.Flat"))
+            {
+                LocalFlatColdMin += MinVal;
+                LocalFlatColdMax += MaxVal;
+            }
+            else if (Mod.StatTag == FName("Stat.Damage.Lightning.Flat"))
+            {
+                LocalFlatLightningMin += MinVal;
+                LocalFlatLightningMax += MaxVal;
+            }
+            else if (Mod.StatTag == FName("Stat.Damage.Chaos.Flat"))
+            {
+                LocalFlatChaosMin += MinVal;
+                LocalFlatChaosMax += MaxVal;
+            }
             else if (Mod.StatTag == FName("Stat.CritChance.Percent"))           LocalIncCrit += Mod.RolledValue;
             else if (Mod.StatTag == FName("Stat.AttackSpeed.Percent"))          LocalIncAttackSpeed += Mod.RolledValue;
         };
@@ -319,21 +362,22 @@ FMEOComputedWeaponStats UMEOStatComponent::ComputeWeaponStatsForItem(const FMEOI
         AccumulateLocalMod(Mod);
     }
 
-    //  물리 피해는 베이스 + 로컬 플랫을 더한 뒤 로컬 물리 피해 % 증가를 곱연산 적용
+    // 물리 피해: 베이스 Min/Max에 각각의 로컬 플랫 Min/Max를 더한 뒤 물리 % 증가 곱연산
     const float PhysScale = FMath::Max(0.0f, 1.0f + LocalIncPhys);
-    Result.MinDamage.Physical = (BaseRow.BasePhysicalDamageMin + LocalFlatPhys) * PhysScale;
-    Result.MaxDamage.Physical = (BaseRow.BasePhysicalDamageMax + LocalFlatPhys) * PhysScale;
+    Result.MinDamage.Physical = (BaseRow.BasePhysicalDamageMin + LocalFlatPhysMin) * PhysScale;
+    Result.MaxDamage.Physical = (BaseRow.BasePhysicalDamageMax + LocalFlatPhysMax) * PhysScale;
 
     //  원소/카오스 플랫 피해는 무기의 로컬 속성 피해로 합산
-    Result.MinDamage.Fire       = LocalFlatFire;
-    Result.MaxDamage.Fire       = LocalFlatFire;
-    Result.MinDamage.Cold       = LocalFlatCold;
-    Result.MaxDamage.Cold       = LocalFlatCold;
-    Result.MinDamage.Lightning  = LocalFlatLightning;
-    Result.MaxDamage.Lightning  = LocalFlatLightning;
-    Result.MinDamage.Chaos      = LocalFlatChaos;
-    Result.MaxDamage.Chaos      = LocalFlatChaos;
+    Result.MinDamage.Fire       = LocalFlatFireMin;
+    Result.MaxDamage.Fire       = LocalFlatFireMax;
+    Result.MinDamage.Cold       = LocalFlatColdMin;
+    Result.MaxDamage.Cold       = LocalFlatColdMax;
+    Result.MinDamage.Lightning  = LocalFlatLightningMin;
+    Result.MaxDamage.Lightning  = LocalFlatLightningMax;
+    Result.MinDamage.Chaos      = LocalFlatChaosMin;
+    Result.MaxDamage.Chaos      = LocalFlatChaosMax;
     //  음 이게 맞아? 이러면 (화염피해 10~10) 이 되버리는거 아니야? 원래는 (화염피해 3~18) 같이 나와야 하는데?
+    //  <-반영이 되서 수정되었음.
 
     Result.CriticalStrikeChance = FMath::Clamp(BaseRow.BaseCritChance * (1.0f + LocalIncCrit), 0.0f, 1.0f);
     Result.AttacksPerSecond = FMath::Max(0.1f,BaseRow.BaseAttacksPerSecond * (1.0f + LocalIncAttackSpeed));

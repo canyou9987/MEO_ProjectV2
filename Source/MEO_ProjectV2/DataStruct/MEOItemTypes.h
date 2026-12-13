@@ -60,9 +60,29 @@ struct FMEOItemModifierInstance
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
     float RolledValue = 0.0f;
 
+    //  범위형 접사 (예: 화염피해 79~134추가)일 때의 최대 피해값 (단일 접사면 0)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float RolledMaxValue = 0.0f;
+
     //  접사 티어 (1티어가 최고 등급)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
     int32 Tier = 1;
+
+    //  [Alt 키 상세 툴팁용] 원본 테이블의 티어 최소/최대 롤링 구간 캐싱
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float TierMinLow = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float TierMinHigh = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float TierMaxLow = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float TierMaxHigh = 0.0f;
+
+    bool IsRangeModifier() const { return TierMaxHigh > 0.0f || RolledMaxValue > 0.0f; }
+    float GetEffectiveMaxValue() const { return IsRangeModifier() ? RolledMaxValue : RolledValue; }
 };
 
 
@@ -94,6 +114,14 @@ struct FMEOAffixTableRow : public FTableRowBase
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
     float MaxValue = 10.0f;
+
+    //  [범위형 피해 접사 전용] 최대 피해의 롤링 구간 (예: 73~97 ~ 112~149 에서 112와 149)
+    //  0으로 두면 단일 수치 접사(생명력,공속,저항 등)으로 처리됨
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float UpperMinValue = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    float UpperMaxValue = 0.0f;
 };
 
 //  루트 테이블 개별 드랍 후보 항목

@@ -53,6 +53,10 @@ public:
     UFUNCTION(BlueprintPure, Category = "MEO|Stats")
     FMEODamagePool GetAddedFlatDamagePool() const;
 
+    //  장신구/장갑 등에서 합산된 속성별 플랫 추가 피해 최대치 풀 반환 (타격 시 Min~Max 주사위 롤링용)
+    UFUNCTION(BlueprintPure, Category = "MEO|Stats")
+    FMEODamagePool GetAddedFlatDamageMaxPool() const;
+
     UFUNCTION(BlueprintPure, Category = "MEO|Stats")
     const FMEOResourcePool& GetResourcePool() const { return ResourcePool; }
 

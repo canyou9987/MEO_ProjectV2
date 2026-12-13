@@ -214,9 +214,42 @@ bool UMEODropSubsystem::RollRandomAffixFromTable(UDataTable* AffixDataTable, int
     OutAffix.StatTag = Chosen->StatTag;
     OutAffix.Tier = Chosen->Tier;
 
-    //  정수형/실수형 모두 대응 가능한 균등 범위 보간
-    const float RollAlpha = DiceSub->RollDice(1, 1000, -1.0f) / 999.0f;
-    OutAffix.RolledValue = FMath::Lerp(Chosen->MinValue, Chosen->MaxValue, FMath::Clamp(RollAlpha, 0.0f, 1.0f));
+    //  Alt 상세 툴팁용 원본 티어 범위 저장
+    OutAffix.TierMinLow = Chosen->MinValue;
+    OutAffix.TierMinHigh = Chosen->MaxValue;
+    OutAffix.TierMaxLow = Chosen->UpperMinValue;
+    OutAffix.TierMaxHigh = Chosen->UpperMaxValue;
+
+    const bool bIsRangeDamage = (Chosen->UpperMaxValue > 0.0f);
+
+    //  1. 최소값 (또는 단일 수치) 주사위 굴림
+    const float RollAlphaMin = DiceSub->RollDice(1, 1000, -1.0f) / 999.0f;
+    float RolledMin = FMath::Lerp(Chosen->MinValue, Chosen->MaxValue, FMath::Clamp(RollAlphaMin, 0.0f, 1.0f));
+
+    if (bIsRangeDamage)
+    {
+        //  2.최대값 주사위 별도 굴림 (PoE2 방식 : 73~97 과 112~149 각각 독립 롤링)
+        const float RollAlphaMax = DiceSub->RollDice(1, 1000, -1.0f) / 999.0f;
+        float RolledMax = FMath::Lerp(Chosen->UpperMinValue, Chosen->UpperMaxValue, FMath::Clamp(RollAlphaMax, 0.0f, 1.0f));
+
+        RolledMin = FMath::RoundToFloat(RolledMin);
+        RolledMax = FMath::RoundToFloat(RolledMax);
+
+        //  최소값이 최대값보다 커버릴경우 스왑
+        if (RolledMin > RolledMax)
+        {
+            Swap(RolledMin, RolledMax);
+        }
+
+        OutAffix.RolledValue = RolledMin;
+        OutAffix.RolledMaxValue = RolledMax;
+    }
+    else
+    {
+        //  단일 수치 접사 (플랫 수치 >= 1.0 이면 정수 반올림, 비율(0.15 등)은 소수 유지)
+        OutAffix.RolledValue = (Chosen->MaxValue >= 1.0f) ? FMath::RoundToFloat(RolledMin) : RolledMin;
+        OutAffix.RolledMaxValue = 0.0f;
+    }
 
     return true;
 }
