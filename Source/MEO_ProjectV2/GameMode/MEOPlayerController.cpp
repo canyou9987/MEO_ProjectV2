@@ -16,6 +16,7 @@
 #include "InputAction.h"
 #include "MEO_ProjectV2/Character/MEOCharacterBase.h"
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
+#include "GameFramework/Pawn.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -348,6 +349,20 @@ void AMEOPlayerController::QueueInputBuffer(int SkillSlotIndex, const FVector& T
 	BufferTimer = MAX_BUFFER_TIME;	//	0.2초 동안 선입력 유지
 }
 
+void AMEOPlayerController::Server_SwapWeaponSet_Implementation()
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
+    {
+        InvComp->SwapWeaponSet();
+    }
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // 지역 변수(const FVector2D MoveAxis) 대신 멤버 변수 CurrentMoveAxis에 저장해야 RequestDodgeRoll()에서 읽을 수 있음!
@@ -642,6 +657,17 @@ void AMEOPlayerController::RequestApplyCurrency(FGuid CurrencyInstanceId, FGuid 
     else    //  흠...이 둘의 차이가 뭐지?
     {
         Server_ApplyCurrency(CurrencyInstanceId, TargetItemInstanceId);
+    }
+}
+void AMEOPlayerController::RequestSwapWeaponSet()
+{
+    if (HasAuthority())
+    {
+        Server_SwapWeaponSet_Implementation();
+    }
+    else
+    {
+        Server_SwapWeaponSet();
     }
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)

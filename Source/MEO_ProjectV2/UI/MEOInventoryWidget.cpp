@@ -7,25 +7,44 @@
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
 #include "Components/TextBlock.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/Button.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 
 void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInventoryComp)
 {
     if (BoundInventoryComp.IsValid())
     {
         BoundInventoryComp->OnInventoryUpdated.RemoveDynamic(this, &UMEOInventoryWidget::HandleInventoryUpdated);
-        BoundInventoryComp->OnEquipmentUpdated.RemoveDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated); 
+        BoundInventoryComp->OnEquipmentUpdated.RemoveDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated);
+        BoundInventoryComp->OnWeaponSetSwapped.RemoveDynamic(this, &UMEOInventoryWidget::HandleWeaponSetSwapped);
     }
     BoundInventoryComp = InInventoryComp;
 
     InitializeAllEquipmentsSlots();
 
+    if (WeaponSet1Button)
+    {
+        WeaponSet1Button->OnClicked.RemoveDynamic(this, &UMEOInventoryWidget::OnWeaponSet1ButtonClicked);
+        WeaponSet1Button->OnClicked.AddDynamic(this, &UMEOInventoryWidget::OnWeaponSet1ButtonClicked);
+    }
+
+    if (WeaponSet2Button)
+    {
+        WeaponSet2Button->OnClicked.RemoveDynamic(this, &UMEOInventoryWidget::OnWeaponSet2ButtonClicked);
+        WeaponSet2Button->OnClicked.AddDynamic(this, &UMEOInventoryWidget::OnWeaponSet2ButtonClicked);
+    }
+
     if (BoundInventoryComp.IsValid())
     {
         BoundInventoryComp->OnInventoryUpdated.AddDynamic(this, &UMEOInventoryWidget::HandleInventoryUpdated);
-        BoundInventoryComp->OnEquipmentUpdated.AddDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated); 
+        BoundInventoryComp->OnEquipmentUpdated.AddDynamic(this, &UMEOInventoryWidget::HandleEquipmentUpdated);
+        BoundInventoryComp->OnWeaponSetSwapped.AddDynamic(this, &UMEOInventoryWidget::HandleWeaponSetSwapped);
+
         BuildGridSlotsIfNeeded();
         RefreshInventoryGrid();
-        RefreshEquipmentSlots(); 
+        RefreshEquipmentSlots();
+        UpdateWeaponSetVisuals(BoundInventoryComp->GetActiveWeaponSet());
     }
 }
 
@@ -243,4 +262,63 @@ void UMEOInventoryWidget::RefreshEquipmentSlots()
 
         SlotWidget->SetEmptyState();
     }
+}
+void UMEOInventoryWidget::HandleWeaponSetSwapped(int32 NewWeaponSetIndex)
+{
+    UpdateWeaponSetVisuals(NewWeaponSetIndex);
+    RefreshEquipmentSlots();
+}
+
+
+void UMEOInventoryWidget::OnWeaponSet1ButtonClicked()
+{
+    if (BoundInventoryComp.IsValid() && BoundInventoryComp->GetActiveWeaponSet() != 1)
+    {
+        if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+        {
+            PC->RequestSwapWeaponSet();
+        }
+    }
+}
+
+void UMEOInventoryWidget::OnWeaponSet2ButtonClicked()
+{
+    if (BoundInventoryComp.IsValid() && BoundInventoryComp->GetActiveWeaponSet() != 2)
+    {
+        if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+        {
+            PC->RequestSwapWeaponSet();
+        }
+    }
+}
+
+void UMEOInventoryWidget::UpdateWeaponSetVisuals(int32 ActiveSet)
+{
+    auto ApplyWeaponSlotTransform = [](UMEOInventorySlotWidget* SlotWidget, const FVector2D& Pos, const FVector2D& Size, bool bIsActive)
+        {
+            if (!SlotWidget)
+            {
+                return;
+            }
+
+            if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(SlotWidget->Slot))
+            {
+                CanvasSlot->SetPosition(Pos);
+                CanvasSlot->SetSize(Size);
+                CanvasSlot->SetZOrder(bIsActive ? 5 : 1);
+            }
+
+            SlotWidget->SetRenderOpacity(bIsActive ? 1.0f : 0.45f);
+            SlotWidget->SetVisibility(bIsActive ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible);
+        };
+
+    const bool bSet1Active = (ActiveSet != 2);
+
+    //  좌측 주무기 슬룻 (Set 1 vs Set 2)
+    ApplyWeaponSlotTransform(MainHand1SlotWidget, bSet1Active ? ActiveMainHandPos : InActiveMainHandPos, bSet1Active ? ActiveWeaponSlotSize : InActiveWeaponSlotSize, bSet1Active);
+    ApplyWeaponSlotTransform(MainHand2SlotWidget, bSet1Active ? InActiveMainHandPos : ActiveMainHandPos, bSet1Active ? InActiveWeaponSlotSize : ActiveWeaponSlotSize, !bSet1Active);
+
+    //  우측 보조무기 슬룻 (Set 1 vs Set 2)
+    ApplyWeaponSlotTransform(OffHand1SlotWidget, bSet1Active ? ActiveOffHandPos : InActiveOffHandPos, bSet1Active ? ActiveWeaponSlotSize : InActiveWeaponSlotSize, bSet1Active);
+    ApplyWeaponSlotTransform(OffHand2SlotWidget, bSet1Active ? InActiveOffHandPos : ActiveOffHandPos, bSet1Active ? InActiveWeaponSlotSize : ActiveWeaponSlotSize, !bSet1Active);
 }

@@ -73,6 +73,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
     void RequestApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId);
 
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestSwapWeaponSet();
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -153,6 +156,8 @@ protected:
     UFUNCTION(Server, Reliable)
     void Server_ApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId);
 
+    UFUNCTION(Server, Reliable)
+    void Server_SwapWeaponSet();
 private:
 	// -------------------------------------------------------------------------
 	// [5. Enhanced Input 콜백,내부 입력 핸들러 및 유틸리티 함수]
