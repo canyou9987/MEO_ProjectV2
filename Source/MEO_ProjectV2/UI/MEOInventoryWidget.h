@@ -47,14 +47,71 @@ protected:
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UUniformGridPanel> InventoryGridPanel;
 
+    // -------------------------------------------------------------------------
+    //  [장비창 17개 슬룻 바인딩 - WBP_Inventory에서 동일한 변수명으로 배치]
+    // -------------------------------------------------------------------------
+    //  1.  무기 세트 1 & 2 (Dual Spec)
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOInventorySlotWidget>MainHand1SlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget>OffHand1SlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget>MainHand2SlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget>OffHand2SlotWidget;
+
+    //  2.  방어구 4 부위
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> HelmetSoltWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> BodyArmorSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> GlovesSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> BootsSlotWidget;
+
+    //  3. 장신구 4 부위
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> AmuletSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> RingLeftSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> RingRightSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> BeltSlotWidget;
+
+    //  4.플라스크 2부위 & 호신부 3부위
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> HealthFlaskSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> ManaFlaskSlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> Charm1SlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> Charm2SlotWidget;
+
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOInventorySlotWidget> Charm3SlotWidget;
 
     //  WBP_Inventory에 추가하면 크래프팅 안내 문구 표시
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UTextBlock> CraftingStatusText;
 
 private:
+    void InitializeAllEquipmentsSlots();
+    void RegisterEquipmentSlot(EMEOEquipmentSlot SlotType, UMEOInventorySlotWidget* SlotWidget);
     void BuildGridSlotsIfNeeded();
 
     UFUNCTION()
@@ -69,6 +126,9 @@ private:
 
     UPROPERTY()
     TArray<TObjectPtr<UMEOInventorySlotWidget>> SlotWidgets;
+
+    UPROPERTY()
+    TMap<EMEOEquipmentSlot, TObjectPtr<UMEOInventorySlotWidget>> EquipmentSlotWidgets;
 
     int32 CachedWidth = 0;
     int32 CachedHeight = 0;

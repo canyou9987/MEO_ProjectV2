@@ -17,11 +17,7 @@ void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInv
     }
     BoundInventoryComp = InInventoryComp;
 
-    if (MainHand1SlotWidget)
-    {
-        MainHand1SlotWidget->SetParentInventoryWidget(this);
-        MainHand1SlotWidget->InitAsEquipmentSlot(EMEOEquipmentSlot::MainHand1);
-    }
+    InitializeAllEquipmentsSlots();
 
     if (BoundInventoryComp.IsValid())
     {
@@ -121,6 +117,49 @@ void UMEOInventoryWidget::ClearSelectedCurrency()
 
 }
 
+void UMEOInventoryWidget::InitializeAllEquipmentsSlots()
+{
+    EquipmentSlotWidgets.Empty();
+
+    //  1. 무기 세트 1 & 2
+    RegisterEquipmentSlot(EMEOEquipmentSlot::MainHand1,     MainHand1SlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::OffHand1,      OffHand1SlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::MainHand2,     MainHand2SlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::OffHand2,      OffHand2SlotWidget);
+
+    //  2. 방어구 4부위
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Helmet,        HelmetSoltWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::BodyArmor,     BodyArmorSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Gloves,        GlovesSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Boots,         BootsSlotWidget);
+
+    //  3. 장신구 4부위
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Amulet,        AmuletSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::RingLeft,      RingLeftSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::RingRight,     RingRightSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Belt,          BeltSlotWidget);
+
+    //  4. 플라스크 & 호신부
+    RegisterEquipmentSlot(EMEOEquipmentSlot::HealthFlask,   HealthFlaskSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::ManaFlask,     ManaFlaskSlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Charm1,        Charm1SlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Charm2,        Charm2SlotWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Charm3,        Charm3SlotWidget);
+
+}
+
+void UMEOInventoryWidget::RegisterEquipmentSlot(EMEOEquipmentSlot SlotType, UMEOInventorySlotWidget* SlotWidget)
+{
+    if (!SlotWidget)
+    {
+        return;
+    }
+
+    SlotWidget->SetParentInventoryWidget(this);
+    SlotWidget->InitAsEquipmentSlot(SlotType);
+    EquipmentSlotWidgets.Add(SlotType, SlotWidget);
+}
+
 void UMEOInventoryWidget::BuildGridSlotsIfNeeded()
 {
     if (!InventoryGridPanel || !BoundInventoryComp.IsValid())
@@ -177,20 +216,31 @@ void UMEOInventoryWidget::HandleEquipmentUpdated(EMEOEquipmentSlot ChangedSlot)
 
 void UMEOInventoryWidget::RefreshEquipmentSlots()
 {
-    if (!BoundInventoryComp.IsValid() || !MainHand1SlotWidget)
+    if (!BoundInventoryComp.IsValid() || EquipmentSlotWidgets.IsEmpty())
     {
         return;
     }
 
     const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedMap = BoundInventoryComp->GetEquippedItemsMap();
-    if (const FMEOInventoryItemInstance* MainHandItem = EquippedMap.Find(EMEOEquipmentSlot::MainHand1))
-    {
-        if (MainHandItem->IsValid())
-        {
-            MainHand1SlotWidget->SetOccupiedState(*MainHandItem, true,BoundInventoryComp->GetItemBaseDataTable());
-            return;
-        }
-    }
+    const UDataTable* ItemBaseDT = BoundInventoryComp->GetItemBaseDataTable();
 
-    MainHand1SlotWidget->SetEmptyState();
+    for (const TPair<EMEOEquipmentSlot, TObjectPtr<UMEOInventorySlotWidget>>& Pair : EquipmentSlotWidgets)
+    {
+        UMEOInventorySlotWidget* SlotWidget = Pair.Value;
+        if (!SlotWidget)
+        {
+            continue;
+        }
+
+        if (const FMEOInventoryItemInstance* EquippedItem = EquippedMap.Find(Pair.Key))
+        {
+            if (EquippedItem->IsValid())
+            {
+                SlotWidget->SetOccupiedState(*EquippedItem, true, ItemBaseDT);
+                continue;
+            }
+        }
+
+        SlotWidget->SetEmptyState();
+    }
 }

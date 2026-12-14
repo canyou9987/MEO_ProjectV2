@@ -50,6 +50,7 @@ protected:
 
 private:
     void UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance, const UDataTable* InItemBaseDatTable = nullptr);
+    static FText GetEquipmentSlotPlaceholderText(EMEOEquipmentSlot SlotType);
 
     int32 GridX = 0;
     int32 GridY = 0;

@@ -574,6 +574,33 @@ EMEOEquipmentSlot UMEOInventoryComponent::GetDefaultEquipSlotForItem(FName ItemB
         return (ActiveWeaponSet == 2) ? EMEOEquipmentSlot::OffHand2 : EMEOEquipmentSlot::OffHand1;
     }
 
+    //  2. 반지: 좌측이 비었으면 좌측, 차 있고 우측이 비어있으면 우측 배정
+    if (Row->AllowedEquipSlot == EMEOEquipmentSlot::RingLeft || Row->AllowedEquipSlot == EMEOEquipmentSlot::RingRight)
+    {
+        if (!EquippedItemsMap.Contains(EMEOEquipmentSlot::RingLeft))
+        {
+            return EMEOEquipmentSlot::RingLeft;
+        }
+        if (!EquippedItemsMap.Contains(EMEOEquipmentSlot::RingRight))
+        {
+            return EMEOEquipmentSlot::RingRight;
+        }
+        return EMEOEquipmentSlot::RingLeft;
+    }
+
+    //  3. 호신부: 1->2->3 순서로 빈 슬룻 우선 배정
+    if (Row->AllowedEquipSlot == EMEOEquipmentSlot::Charm1 ||
+        Row->AllowedEquipSlot == EMEOEquipmentSlot::Charm2 ||
+        Row->AllowedEquipSlot == EMEOEquipmentSlot::Charm3)
+    {
+        if (!EquippedItemsMap.Contains(EMEOEquipmentSlot::Charm1)) return EMEOEquipmentSlot::Charm1;
+        if (!EquippedItemsMap.Contains(EMEOEquipmentSlot::Charm2)) return EMEOEquipmentSlot::Charm2;
+        if (!EquippedItemsMap.Contains(EMEOEquipmentSlot::Charm3)) return EMEOEquipmentSlot::Charm3;
+        return EMEOEquipmentSlot::Charm1;
+    }
+
+
+
     return Row->AllowedEquipSlot;
 }
 

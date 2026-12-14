@@ -42,10 +42,10 @@ void UMEOInventorySlotWidget::SetEmptyState()
     }
     if (ItemLabelText)
     {
-        //  장비 슬룻이면 빈 칸일 때 부위 라벨 힌트 표시
-        if (AssignedEquipSlot == EMEOEquipmentSlot::MainHand1)
+        // 장비 슬롯이면 빈 칸일 때 부위 라벨 힌트 표시
+        if (AssignedEquipSlot != EMEOEquipmentSlot::None)
         {
-            ItemLabelText->SetText(FText::FromString(TEXT("[MainHand 1]")));
+            ItemLabelText->SetText(GetEquipmentSlotPlaceholderText(AssignedEquipSlot));
         }
         else
         {
@@ -201,32 +201,33 @@ void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance
 
     if (CachedTooltipWidget)
     {
-        //    const UDataTable* ItemBaseDT = nullptr;
-        //    const UMEOInventoryComponent* InvComp = nullptr;
-
-        //    if (const APawn* OwningPawn = GetOwningPlayerPawn())
-        //    {
-        //        InvComp = OwningPawn->FindComponentByClass<UMEOInventoryComponent>();
-        //    }
-        //    if (!InvComp && GetOwningPlayer())
-        //    {
-        //        InvComp = GetOwningPlayer()->FindComponentByClass<UMEOInventoryComponent>();
-        //        if (!InvComp && GetOwningPlayer()->PlayerState)
-        //        {
-        //            InvComp = GetOwningPlayer()->PlayerState->FindComponentByClass<UMEOInventoryComponent>();
-        //        }
-        //    }
-
-        //    if (InvComp)
-        //    {
-        //        ItemBaseDT = InvComp->GetItemBaseDataTable();
-        //    }
-
-        //    CachedTooltipWidget->SetupTooltip(ItemInstance, ItemBaseDT);
-        //    SetToolTip(CachedTooltipWidget);
-        //}
         CachedTooltipWidget->SetupTooltip(ItemInstance, InItemBaseDatTable);
         SetToolTip(CachedTooltipWidget);
+    }
+}
+
+FText UMEOInventorySlotWidget::GetEquipmentSlotPlaceholderText(EMEOEquipmentSlot SlotType)
+{
+    switch (SlotType)
+    {
+    case EMEOEquipmentSlot::MainHand1:  return FText::FromString(TEXT("[주무기 1]"));
+    case EMEOEquipmentSlot::OffHand1:   return FText::FromString(TEXT("[보조무기 1]"));
+    case EMEOEquipmentSlot::MainHand2:  return FText::FromString(TEXT("[주무기 2]"));
+    case EMEOEquipmentSlot::OffHand2:   return FText::FromString(TEXT("[보조무기 2]"));
+    case EMEOEquipmentSlot::Helmet:     return FText::FromString(TEXT("[투구]"));
+    case EMEOEquipmentSlot::BodyArmor:  return FText::FromString(TEXT("[갑옷]"));
+    case EMEOEquipmentSlot::Gloves:     return FText::FromString(TEXT("[장갑]"));
+    case EMEOEquipmentSlot::Boots:      return FText::FromString(TEXT("[신발]"));
+    case EMEOEquipmentSlot::Amulet:     return FText::FromString(TEXT("[목걸이]"));
+    case EMEOEquipmentSlot::RingLeft:   return FText::FromString(TEXT("[반지 좌]"));
+    case EMEOEquipmentSlot::RingRight:  return FText::FromString(TEXT("[반지 우]"));
+    case EMEOEquipmentSlot::Belt:       return FText::FromString(TEXT("[허리띠]"));
+    case EMEOEquipmentSlot::HealthFlask:return FText::FromString(TEXT("[생명력 플라스크]"));      
+    case EMEOEquipmentSlot::ManaFlask:  return FText::FromString(TEXT("[마나 플라스크]"));
+    case EMEOEquipmentSlot::Charm1:     return FText::FromString(TEXT("[호신부 1]"));
+    case EMEOEquipmentSlot::Charm2:     return FText::FromString(TEXT("[호신부 2]"));
+    case EMEOEquipmentSlot::Charm3:     return FText::FromString(TEXT("[호신부 3]"));
+    default:                            return FText::GetEmpty();
     }
 }
 
