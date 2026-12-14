@@ -128,7 +128,7 @@ void UMEOInventoryWidget::InitializeAllEquipmentsSlots()
     RegisterEquipmentSlot(EMEOEquipmentSlot::OffHand2,      OffHand2SlotWidget);
 
     //  2. 방어구 4부위
-    RegisterEquipmentSlot(EMEOEquipmentSlot::Helmet,        HelmetSoltWidget);
+    RegisterEquipmentSlot(EMEOEquipmentSlot::Helmet,        HelmetSlotWidget);
     RegisterEquipmentSlot(EMEOEquipmentSlot::BodyArmor,     BodyArmorSlotWidget);
     RegisterEquipmentSlot(EMEOEquipmentSlot::Gloves,        GlovesSlotWidget);
     RegisterEquipmentSlot(EMEOEquipmentSlot::Boots,         BootsSlotWidget);

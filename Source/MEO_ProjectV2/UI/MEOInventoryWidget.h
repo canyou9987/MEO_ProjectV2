@@ -65,7 +65,7 @@ protected:
 
     //  2.  방어구 4 부위
     UPROPERTY(meta = (BindWidgetOptional))
-    TObjectPtr<UMEOInventorySlotWidget> HelmetSoltWidget;
+    TObjectPtr<UMEOInventorySlotWidget> HelmetSlotWidget;
 
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOInventorySlotWidget> BodyArmorSlotWidget;
