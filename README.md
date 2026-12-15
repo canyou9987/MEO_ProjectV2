@@ -50,7 +50,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
   * 노드 환불 시 트리 중간 단절을 차단하는 BFS(너비 우선 탐색) 그래프 연결성 검증 및 `UMEOStatComponent` 스탯 재계산 동기화
 * **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_컴포넌트_명세.md)**
   * `UMEOSkillComponent`: 액티브 스킬(0~8번 슬롯) 및 직렬 보조 젬(최대 5링크) 소켓 관리, 동적 유효 태그 합집합 호환성 검증
-  * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 최종 데미지 패킷 조립 및 메타 젬(Trigger) 자동 바인딩 동기화
+  * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 최종 데미지 패킷 조립 및 메타 트리거 동기화
 * **[Layer 3 (5부): C++ UMG UI 아키텍처 및 데이터·이벤트 파이프라인 명세](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
   * `UMEOMainHUDWidget`·`UMEOInventoryWidget`·`UMEOInventorySlotWidget` 3단 위젯 분리 및 `BindWidgetOptional` 계약 기반 WBP 조립
   * Zero-Tick 이벤트 구동(Push) 체력·마나·ES 게이지 동기화 및 12×5 2D 격자 인벤토리 다중 슬롯 점유 렌더링 파이프라인
@@ -70,6 +70,10 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 5: 월드 전리품(Loot) 스폰 및 루팅 상호작용 파이프라인 명세](./Docs/Layer_5_월드_전리품_스폰_및_루팅_파이프라인_명세.md)**
   * `AMEOLootItemActor` & `AMEOGameMode`: 몬스터 드랍 이벤트 구독, 원형 산개 스폰, `OnRep_ItemInstance` 복제 및 블루프린트 시각화 훅 연동
   * `AMEOPlayerController` 서버 권한 루팅 RPC, 2D 픽업 사거리 검증 및 중복 획득(`bIsPickedUp`) 차단 파이프라인
+* **[아이템 · 크래프팅 · 장비창 시스템 구현 명세 (1~4단계)](./Docs/아이템_크래프팅_장비창_시스템_구현_명세서.md)**
+  * `DT_ItemBase` 무기·방어구 기초 스탯 및 고정 속성(`Implicit`) 확장과 로컬(Local) 우선 연산 → 글로벌(Global) 합산 파이프라인
+  * `UMEOItemTooltipWidget` 기반 희귀도 테마·베이스 스탯·접사 티어 호버 툴팁 및 화폐 오브 크래프팅(`Shift+좌클릭` 연속 적용) UX 구현
+  * 전 부위 17개 장비 슬롯(무기 세트 1·2, 방어구, 장신구, 플라스크, 호신부) 배치, 양손 무기 제약 및 PoE2 스타일 Dual Spec 무기 세트 전환 연출
 * **[SubSystem: 오브젝트 풀링 시스템](./Docs/SubSystem_ObjectPooling.md)** *(작성 예정)*
   * `UMEOPoolingSubsystem` 기반 런타임 액터 재사용 및 GC 스파이크 방지
 
@@ -102,17 +106,21 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **드랍 시 희귀도 및 접사 자동 롤링 연결:** `UMEODropSubsystem::GenrateLootDrops()`와 `AMEOMonsterBase::HandleDeath()`에 `DT_ItemBase`·`DT_Affixes`를 연동하여 장비 드랍 시 희귀도 추첨(`Magic`/`Rare`/`Unique`) 및 중복 스탯 배제 기반 접두/접미사 자동 부여 구현
   * **상하 분할 인벤토리·장비창 UI 및 서버 권한 착용 RPC 연동:** `WBP_Inventory` 계층을 상단 `CanvasPanel_Equipment`(`MainHand1SlotWidget`)와 하단 `12×5` `InventoryGridPanel`로 분리하고, 클릭 시 `Server_RequestEquipItem`/`Server_RequestUnequipItem` RPC를 통한 원자적 장착·해제 구현
   * **스탯·HUD 실시간 재계산 검증:** `UniqueBoss` 처치 후 획득한 장비 착용 시 `UMEOStatComponent::RecalculateAllStats()`가 `Stat.Life.Flat`·`Stat.Mana.Flat` 접사를 합산해 좌측 체력(`100 -> 120~124`)·마나(`50 -> 79`) 게이지에 즉시 반영하고 해제 시 원복되는 엔드-투-엔드 루프 검증
+* **[에디터 통합 7부: 아이템 베이스 스탯·호버 툴팁·화폐 크래프팅 및 17슬롯 장비창·Dual Spec 스왑 UI 구축](./Docs/아이템_크래프팅_장비창_시스템_구현_명세서.md)**
+  * **베이스 자체 스탯 & 로컬/글로벌 스탯 연산 확장:** `DT_ItemBase`에 무기 기초 피해·치명타·공격 속도, 방어구 방어도·회피·ES, 고정 속성(`Implicit`) 필드를 추가하고 `UMEOStatComponent::RecalculateAllStats()`에서 로컬 우선 연산 및 `Attack`/`Spell` 태그 분기 적용
+  * **아이템 호버 툴팁 및 화폐 오브 크래프팅 UX 구현:** `UMEOItemTooltipWidget`으로 희귀도 테두리·베이스 스탯·접사 티어/롤링 수치를 출력하고, 화폐 오브 우클릭 진입 $\rightarrow$ `Shift+좌클릭` 연속 적용 $\rightarrow$ `Server_ApplyCurrency` 서버 검증 크래프팅 파이프라인 완성
+  * **17슬롯 장비창 레이아웃 및 Dual Spec 무기 세트 전환 연출:** `SizeBox_Equipment(600×460)`와 `SizeBox_Grid(600×250)` 계층 고정으로 PIE 클리핑을 방지하고, 17개 슬롯 배치·양손 무기 제약·`WeaponSet1/2Button` 및 `Server_SwapWeaponSet` RPC 기반 PoE2 스타일 앞뒤 전환 연출 구현
 
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
 
 * **`DataStruct/`**
-  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 아이템/패시브 노드 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리/스킬 소켓 직렬화 구조체
+  * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 아이템(무기·방어구 기초 스탯·고정 속성 포함)/패시브 노드 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리/스킬 소켓 직렬화 구조체
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -127,14 +135,15 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
-  * `MEOStatComponent`: 태그 기반 전투 스탯 집계, 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
-  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, Dual Spec 장비 착용·교체·슬롯 자동 매핑, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
+  * `MEOStatComponent`: 태그 기반 전투 스탯 집계(로컬 우선 연산 및 `Attack`/`Spell` 분기), 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
+  * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, 17슬롯 장비 착용·교체·슬롯 자동 매핑·양손 무기 제약, 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
 * **`UI/`**
   * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 바인딩 및 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
-  * `UMEOInventoryWidget`: 상단 장비 영역(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·델리게이트 동기화 위젯 (`UUserWidget`)
-  * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화 및 좌/우클릭 장착·해제 요청 위젯 (`UUserWidget`)
+  * `UMEOInventoryWidget`: 상단 17개 장비 슬롯(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·크래프팅 모드·Dual Spec 무기 세트 전환 연출 위젯 (`UUserWidget`)
+  * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
+  * `UMEOItemTooltipWidget`: 희귀도별 색상 테두리·베이스 스탯·고정 속성(`Implicit`)·접두/접미사 티어 및 롤링 수치 출력 툴팁 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
