@@ -485,6 +485,14 @@ void UMEOInventoryComponent::SetItemDataTables(UDataTable* InItemBaseDataTable, 
 {
     ItemBaseDataTable = InItemBaseDataTable;
     AffixDataTable = InAffixDataTable;
+
+    if (GetOwner())
+    {
+        if (UMEOStatComponent* StatComp = GetOwner()->FindComponentByClass<UMEOStatComponent>())
+        {
+            StatComp->SetItemBaseDataTable(ItemBaseDataTable);
+        }
+    }
 }
 
 void UMEOInventoryComponent::OnRep_InventoryItems()
@@ -531,6 +539,10 @@ void UMEOInventoryComponent::NotifyStatsRecalculation()
 {
     if (UMEOStatComponent* StatComp = GetOwner()->FindComponentByClass<UMEOStatComponent>())
     {
+        if (ItemBaseDataTable)
+        {
+            StatComp->SetItemBaseDataTable(ItemBaseDataTable);
+        }
         //  추후 PassiveTreeComponent 연동 시 활성 노드 배열 전달
         static const TArray<FName> EmptyPassiveNodes;
         StatComp->RecalculateAllStats(EquippedItemsMap, EmptyPassiveNodes);

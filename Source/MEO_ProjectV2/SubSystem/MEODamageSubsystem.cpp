@@ -5,78 +5,104 @@
 
 FMEODamagePacket UMEODamageSubsystem::CalculateDamage(FMEODamagePacket InputPacket)
 {
-	//-------------------------------------------------------------------------
-	//	[Stage 1] 기본 데미지(Base) + 플랫 추가 데미지(Added Flat) 합산
-	//-------------------------------------------------------------------------
-	FMEODamagePool Stage1Pool;
-	Stage1Pool.Physical =		InputPacket.BaseDamage.Physical		+ InputPacket.AddedFlatDamage.Physical;
-	Stage1Pool.Fire=			InputPacket.BaseDamage.Fire			+ InputPacket.AddedFlatDamage.Fire;
-	Stage1Pool.Cold =			InputPacket.BaseDamage.Cold			+ InputPacket.AddedFlatDamage.Cold;
-	Stage1Pool.Lightning =		InputPacket.BaseDamage.Lightning	+ InputPacket.AddedFlatDamage.Lightning;
-	Stage1Pool.Chaos =			InputPacket.BaseDamage.Chaos		+ InputPacket.AddedFlatDamage.Chaos;
+    //-------------------------------------------------------------------------
+        //	[Stage 1] 기본 데미지(Base) + 플랫 추가 데미지(Added Flat) 합산
+        //-------------------------------------------------------------------------
+    FMEODamagePool Stage1Pool;
+    Stage1Pool.Physical = InputPacket.BaseDamage.Physical + InputPacket.AddedFlatDamage.Physical;
+    Stage1Pool.Fire = InputPacket.BaseDamage.Fire + InputPacket.AddedFlatDamage.Fire;
+    Stage1Pool.Cold = InputPacket.BaseDamage.Cold + InputPacket.AddedFlatDamage.Cold;
+    Stage1Pool.Lightning = InputPacket.BaseDamage.Lightning + InputPacket.AddedFlatDamage.Lightning;
+    Stage1Pool.Chaos = InputPacket.BaseDamage.Chaos + InputPacket.AddedFlatDamage.Chaos;
 
-	//-------------------------------------------------------------------------
-	//	[Stage 2] 속성 전환 (Damage Conversion)
-	//-------------------------------------------------------------------------
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-1.Stage1 Base+Flat] Target=%s | Phys=%.1f, Fire=%.1f, Cold=%.1f, Light=%.1f, Chaos=%.1f"),
+        *GetNameSafe(InputPacket.TargerActor),
+        Stage1Pool.Physical, Stage1Pool.Fire, Stage1Pool.Cold, Stage1Pool.Lightning, Stage1Pool.Chaos);
 
-	const FMEODamagePool Stage2Pool = ApplyDamageConversion(Stage1Pool,InputPacket.ConverasionRules);
-	
-	//	합산된 데미지를 ConverasionRules에 따라 데미지 속성을 전환한다.
-	//	근데 합산은 하지만 바꾸지 않는 데미지들은 어떻게 되는거지?
-	//	"물리피해를 100%로 화염피해로 전환"이면 나머지 번개피해나 냉기피해는 그대로 남나?
+    //-------------------------------------------------------------------------
+    //	[Stage 2] 속성 전환 (Damage Conversion)
+    //-------------------------------------------------------------------------
+    const FMEODamagePool Stage2Pool = ApplyDamageConversion(Stage1Pool, InputPacket.ConverasionRules);
 
-	//-------------------------------------------------------------------------
-	//	[Stage 3] 합연산(Increased) 및 곱연산(More) 배율 적용
-	//-------------------------------------------------------------------------
-	FMEODamagePool Stage3Pool = ApplyIncreaseAndMoreModifiers(Stage2Pool, InputPacket.StatSnapShot);
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-2.Stage2 Convert]   Rules=%d | Phys=%.1f, Fire=%.1f, Cold=%.1f, Light=%.1f, Chaos=%.1f"),
+        InputPacket.ConverasionRules.Num(),
+        Stage2Pool.Physical, Stage2Pool.Fire, Stage2Pool.Cold, Stage2Pool.Lightning, Stage2Pool.Chaos);
 
-	//-------------------------------------------------------------------------
-	//	[Stage 4] (Accuracy vs Evasion) 및 치명타 (Critical Strike) 판정
-	//-------------------------------------------------------------------------
-	if (InputPacket.bCanBeEvaded)
-	{
-		const bool bHit = RollHitCheck(InputPacket.StatSnapShot.AccuracyRating, InputPacket.StatSnapShot.EvasionRating);
-		if (!bHit)
-		{
-			//	회피 성공시 이후 방어 연산 없이 0데미지로 즉시 종료
-			InputPacket.bIsEvaded = true;
-			InputPacket.TotalFinalDamage = 0.0f;
-			return InputPacket;
-		}
+    //-------------------------------------------------------------------------
+    //	[Stage 3] 합연산(Increased) 및 곱연산(More) 배율 적용
+    //-------------------------------------------------------------------------
+    FMEODamagePool Stage3Pool = ApplyIncreaseAndMoreModifiers(Stage2Pool, InputPacket.StatSnapShot);
 
-	}
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-3.Stage3 Inc/More]  Phys=%.1f, Fire=%.1f, Cold=%.1f, Light=%.1f, Chaos=%.1f"),
+        Stage3Pool.Physical, Stage3Pool.Fire, Stage3Pool.Cold, Stage3Pool.Lightning, Stage3Pool.Chaos);
 
-	//	치명타 확률 롤링 (추후 UMEODiceSubsystem 엔트로피 롤링 연동 가능)
-	const float CritRoll = FMath::FRand();
-	if (CritRoll < FMath::Clamp(InputPacket.StatSnapShot.CriticalStrikeChance, 0.0f, 1.0f))
-	{
-		InputPacket.bIsCriticalHit = true;
-		const float CritMult = FMath::Max(1.0f, InputPacket.StatSnapShot.CriticalDamageMultiplier);
+    //-------------------------------------------------------------------------
+    //	[Stage 4] 명중 (Accuracy vs Evasion) 및 치명타 (Critical Strike) 판정
+    //-------------------------------------------------------------------------
+    if (InputPacket.bCanBeEvaded)
+    {
+        const bool bHit = RollHitCheck(InputPacket.StatSnapShot.AccuracyRating, InputPacket.StatSnapShot.EvasionRating);
+        if (!bHit)
+        {
+            InputPacket.bIsEvaded = true;
+            InputPacket.TotalFinalDamage = 0.0f;
 
-		Stage3Pool.Physical *= CritMult;
-		Stage3Pool.Fire *= CritMult;
-		Stage3Pool.Cold *= CritMult;
-		Stage3Pool.Lightning *= CritMult;
-		Stage3Pool.Chaos *= CritMult;
-	}
-	//	롤링을 여기서 하긴 하지만,추후 UMEODiceSubsystem를 구독을 해서 RollDice() 같은 형태로 굴리게 할예정
-	//	여기서 그냥 FRand()로 범위값을 해도 상관은 없지만,
-	//	최소 최대를 받아 균등 분포 난수를 생성하고 RandomEngine를 돌려 난수를 얻어오는 
-	//	C++ 표준 라이브러리인 <random> 기반 난수 엔진인 std::mt19937를 가져오는것도 괜찮은 생각일것 같다.
-	//	(난수 엔진을 처음부터 만들 생각은 없다.공부를 위해 만든다면 모를까)
+            UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-4.Stage4 EVADED!]   Target=%s | Acc=%.0f vs Eva=%.0f"),
+                *GetNameSafe(InputPacket.TargerActor),
+                InputPacket.StatSnapShot.AccuracyRating,
+                InputPacket.StatSnapShot.EvasionRating);
 
-	//-------------------------------------------------------------------------
-	//	[Stage 5] 방어 기제 감쇄 (방어도 및 원소/카오스 저항,관통력 연산)
-	//-------------------------------------------------------------------------
+            return InputPacket;
+        }
+    }
+
+    const float CritRoll = FMath::FRand();
+    if (CritRoll < FMath::Clamp(InputPacket.StatSnapShot.CriticalStrikeChance, 0.0f, 1.0f))
+    {
+        InputPacket.bIsCriticalHit = true;
+        const float CritMult = FMath::Max(1.0f, InputPacket.StatSnapShot.CriticalDamageMultiplier);
+
+        Stage3Pool.Physical *= CritMult;
+        Stage3Pool.Fire *= CritMult;
+        Stage3Pool.Cold *= CritMult;
+        Stage3Pool.Lightning *= CritMult;
+        Stage3Pool.Chaos *= CritMult;
+    }
+
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-4.Stage4 Hit/Crit]  Crit=%s (Mult=%.2fx) | Phys=%.1f, Fire=%.1f, Cold=%.1f, Light=%.1f, Chaos=%.1f"),
+        InputPacket.bIsCriticalHit ? TEXT("YES") : TEXT("NO"),
+        InputPacket.StatSnapShot.CriticalDamageMultiplier,
+        Stage3Pool.Physical, Stage3Pool.Fire, Stage3Pool.Cold, Stage3Pool.Lightning, Stage3Pool.Chaos);
+
+    //-------------------------------------------------------------------------
+    //	[Stage 5] 방어 기제 감쇄 (방어도 및 원소/카오스 저항, 관통력 연산)
+    //-------------------------------------------------------------------------
     InputPacket.MitigatedDamage = Stage3Pool;
-	InputPacket = EvaluateMitigation(InputPacket);
+    InputPacket = EvaluateMitigation(InputPacket);
 
-	//-------------------------------------------------------------------------
-	//	[Stage 6] 에너지 보호막(ES) 및 생명력(Life) 최종 피해 배분
-	//-------------------------------------------------------------------------
-	DistributeFinalDamageToPools(InputPacket);
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-5.Stage5 Mitigate]  [Armor=%.0f, FireRes=%.0f%%, ColdRes=%.0f%%, LightRes=%.0f%%, ChaosRes=%.0f%%] -> Phys=%.1f, Fire=%.1f, Cold=%.1f, Light=%.1f, Chaos=%.1f"),
+        InputPacket.StatSnapShot.Armor,
+        InputPacket.StatSnapShot.Resitances.Fire * 100.0f,
+        InputPacket.StatSnapShot.Resitances.Cold * 100.0f,
+        InputPacket.StatSnapShot.Resitances.Lightning * 100.0f,
+        InputPacket.StatSnapShot.Resitances.Chaos * 100.0f,
+        InputPacket.MitigatedDamage.Physical,
+        InputPacket.MitigatedDamage.Fire,
+        InputPacket.MitigatedDamage.Cold,
+        InputPacket.MitigatedDamage.Lightning,
+        InputPacket.MitigatedDamage.Chaos);
 
-	return InputPacket;
+    //-------------------------------------------------------------------------
+    //	[Stage 6] 에너지 보호막(ES) 및 생명력(Life) 최종 피해 배분
+    //-------------------------------------------------------------------------
+    DistributeFinalDamageToPools(InputPacket);
+
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 2-6.Stage6 FinalPool] ES_Dmg=%.1f, Life_Dmg=%.1f, Total=%.1f"),
+        InputPacket.FinalDamageToEnergyShield,
+        InputPacket.FinalDamageToLife,
+        InputPacket.TotalFinalDamage);
+
+    return InputPacket;
 }
 
 FMEODamagePacket UMEODamageSubsystem::EvaluateMitigation(FMEODamagePacket DamagePacket)
