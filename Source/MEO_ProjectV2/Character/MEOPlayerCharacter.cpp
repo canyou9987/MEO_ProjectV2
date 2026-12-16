@@ -38,6 +38,10 @@ void AMEOPlayerCharacter::BeginPlay()
     {
         InventoryComponent->SetItemDataTables(ItemBaseDataTable, AffixDataTable);
     }
+    if (StatComponent)
+    {
+        StatComponent->SetItemBaseDataTable(ItemBaseDataTable);
+    }
     if (PassiveTreeComponent)
     {
         PassiveTreeComponent->SetPassiveTreeDataTable(PassiveDataTable);
@@ -57,6 +61,11 @@ void AMEOPlayerCharacter::BeginPlay()
             if (InventoryComponent)
             {
                 InventoryComponent->SetItemDataTables(MEOGM->GetItemBaseDataTable(), MEOGM->GetAffixDataTable());
+            }
+
+            if (StatComponent)
+            {
+                StatComponent->SetItemBaseDataTable(MEOGM->GetItemBaseDataTable()); 
             }
         }
 

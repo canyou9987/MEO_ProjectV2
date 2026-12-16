@@ -106,6 +106,14 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
         const bool bIsWeapon = BaseRow && BaseRow->IsWeaponBase();
         const bool bIsArmor = BaseRow && BaseRow->IsArmorBase();
 
+        UE_LOG(LogTemp, Warning, TEXT("[MEO StatDebug] Slot=%d | Row=%s | DT=%s | BaseRow=%s | IsWeapon=%d"),
+            (int32)Slot,
+            *Item.ItemBaseRowName.ToString(),
+            ItemBaseDataTable ? TEXT("OK") : TEXT("NULL"),
+            BaseRow ? TEXT("OK") : TEXT("NULL"),
+            bIsWeapon ? 1 : 0
+        );
+
         if (bIsWeapon)
         {
             //  주무기 로컬 스펙 계산 (전투 Attack 스킬이 직접 참조)
