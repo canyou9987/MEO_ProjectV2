@@ -431,7 +431,8 @@ bool UMEOInventoryComponent::ApplyCurrencyToItem(FGuid CurrencyInstanceId, FGuid
     const EMEOCraftingResult CraftResult = EconomySub->ApplyCurrencyOrb(
         *TargetItem,
         CurrencyRow->CurrencyType,
-        AffixDataTable
+        AffixDataTable,
+        ItemBaseDataTable
     );
 
     if (CraftResult != EMEOCraftingResult::Success)

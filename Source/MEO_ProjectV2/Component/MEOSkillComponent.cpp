@@ -548,30 +548,51 @@ bool UMEOSkillComponent::BuildSkillDamagePacket(int32 SkillSlotIndex, AActor* Ta
     }
 
     const FGameplayTag AttackTag = FGameplayTag::RequestGameplayTag(FName("Skill.Attack"),false);
-    const bool bIsAttackSkill = AttackTag.IsValid() && EffectiveTags.HasTag(AttackTag);
+    bool bIsAttackSkill = AttackTag.IsValid() && EffectiveTags.HasTag(AttackTag);
+
+    //  DefaultGameplayTags.ini에 태그가 미등록되어 있어도 Skill.Attack을 놓치지 않도록 문자열 폴백 검사 추가
+    if (!bIsAttackSkill)
+    {
+        for (const FGameplayTag& Tag : EffectiveTags)
+        {
+            if (Tag.ToString().Contains(TEXT("Attack")))
+            {
+                bIsAttackSkill = true;
+                break;
+            }
+        }
+    }
+
+
+    UMEODiceSubsystem* DiceSub = GetWorld() ? GetWorld()->GetSubsystem<UMEODiceSubsystem>() : nullptr;
+
+    auto RollRange = [DiceSub](float MinVal, float MaxVal)->float
+        {
+            if (MaxVal <= MinVal) return MinVal;
+            const float Alpha = DiceSub ? (DiceSub->RollDice(1, 1000, -1.0f) / 999.0f) : FMath::FRand();
+            return FMath::Lerp(MinVal, MaxVal, FMath::Clamp(Alpha, 0.0f, 1.0f));
+        };
 
     if (bIsAttackSkill)
     {
         //  [Attack 스킬 분기] 활성 무기의 로컬 계산 피해(Min~Max)를 굴린 뒤 스킬 무기 피해 계수 x 젬 레벨 배율을 곱함
         const FMEOComputedWeaponStats& WeaponStats = StatComp->GetActiveWeaponStats();
-        UMEODiceSubsystem* DiceSub = GetWorld() ? GetWorld()->GetSubsystem<UMEODiceSubsystem>() : nullptr;
-
-        auto RollRange = [DiceSub](float MinVal, float MaxVal)->float
-            {
-                if (MaxVal <= MinVal) return MinVal;
-                const float Alpha = DiceSub ? (DiceSub->RollDice(1, 1000, -1.0f) / 999.0f) : 0.5f;
-                return FMath::Lerp(MinVal, MaxVal, FMath::Clamp(Alpha, 0.0f, 1.0f));
-            };
-
         const float WpnMult = FMath::Max(0.0f, ActiveRow->WeaponDamageMultiplier * LevelDamageScale);
+
         OutDamagePacket.BaseDamage.Physical     = RollRange(WeaponStats.MinDamage.Physical,  WeaponStats.MaxDamage.Physical)     * WpnMult;
         OutDamagePacket.BaseDamage.Fire         = RollRange(WeaponStats.MinDamage.Fire,      WeaponStats.MaxDamage.Fire)         * WpnMult;
         OutDamagePacket.BaseDamage.Cold         = RollRange(WeaponStats.MinDamage.Cold,      WeaponStats.MaxDamage.Cold)         * WpnMult;
         OutDamagePacket.BaseDamage.Lightning    = RollRange(WeaponStats.MinDamage.Lightning, WeaponStats.MaxDamage.Lightning)    * WpnMult;
         OutDamagePacket.BaseDamage.Chaos        = RollRange(WeaponStats.MinDamage.Chaos,     WeaponStats.MaxDamage.Chaos)        * WpnMult;
 
-        //  장신구,장갑 등 글로벌 플랫 피해 합산
-        OutDamagePacket.AddedFlatDamage = StatComp->GetAddedFlatDamagePool();
+        //  장신구,장갑 등 글로벌 플랫 피해 Min~Max 범위 롤링 합산
+        const FMEODamagePool AddedMin = StatComp->GetAddedFlatDamagePool();
+        const FMEODamagePool AddedMax = StatComp->GetAddedFlatDamageMaxPool();
+        OutDamagePacket.AddedFlatDamage.Physical    = RollRange(AddedMin.Physical, AddedMax.Physical);
+        OutDamagePacket.AddedFlatDamage.Fire        = RollRange(AddedMin.Fire, AddedMax.Fire);
+        OutDamagePacket.AddedFlatDamage.Cold        = RollRange(AddedMin.Cold, AddedMax.Cold);
+        OutDamagePacket.AddedFlatDamage.Lightning   = RollRange(AddedMin.Lightning, AddedMax.Lightning);
+        OutDamagePacket.AddedFlatDamage.Chaos       = RollRange(AddedMin.Chaos, AddedMax.Chaos);
     }
     else
     {
@@ -623,7 +644,21 @@ bool UMEOSkillComponent::BuildSkillDamagePacket(int32 SkillSlotIndex, AActor* Ta
             OutDamagePacket.StatSnapShot.MoreDamageMultiplier.Lightning *= SupportRow->MoreDamageMultiplier.Lightning;
             OutDamagePacket.StatSnapShot.MoreDamageMultiplier.Chaos *= SupportRow->MoreDamageMultiplier.Chaos;
         }
+
     }
+
+    UE_LOG(LogTemp, Log, TEXT("[MEO Combat | 1.PacketBuild] Caster=%s | Skill=%s (%s) | BasePhys=%.1f, BaseFire=%.1f | AddedPhys=%.1f, AddedFire=%.1f | CritChance=%.1f%%, IncPhys=%.0f%%"),
+        *GetNameSafe(OwnerActor),
+        *SlotEntry->ActiveSkillRowName.ToString(),
+        bIsAttackSkill ? TEXT("ATTACK") : TEXT("SPELL"),
+        OutDamagePacket.BaseDamage.Physical,
+        OutDamagePacket.BaseDamage.Fire,
+        OutDamagePacket.AddedFlatDamage.Physical,
+        OutDamagePacket.AddedFlatDamage.Fire,
+        OutDamagePacket.StatSnapShot.CriticalStrikeChance * 100.0f,
+        OutDamagePacket.StatSnapShot.IncreasedDamagePercent.Physical * 100.0f
+    );
+
 
     return true;
 

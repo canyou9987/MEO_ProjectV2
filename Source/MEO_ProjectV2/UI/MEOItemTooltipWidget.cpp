@@ -58,6 +58,7 @@ void UMEOItemTooltipWidget::SetupTooltip(const FMEOInventoryItemInstance& ItemIn
             else if (BaseRow->IsWeaponBase())
             {
                 const FMEOComputedWeaponStats Wpn = UMEOStatComponent::ComputeWeaponStatsForItem(ItemInstance, *BaseRow);
+                if(Wpn.MaxDamage.Physical>0.0f)
                 StatLines.Add(FString::Printf(TEXT("물리 피해: %.0f - %.0f"), Wpn.MinDamage.Physical, Wpn.MaxDamage.Physical));
 
                 if(Wpn.MaxDamage.Fire>0.0f)
@@ -263,10 +264,19 @@ FString UMEOItemTooltipWidget::FormatModifierLine(const FMEOItemModifierInstance
     if (Tag == FName("Stat.EnergyShield.Flat"))         return TierPrefix + FString::Printf(TEXT("에너지 보호막 %s"), *FormatFlatDetail());
     if (Tag == FName("Stat.EnergyShield.Increased"))    return TierPrefix + FString::Printf(TEXT("에너지 보호막 %s 증가"), *FormatPctDetail());
 
-    if (Tag == FName("Stat.FireRes.Percent"))           return TierPrefix + FString::Printf(TEXT("화염 저항 +%s"), *FormatPctDetail());
-    if (Tag == FName("Stat.ColdRes.Percent"))           return TierPrefix + FString::Printf(TEXT("냉기 저항 +%s"), *FormatPctDetail());
-    if (Tag == FName("Stat.LightningRes.Percent"))      return TierPrefix + FString::Printf(TEXT("번개 저항 +%s"), *FormatPctDetail());
-    if (Tag == FName("Stat.ChaosRes.Percent"))          return TierPrefix + FString::Printf(TEXT("카오스 저항 +%s"), *FormatPctDetail());
+    if (Tag == FName("Stat.Resistance.Fire") || Tag == FName("Stat.FireRes.Percent"))           return TierPrefix + FString::Printf(TEXT("화염 저항 +%s"), *FormatPctDetail());
+    if (Tag == FName("Stat.Resistance.Cold") || Tag == FName("Stat.ColdRes.Percent"))           return TierPrefix + FString::Printf(TEXT("냉기 저항 +%s"), *FormatPctDetail());
+    if (Tag == FName("Stat.Resistance.Lightning") || Tag == FName("Stat.LightningRes.Percent")) return TierPrefix + FString::Printf(TEXT("번개 저항 +%s"), *FormatPctDetail());
+    if (Tag == FName("Stat.Resistance.Chaos") || Tag == FName("Stat.ChaosRes.Percent"))         return TierPrefix + FString::Printf(TEXT("카오스 저항 +%s"), *FormatPctDetail());
+
+    if (Tag == FName("Stat.Spell.Damage.Increased"))        return TierPrefix + FString::Printf(TEXT("주문 피해 %s 증가"), *FormatPctDetail());
+    if (Tag == FName("Stat.Spell.Damage.Physical.Flat"))    return TierPrefix + FString::Printf(TEXT("주문에 물리 피해 %s 추가"), *FormatDamageRange());
+    if (Tag == FName("Stat.Spell.Damage.Fire.Flat"))        return TierPrefix + FString::Printf(TEXT("주문에 화염 피해 %s 추가"), *FormatDamageRange());
+    if (Tag == FName("Stat.Spell.Damage.Cold.Flat"))        return TierPrefix + FString::Printf(TEXT("주문에 냉기 피해 %s 추가"), *FormatDamageRange());
+    if (Tag == FName("Stat.Spell.Damage.Lightning.Flat"))   return TierPrefix + FString::Printf(TEXT("주문에 번개 피해 %s 추가"), *FormatDamageRange());
+    if (Tag == FName("Stat.Spell.Damage.Chaos.Flat"))       return TierPrefix + FString::Printf(TEXT("주문에 카오스 피해 %s 추가"), *FormatDamageRange());
+    if (Tag == FName("Stat.Spell.CritChance.Percent"))      return TierPrefix + FString::Printf(TEXT("주문 치명타 확률 %s 증가"), *FormatPctDetail());
+    if (Tag == FName("Stat.CastSpeed.Percent"))             return TierPrefix + FString::Printf(TEXT("시전 속도 %s 증가"), *FormatPctDetail());
 
     return TierPrefix + FString::Printf(TEXT("%s : %.2f"), *Tag.ToString(), Val);
 }

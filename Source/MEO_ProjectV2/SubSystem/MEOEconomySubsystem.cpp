@@ -61,14 +61,20 @@ EMEOCraftingResult UMEOEconomySubsystem::CanApplyCurrencyOrb(const FMEOInventory
     }
 }
 
-EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInstance& TargetItem, EMEOCurrencyType CurrencyType, UDataTable* AffixDataTable)
+EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(
+    FMEOInventoryItemInstance& TargetItem,
+    EMEOCurrencyType CurrencyType,
+    UDataTable* AffixDataTable,
+    const UDataTable* ItemBaseDataTable)
 {
     UWorld* World = GetWorld();
+    // 서버 권한 검증 (클라이언트 단독 실행 차단)
     if (!World || World->GetNetMode() == NM_Client)
     {
         return EMEOCraftingResult::NotServerAuthority;
     }
 
+    // 대상 아이템의 희귀도/타락 여부/빈 슬롯 등 화폐 적용 가능 여부 사전 검사
     const EMEOCraftingResult PreCheck = CanApplyCurrencyOrb(TargetItem, CurrencyType);
     if (PreCheck != EMEOCraftingResult::Success)
     {
@@ -79,16 +85,17 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     UMEODiceSubsystem* DiceSub = World->GetSubsystem<UMEODiceSubsystem>();
     EMEOCraftingResult FinalResult = EMEOCraftingResult::Success;
 
+    // ItemBaseDataTable을 함께 전달하여 대상 장비의 ItemTags(무기/방어구/장신구 등)에 맞는 접사만 추첨
     switch (CurrencyType)
     {
     case EMEOCurrencyType::Transmutation:
     {
-        //  일반 -> 마법 승급 후 접사 1~2개 부여
+        // 진화의 오브 : 일반(Normal) -> 마법(Magic) 등급 업그레이드 후 접사 1~2개 부여 (각 슬롯 최대 1개)
         TargetItem.Rarity = EMEOItemRarity::Magic;
         const int32 RollCount = (DiceSub && DiceSub->RollChance(0.5f)) ? 2 : 1;
         for (int32 i = 0; i < RollCount; ++i)
         {
-            if (!TryAddRandomAffix(TargetItem, AffixDataTable, 1) && i == 0)
+            if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 1) && i == 0)
             {
                 FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
             }
@@ -97,8 +104,8 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     }
     case EMEOCurrencyType::Augmentation:
     {
-        //  마법 아이템의 빈 슬룻(접두 또는 접미)에 접사 1개 추가
-        if (!TryAddRandomAffix(TargetItem, AffixDataTable, 1))
+        // 확장의 오브 : 마법(Magic) 아이템의 비어 있는 슬롯(접두 또는 접미)에 접사 1개 추가
+        if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 1))
         {
             FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
         }
@@ -106,7 +113,7 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     }
     case EMEOCurrencyType::Alteration:
     {
-        //  기존 접두/접미사 제거(고정 속성 유지) 후 마법 접사 1~2개 재굴림
+        // 변화의 오브 : 기존 고정 속성(Implicit)은 유지하고 접두/접미사만 모두 제거한 뒤 마법 접사 1~2개 재굴림
         TargetItem.Modifiers.RemoveAll([](const FMEOItemModifierInstance& Mod)
             {
                 return Mod.SlotType != EMEOAffixSlot::Implicit;
@@ -116,19 +123,18 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
         const int32 RollCount = (DiceSub && DiceSub->RollChance(0.5f)) ? 2 : 1;
         for (int32 i = 0; i < RollCount; ++i)
         {
-            if (!TryAddRandomAffix(TargetItem, AffixDataTable, 1) && i == 0)
+            if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 1) && i == 0)
             {
                 FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
             }
         }
-        //  마법 접사 1개 굴리는걸로 생각했는데,2개 굴리는것도 확률로 넣어놧네;
         break;
     }
     case EMEOCurrencyType::Regal:
     {
-        // 마법->희귀 승급 후 기존 옵션 보존 상태에서 접사 1개 추가 (최대 3/3 슬룻)
+        // 제왕의 오브 : 마법(Magic) -> 희귀(Rare) 등급 업그레이드 후 기존 옵션 보존 상태에서 접사 1개 추가 (슬롯당 최대 3개)
         TargetItem.Rarity = EMEOItemRarity::Rare;
-        if (!TryAddRandomAffix(TargetItem, AffixDataTable, 3))
+        if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 3))
         {
             FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
         }
@@ -136,8 +142,8 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     }
     case EMEOCurrencyType::Exalted:
     {
-        //  희귀 아이템에 접사 1개 추가 (최대 6) (3/3 슬룻)
-        if (!TryAddRandomAffix(TargetItem, AffixDataTable, 3))
+        // 엑잘티드 오브 : 희귀(Rare) 아이템의 빈 접두/접미사 슬롯에 신규 접사 1개 추가 (최대 6개)
+        if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 3))
         {
             FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
         }
@@ -145,10 +151,10 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     }
     case EMEOCurrencyType::Chaos:
     {
-        //  POE2 방식 : 희귀 아이템의 무작위 접사 1개를 제거한 뒤 새로운 접사 1개 추가
+        // 카오스 오브 (PoE2 방식) : 희귀(Rare) 아이템의 기존 접사 1개를 무작위로 제거한 뒤 새로운 접사 1개 추가
         if (TryRemoveRandomAffix(TargetItem))
         {
-            if (!TryAddRandomAffix(TargetItem, AffixDataTable, 3))
+            if (!TryAddRandomAffix(TargetItem, AffixDataTable, ItemBaseDataTable, 3))
             {
                 FinalResult = EMEOCraftingResult::NoVaildAffixInPool;
             }
@@ -161,7 +167,8 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyCurrencyOrb(FMEOInventoryItemInsta
     }
     case EMEOCurrencyType::Vaal:
     {
-        FinalResult = ApplyVaalCorruption(TargetItem, AffixDataTable);
+        // 바알 오브 : 아이템을 타락(Corrupted) 상태로 잠그고 4가지 타락 변이 중 하나를 적용
+        FinalResult = ApplyVaalCorruption(TargetItem, AffixDataTable, ItemBaseDataTable);
         break;
     }
     default:
@@ -193,7 +200,7 @@ void UMEOEconomySubsystem::CountAffixSlots(const FMEOInventoryItemInstance& Item
     }
 }
 
-bool UMEOEconomySubsystem::TryAddRandomAffix(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable, int32 MaxPerSlot) const
+bool UMEOEconomySubsystem::TryAddRandomAffix(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable,const UDataTable* ItemBaseDataTable, int32 MaxPerSlot) const
 {
     UWorld* World = GetWorld();
     UMEODropSubsystem* DropSub = World ? World->GetSubsystem<UMEODropSubsystem>() : nullptr;
@@ -230,14 +237,25 @@ bool UMEOEconomySubsystem::TryAddRandomAffix(FMEOInventoryItemInstance& Item, UD
         ExcludedTags.Add(Existing.StatTag);
     }
 
+    FGameplayTagContainer TargetItemTags;
+    if (ItemBaseDataTable)
+    {
+        if (const FMEOItemBaseRow* BaseRow = ItemBaseDataTable->FindRow<FMEOItemBaseRow>(Item.ItemBaseRowName, TEXT("TryAddRandomAffix")))
+        {
+            TargetItemTags = BaseRow->ItemTags;
+        }
+    }
+
     FMEOItemModifierInstance NewAffix;
-    if (DropSub->RollRandomAffixFromTable(AffixDataTable, Item.ItemLevel, ChosenSlot, ExcludedTags, NewAffix))  //  여기서 false가 나는 경우는 도데체 어떤경우지?
+    if (DropSub->RollRandomAffixFromTable(AffixDataTable, Item.ItemLevel, ChosenSlot, ExcludedTags,TargetItemTags,NewAffix))  
     {
         Item.Modifiers.Add(NewAffix);
         return true;
         //  왜 화폐적용해서 랜덤 돌리는게 DropSub에 있는지 잠깐 고민을 해봤는데
         //  에초에 드랍 아이템에 마법이나 희귀 아이템에 접사 붙여야하니깐 대분류로 드랍서브시스템에 있는건가?
         //  어차피 NewAffix에 랜덤 접사가 붙기만 하면 되니깐,RollRandomAffixFromTable위치 같은건 어디여도 상관없는건가?
+        //  상관없다.
+        
     }
 
     return false;
@@ -271,51 +289,67 @@ bool UMEOEconomySubsystem::TryRemoveRandomAffix(FMEOInventoryItemInstance& Item)
     return true;
 }
 
-EMEOCraftingResult UMEOEconomySubsystem::ApplyVaalCorruption(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable) const
+EMEOCraftingResult UMEOEconomySubsystem::ApplyVaalCorruption(
+    FMEOInventoryItemInstance& Item,
+    UDataTable* AffixDataTable,
+    const UDataTable* ItemBaseDataTable) const
 {
-    //  타락 플래그 영구 활성화
+    // 타락 플래그 영구 활성화 (이후 모든 화폐 오브 사용 불가)
     Item.bIsCorrupted = true;
 
     UMEODropSubsystem* DropSub = GetWorld() ? GetWorld()->GetSubsystem<UMEODropSubsystem>() : nullptr;
     UMEODiceSubsystem* DiceSub = GetWorld() ? GetWorld()->GetSubsystem<UMEODiceSubsystem>() : nullptr;
     if (!DiceSub || !DropSub)
     {
-        return::EMEOCraftingResult::Success;
+        return EMEOCraftingResult::Success;
     }
 
-    //  4가지 타락 결과 균등 추첨 (25% 확률 분배)
+    // 대상 아이템의 분류/무기군 태그(ItemTags) 조회 (타락 고정 속성 및 접사 풀 필터링용)
+    FGameplayTagContainer TargetItemTags;
+    if (ItemBaseDataTable)
+    {
+        if (const FMEOItemBaseRow* BaseRow = ItemBaseDataTable->FindRow<FMEOItemBaseRow>(Item.ItemBaseRowName, TEXT("ApplyVaalCorruption")))
+        {
+            TargetItemTags = BaseRow->ItemTags;
+        }
+    }
+
+    // 4가지 타락 변이 결과를 각각 25% 확률로 균등 추첨
     const int32 Outcome = FMath::RoundToInt(DiceSub->RollDice(1, 4, 0.0f));
     switch (Outcome)
     {
     case 1:
-        //  변화 없음(타락 잠금만 적용)
+        // [결과 1 - 25%] 외형/옵션 변화 없음 (타락 잠금만 적용)
         break;
+
     case 2:
     {
-        //  타락 전용 고정 속성(implicit)
+        // [결과 2 - 25%] 대상 아이템 태그에 허용된 타락 전용 고정 속성(Implicit) 1개 부여
         TArray<FName> EmptyExclusions;
-        FMEOItemModifierInstance VaalImplict;
-        if (DropSub->RollRandomAffixFromTable(AffixDataTable, Item.ItemLevel, EMEOAffixSlot::Implicit, EmptyExclusions, VaalImplict))
+        FMEOItemModifierInstance VaalImplicit;
+        if (DropSub->RollRandomAffixFromTable(AffixDataTable, Item.ItemLevel, EMEOAffixSlot::Implicit, EmptyExclusions, TargetItemTags, VaalImplicit))
         {
-            Item.Modifiers.Add(VaalImplict);
+            Item.Modifiers.Add(VaalImplicit);
         }
         break;
     }
+
     case 3:
     {
-        //  고유 등급이 아닐 경우 접사 1개 제거 후 1개 추가 변이
+        // [결과 3 - 25%] 고유(Unique) 등급이 아닐 경우 기존 접사 1개 제거 후 신규 접사 1개 추가 변이
         if (Item.Rarity != EMEOItemRarity::Unique)
         {
-            const int32 MaxSlot = (Item.Rarity == EMEOItemRarity::Rare) ? 3 : 1;    //  와 어차피 고유 빼면 접두/접미 가 각각 3개 아니면 1개라는걸 이렇게 작성하네?
+            const int32 MaxSlot = (Item.Rarity == EMEOItemRarity::Rare) ? 3 : 1;
             TryRemoveRandomAffix(Item);
-            TryAddRandomAffix(Item, AffixDataTable, MaxSlot);
+            TryAddRandomAffix(Item, AffixDataTable, ItemBaseDataTable, MaxSlot);
         }
         break;
     }
+
     case 4:
     default:
     {
-        //  고유 등급이 아닐 경우 희귀 등급으로 강제 변환 후 접사 재굴림(Brick 또는 대박)
+        // [결과 4 - 25%] 고유(Unique) 등급이 아닐 경우 희귀(Rare) 등급으로 강제 변환 후 접사 4~6개 전체 재굴림 (Brick 또는 대박)
         if (Item.Rarity != EMEOItemRarity::Unique)
         {
             Item.Rarity = EMEOItemRarity::Rare;
@@ -324,20 +358,15 @@ EMEOCraftingResult UMEOEconomySubsystem::ApplyVaalCorruption(FMEOInventoryItemIn
                     return Mod.SlotType != EMEOAffixSlot::Implicit;
                 });
 
-            const int32 NewCount = FMath::RoundToInt(DiceSub->RollDice(1, 3, 3.0f));    //  4~6개
+            const int32 NewCount = FMath::RoundToInt(DiceSub->RollDice(1, 3, 3.0f)); // 4~6개
             for (int32 i = 0; i < NewCount; ++i)
             {
-                TryAddRandomAffix(Item, AffixDataTable, 3);
+                TryAddRandomAffix(Item, AffixDataTable, ItemBaseDataTable, 3);
             }
         }
         break;
+    }
+    }
 
-        //  아 접사의 수치를 재굴림 하는게 아니라,그냥 고유 접사 빼고 지워버리고 새롭게 박는거구나?
-        //  그럼 타락을 시켰을때 수치를 재굴림 하는건 어디갓지?
-        //  예를 들어 화염 피해(1~34) 추가 를 화염 피해 (4~28) 로 만든다든가
-        //  물리 피해 추가 200% (100%~400%)인곳에서 410%를 찍게한다든가?
-        //  이런건 어디서 해줘야하는거지?
-    }
-    }
     return EMEOCraftingResult::Success;
 }

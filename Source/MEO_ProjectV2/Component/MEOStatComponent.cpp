@@ -461,10 +461,10 @@ void UMEOStatComponent::RebuildStatSnapshotFromTagMap()
     //  여기는 플랫 증가는 있는데, 퍼센트 증가는 없네? 방어에서는 퍼센트증가는안쓰기로 했었나? <- 반영 완료
     //  ES는?마나는?정신력은? 여기가 아닌가? <- 아님
 
-    CachedStatSnapshot.Resitances.Fire = FMath::Clamp(GetStatValueByTag(FName("Stat.FireRes.Percent")), -1.0f, 0.75f);
-    CachedStatSnapshot.Resitances.Cold = FMath::Clamp(GetStatValueByTag(FName("Stat.ColdRes.Percent")), -1.0f, 0.75f);
-    CachedStatSnapshot.Resitances.Lightning = FMath::Clamp(GetStatValueByTag(FName("Stat.LightningRes.Percent")), -1.0f, 0.75f);
-    CachedStatSnapshot.Resitances.Chaos = FMath::Clamp(GetStatValueByTag(FName("Stat.ChaosRes.Percent")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Fire = FMath::Clamp(GetStatValueByTag(FName("Stat.Resistance.Fire")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Cold = FMath::Clamp(GetStatValueByTag(FName("Stat.Resistance.Cold")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Lightning = FMath::Clamp(GetStatValueByTag(FName("Stat.Resistance.Lightning")), -1.0f, 0.75f);
+    CachedStatSnapshot.Resitances.Chaos = FMath::Clamp(GetStatValueByTag(FName("Stat.Resistance.Chaos")), -1.0f, 0.75f);
 
 
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "MEO_ProjectV2/DataStruct/MEOItemTypes.h"
 #include "MEODataTypes.generated.h"
 
@@ -224,6 +225,13 @@ struct FMEOItemBaseRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
     FText DisplayName;
 
+    //  아이템 분류 및 무기군 태그
+    //  예: Item.Weapon.Sword, Item.Weapon.Crossbow, Item.Weapon.Mace, Item.Weapon.Quarterstaff, Item.Weapon.Wand, Item.Weapon.Staff
+    //  Item.Armor.BodyArmor, Item.Accessory.Ring, Item.Currency
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
+    FGameplayTagContainer ItemTags;
+
     //  착용 요구 레벨
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase")
     int32 RequiredLevel = 1;
@@ -282,8 +290,26 @@ struct FMEOItemBaseRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Implicit", meta = (EditCondition = "!bIsCurrency"))
     TArray<FMEOItemModifierInstance> ImplicitModifiers;
 
-    bool IsWeaponBase() const { return BasePhysicalDamageMax > 0.0f; }
-    bool IsArmorBase() const { return BaseArmor> 0.0|| BaseEvasion > 0.0f|| BaseEnergyShield > 0.0f; }
+    bool HasItemTagPrefix(const FString& Prefix) const
+    {
+        for (const FGameplayTag& Tag : ItemTags)
+        {
+            if (Tag.ToString().StartsWith(Prefix))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool IsWeaponBase() const { return HasItemTagPrefix(TEXT("Item.Weapon")) || BasePhysicalDamageMax > 0.0f; }
+    bool IsArmorBase() const { return HasItemTagPrefix(TEXT("Item.Armor")) || BaseArmor > 0.0f || BaseEvasion > 0.0f || BaseEnergyShield > 0.0f; }
+    bool IsAccessoryBase() const { return HasItemTagPrefix(TEXT("Item.Accessory")); }
+    bool IsCasterWeapon() const {
+        return ItemTags.HasTag(FGameplayTag::RequestGameplayTag(FName("Item.Weapon.Wand"), false))
+            || ItemTags.HasTag(FGameplayTag::RequestGameplayTag(FName("Item.Weapon.Staff"), false))
+            || ItemTags.HasTag(FGameplayTag::RequestGameplayTag(FName("Item.Weapon.Sceptre"), false));
+    }
     //  아 여기서 검사를 때려버리는구나..... 크레프팅할때 무기/방어구 접사를 가져오려고?
 
     //  음 근데,반지는?허리띠는?목걸이는?호신부는?포션은?지팡이나 셉터는?

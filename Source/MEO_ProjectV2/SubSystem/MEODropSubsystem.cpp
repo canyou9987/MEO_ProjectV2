@@ -68,11 +68,13 @@ TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArr
 
         //  4.장비 아이템인 경우 희귀도 추첨 및 접사(Affix) 롤링
         bool bIsCurrency = false;
+        FGameplayTagContainer ItemTags;
         if (ItemBaseDataTable)
         {
             if (const FMEOItemBaseRow* BaseRow = ItemBaseDataTable->FindRow<FMEOItemBaseRow>(ChosenEntry.ItemBaseRowName, TEXT("GenerateLootDrops")))
             {
                 bIsCurrency = BaseRow->bIsCurrency;
+                ItemTags = BaseRow->ItemTags;
             }
         }
 
@@ -114,7 +116,7 @@ TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArr
                 }
 
                 FMEOItemModifierInstance RolledAffix;
-                if (RollRandomAffixFromTable(AffixDataTable, NewItem.ItemLevel, DesiredSlot, UsedStatTags, RolledAffix))
+                if (RollRandomAffixFromTable(AffixDataTable, NewItem.ItemLevel, DesiredSlot, UsedStatTags,ItemTags ,RolledAffix))
                 {
                     NewItem.Modifiers.Add(RolledAffix);
                     UsedStatTags.Add(RolledAffix.StatTag);
@@ -157,7 +159,7 @@ EMEOItemRarity UMEODropSubsystem::RollItemRarity(float IncreadItmeRarity) const
     }
 }
 
-bool UMEODropSubsystem::RollRandomAffixFromTable(UDataTable* AffixDataTable, int32 ItemLevel, EMEOAffixSlot TargetSlot, const TArray<FName> ExcludedStatTags, FMEOItemModifierInstance& OutAffix) const
+bool UMEODropSubsystem::RollRandomAffixFromTable(UDataTable* AffixDataTable, int32 ItemLevel, EMEOAffixSlot TargetSlot, const TArray<FName> ExcludedStatTags, const FGameplayTagContainer& TargetItemTags, FMEOItemModifierInstance& OutAffix) const
 {
     UWorld* World = GetWorld();
     UMEODiceSubsystem* DiceSub = World ? World->GetSubsystem<UMEODiceSubsystem>() : nullptr;
@@ -181,6 +183,19 @@ bool UMEODropSubsystem::RollRandomAffixFromTable(UDataTable* AffixDataTable, int
         }
 
         if (Row->SlotType != TargetSlot || Row->RequiredItemLevel > ItemLevel || Row->SpawnWeight <= 0.0f)
+        {
+            continue;
+        }
+
+        //  금지 태그 검사 (하나라도 일치하면 제외)
+        if (!Row->ForbiddenItemTags.IsEmpty() && TargetItemTags.HasAny(Row->ForbiddenItemTags))
+        {
+            continue;
+        }
+
+        //  허용 태그 검사 (AllowedItemTags가 지정된 경우, 대상 아이템이 그중 하나라도 가져가야 함)
+        //  HasAny는 부모 태그 (Item.Weapon -> Item.Weapon.Sword)도 자동 매칭함
+        if (!Row->AllowedItemTags.IsEmpty() && !TargetItemTags.HasAny(Row->AllowedItemTags))
         {
             continue;
         }

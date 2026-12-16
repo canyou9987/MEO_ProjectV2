@@ -36,6 +36,7 @@ public:
         int32 ItemLevel,
         EMEOAffixSlot TargetSlot,
         const TArray<FName> ExcludedStatTags,
+        const FGameplayTagContainer& TargetItemTags,
         FMEOItemModifierInstance& OutAffix
     )const;
 

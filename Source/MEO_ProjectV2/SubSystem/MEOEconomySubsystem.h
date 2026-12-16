@@ -21,7 +21,8 @@ public:
     EMEOCraftingResult ApplyCurrencyOrb(
         UPARAM(ref) FMEOInventoryItemInstance& TargetItem,
         EMEOCurrencyType CurrencyType,
-        UDataTable* AffixDataTable
+        UDataTable* AffixDataTable,
+        const UDataTable* ItemBaseDataTable = nullptr
     );
 
     //  특정 아이템에 해당 화폐를 사용할 수 있는지 사전 검증 (UI 하이라이트/툴팁용)
@@ -37,13 +38,18 @@ private:
     void CountAffixSlots(const FMEOInventoryItemInstance& Item, int32& OutPrefixCount, int32& OutSuffixCount) const;
 
     //  빈 슬룻(Prefix 또는 Suffix) 중 하나를 무작위로 선택해 신규 접사 1개 추가
-    bool TryAddRandomAffix(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable, int32 MaxPerSlot) const;
+    bool TryAddRandomAffix(
+        FMEOInventoryItemInstance& Item,
+        UDataTable* AffixDataTable,
+        const UDataTable* ItemBaseDataTable,
+        int32 MaxPerSlot
+    ) const;
 
     //  기존 Prefix/Suffix 중 무작위 1개 제거 (Implicit 고정 속성은 보호)
     bool TryRemoveRandomAffix(FMEOInventoryItemInstance& Item)const;
 
     //  바알 오브(Vaal Orb) 타락 변이 처리
-    EMEOCraftingResult ApplyVaalCorruption(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable)const;
+    EMEOCraftingResult ApplyVaalCorruption(FMEOInventoryItemInstance& Item, UDataTable* AffixDataTable, const UDataTable* ItemBaseDataTable)const;
 
 };
 

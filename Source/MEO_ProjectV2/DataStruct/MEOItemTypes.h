@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataTable.h"
+#include "GameplayTagContainer.h"
 #include "MEOItemTypes.generated.h"
 
 //  아이템 희귀도 등급 (접사 개수 및 드랍 가중치 결정)
@@ -122,6 +123,17 @@ struct FMEOAffixTableRow : public FTableRowBase
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
     float UpperMaxValue = 0.0f;
+
+    //  이 접사가 붙을 수 있는 아이템 태그 (비어 있으면 모든 장비에 등장 가능)
+    //  예 : Item.Weapon, Item.Weapon.Wand, Item.Armor, Item.Accessory
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    FGameplayTagContainer AllowedItemTags;
+
+    //  이 접사가 절대 붙으면 안되는 아이템 태그
+    //  예: 물리 공격 접사에 Item.Weapon.Wand 를 넣으면 지팡이에 물리 피해 접사가 붙지 않음
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Affix")
+    FGameplayTagContainer ForbiddenItemTags;
 };
 
 //  루트 테이블 개별 드랍 후보 항목
