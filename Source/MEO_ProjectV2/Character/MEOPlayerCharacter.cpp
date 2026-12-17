@@ -33,6 +33,18 @@ AMEOPlayerCharacter::AMEOPlayerCharacter()
 
 void AMEOPlayerCharacter::BeginPlay()
 {
+    UE_LOG(LogTemp, Warning, TEXT("[MEO CharBeginPlay] %s | Auth=%d | Stat=%d | PassiveDT_Prop=%s"),
+        *GetName(),
+        HasAuthority() ? 1 : 0,
+        StatComponent ? 1 : 0,
+        PassiveDataTable ? TEXT("OK") : TEXT("NULL")
+    );
+    //  데이터 주입전 StatComponent를 확실하게 생성.
+    if (!StatComponent)
+    {
+        StatComponent = FindComponentByClass<UMEOStatComponent>();
+    }
+
     //  1. 블루프린트 디폴트로 주입된 마스터 데이터 테이블을 각 Layer 3 컴포넌트에 전달
     if (InventoryComponent)
     {
@@ -57,7 +69,13 @@ void AMEOPlayerCharacter::BeginPlay()
     //  2. 서버 권한에서 컴포넌트 변화 감지 델리게이트 바인딩 (PlayerState 실시간 백업용)
     if (HasAuthority())
     {
-        if (const AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>())
+        const AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>();
+        UE_LOG(LogTemp, Warning, TEXT("[MEO CharBeginPlay Auth] GM=%s | GM_PassiveDT=%s"),
+            *GetNameSafe(MEOGM),
+            (MEOGM && MEOGM->GetPassiveTreeDataTable()) ? TEXT("OK") : TEXT("NULL")
+        );
+
+        if (MEOGM)
         {
             if (InventoryComponent)
             {
@@ -66,7 +84,12 @@ void AMEOPlayerCharacter::BeginPlay()
 
             if (StatComponent)
             {
-                StatComponent->SetItemBaseDataTable(MEOGM->GetItemBaseDataTable()); 
+                StatComponent->SetItemBaseDataTable(MEOGM->GetItemBaseDataTable());
+                StatComponent->SetPassiveTreeDataTable(MEOGM->GetPassiveTreeDataTable());   //  얘도 패시브트리 DT가 필요함;;
+            }
+            if (PassiveTreeComponent)
+            {
+                PassiveTreeComponent->SetPassiveTreeDataTable(MEOGM->GetPassiveTreeDataTable()); 
             }
         }
 
@@ -403,15 +426,29 @@ void AMEOPlayerCharacter::HandlePassiveNodeChanged(FName NodeId, int32 WeaponSet
 {
     if (StatComponent && InventoryComponent && PassiveTreeComponent)
     {
+        //StatComponent->RecalculateAllStats(
+        //    InventoryComponent->GetEquippedItemsMap(),
+        //    PassiveTreeComponent->GetActivePassiveNodes()
+        //);
+
+        const TArray<FName> ActiveNodes = PassiveTreeComponent->GetActivePassiveNodes();
         StatComponent->RecalculateAllStats(
             InventoryComponent->GetEquippedItemsMap(),
-            PassiveTreeComponent->GetActivePassiveNodes()
+            ActiveNodes
+        );
+
+        UE_LOG(LogTemp, Warning, TEXT("[MEO PassiveDebug] Node=%s | Set=%d | ActiveCount=%d | MaxHP=%.1f"),
+            *NodeId.ToString(),
+            WeaponSetIndex,
+            ActiveNodes.Num(),
+            StatComponent->GetResourcePool().MaxHealth
         );
     }
     BackupStateToPlayerState();
 
     //  여기도 갱신만하고 뭐가 없네?
     //  TODO라도 적어야할것같은데?
+    //  <-없다
 }
 
 void AMEOPlayerCharacter::HandleSkillSlotUpdated(int32 SkillSlotIndex)

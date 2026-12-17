@@ -181,7 +181,12 @@ bool UMEOPassiveTreeComponent::AllocateNode(FName NodeId, int32 WeaponSetIndex)
         UnspentWeaponSet2Points -= 1;
         WeaponSet2PassiveNodes.Add(NodeId);
     }
-
+    UE_LOG(LogTemp, Warning, TEXT("[MEO Alloc] Owner=%s | Node=%s | Set=%d | HasStat=%d"),
+        *GetNameSafe(GetOwner()),
+        *NodeId.ToString(),
+        WeaponSetIndex,
+        (GetOwner() && GetOwner()->FindComponentByClass<UMEOStatComponent>()) ? 1 : 0
+    );
     NotifyStatsRecalcualtion();
     OnPassiveNodeAllocated.Broadcast(NodeId, WeaponSetIndex);
     OnPassivePointsChanged.Broadcast(UnspentCommonPoints, UnspentWeaponSet1Points, UnspentWeaponSet2Points);

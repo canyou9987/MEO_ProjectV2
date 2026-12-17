@@ -7,6 +7,8 @@
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "MEO_ProjectV2/UI/MEOPassiveTreeWidget.h"
+#include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 
 void UMEOMainHUDWidget::NativeConstruct()
 {
@@ -16,6 +18,11 @@ void UMEOMainHUDWidget::NativeConstruct()
     if (InventoryWindowWidget)
     {
         InventoryWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
+    }
+
+    if (PassiveTreeWindowWidget)
+    {
+        PassiveTreeWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
     }
 
 }
@@ -56,6 +63,15 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
             InventoryWindowWidget->BindToInventoryComponent(InvComp);
         }
     }
+
+    //  3. 패시브 트리 컴포넌트 바인딩
+    if (PassiveTreeWindowWidget)
+    {
+        if (UMEOPassiveTreeComponent* PassiveComp = TargetCharacter->FindComponentByClass<UMEOPassiveTreeComponent>())
+        {
+            PassiveTreeWindowWidget->BindToPassiveTreeComponent(PassiveComp);
+        }
+    }
 }
 
 void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
@@ -68,6 +84,15 @@ void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bV
             InventoryWindowWidget->RefreshInventoryGrid();
         }
     }
+    else if (WindowType == EMEOUIWindowType::PassiveTree && PassiveTreeWindowWidget)
+    {
+        PassiveTreeWindowWidget->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        if (bVisible)
+        {
+            PassiveTreeWindowWidget->RefreshPassiveTree();
+        }
+    }
+
 }
 
 void UMEOMainHUDWidget::HandleHealthChanged(float CurrentValue, float MaxValue)

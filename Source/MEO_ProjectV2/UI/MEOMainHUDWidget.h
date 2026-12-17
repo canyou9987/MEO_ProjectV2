@@ -11,6 +11,8 @@ class UProgressBar;
 class UTextBlock;
 class UMEOStatComponent;
 class UMEOInventoryWidget;
+class UMEOPassiveTreeWidget;
+
 UCLASS()
 class MEO_PROJECTV2_API UMEOMainHUDWidget : public UUserWidget
 {
@@ -49,6 +51,11 @@ protected:
     //  토글형 인벤토리 위젯 (WBP_MainHUD 내부에 배치한 WBP_Inventory)
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOInventoryWidget> InventoryWindowWidget;
+
+    //  패시브 트리 위젯
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOPassiveTreeWidget> PassiveTreeWindowWidget;
+
 
 private:
     UFUNCTION()

@@ -44,6 +44,13 @@ void UMEOStatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 
 void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedItems, const TArray<FName>& ActivePassiveNodes)
 {
+    UE_LOG(LogTemp, Warning, TEXT("[MEO RecalcEnter] Owner=%s | Auth=%d | PassiveDT=%s | ActiveCount=%d"),
+        *GetNameSafe(GetOwner()),
+        (GetOwner() && GetOwner()->HasAuthority()) ? 1 : 0,
+        PassiveTreeDataTable ? TEXT("OK") : TEXT("NULL"),
+        ActivePassiveNodes.Num()
+    );
+
     if (!GetOwner() || !GetOwner()->HasAuthority())
     {
         return;
@@ -182,6 +189,12 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
                 }
             }
         }
+        UE_LOG(LogTemp, Warning, TEXT("[MEO PassiveStat] DT=%s | ActiveCount=%d | FlatLife=%.1f | MaxHP=%.1f"),
+            PassiveTreeDataTable ? TEXT("OK") : TEXT("NULL"),
+            ActivePassiveNodes.Num(),
+            GetStatValueByTag(FName("Stat.Life.Flat")),
+            ResourcePool.MaxHealth
+        );
     }
 
     //  2. 태그 맵에서 공격,방어 스냅샷 및 자원 상한선 재구축
