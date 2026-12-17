@@ -118,7 +118,13 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **아이템 태그(`ItemTags`) 기반 부위·무기군 접사 필터링 구축:** `FMEOItemBaseRow`에 `ItemTags` 및 태그 판별 헬퍼(`IsWeaponBase`, `IsCasterWeapon` 등)를 추가하고, `FMEOAffixTableRow`의 `AllowedItemTags`/`ForbiddenItemTags`를 드랍·화폐 크래프팅(`ApplyCurrencyOrb`, `ApplyVaalCorruption`) 전 구간에 연결하여 부위별 접사 제한 구현
   * **원소 저항 단위 통일 및 주문(`Spell`) 스킬 스탯 파이프라인 연동:** `%` 스탯을 소수점 비율(`0.0~1.0`) 규칙으로 통일하고 저항 태그를 `Stat.Resistance.*`로 단일화했으며, `MEOSkillComponent::BuildSkillDamagePacket()`에서 `Attack`/`Spell` 분기 안전장치 및 주문 전용 플랫·증가 피해 합산 연동
   * **캐스터 무기 툴팁 및 주문 스탯 한글 포맷 보완:** 물리 피해가 `0`인 완드·스태프에서 불필요한 `물리 피해: 0 - 0` 줄을 숨기고 `Stat.Resistance.*` 및 `Stat.Spell.*` 모디파이어 한글 출력 추가
-
+* **[에디터 통합 9부: 패시브 트리 UI 연동 및 StatComponent 참조 꼬임 트러블슈팅](./Docs/패시브%20트리%20시스템%20구현%20및%20트러블슈팅%20문서.md)**
+  * 공용(`Common`) 및 듀얼 무기 세트(`Weapon Set 1 / 2`) 분기 BFS 기반 패시브 트리(`UMEOPassiveTreeComponent`)와 `UMEOStatComponent` 실시간 스탯 재계산 파이프라인 연동
+  * `DT_PassiveTree` 6종 노드 검증(`Node_Start`~`Node_Keystone1`) 및 체력 계산(`100 / 100` → `100 / 250`) 실시간 반영 확인
+  * `AMEOPlayerCharacter::BeginPlay()` 내 `StatComponent` 참조 꼬임(`Stat=0`) 원인 분석 및 방어 코드·마스터 데이터 테이블 주입 보강
+  * **증상 및 단계별 로그 추적:** 노드 클릭 시 포인트 차감 및 색상 변경은 정상이나 체력이 `100 / 100`으로 고정되는 현상을 `[MEO Alloc]`(`HasStat=1`) → `[MEO RecalcEnter]`(`PassiveDT=NULL`) → `[MEO CharBeginPlay]`(`Stat=0`) 순으로 추적
+  * **`StatComponent` 포인터 `nullptr` 방어 및 테이블 주입 보강:** 블루프린트 CDO 직렬화 포인터 꼬임으로 인한 `StatComponent` 누락에 대응해 `AMEOPlayerCharacter::BeginPlay()`에 `FindComponentByClass<UMEOStatComponent>()` 방어 코드와 `AMEOGameMode`의 `PassiveTreeDataTable` 주입 추가
+  * **실시간 스탯 반영 검증:** `Node_Life1`·`Node_Life2`·`Node_Keystone1` 활성 시 `FlatLife(+85)` 및 `IncLife(+0.35)` 연산이 HUD에 즉시 반영(`100 / 250`)됨을 확인
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -152,6 +158,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `UMEOInventoryWidget`: 상단 17개 장비 슬롯(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·크래프팅 모드·Dual Spec 무기 세트 전환 연출 위젯 (`UUserWidget`)
   * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
   * `UMEOItemTooltipWidget`: 희귀도별 색상 테두리·베이스 스탯·고정 속성(`Implicit`)·접두/접미사 티어 및 롤링 수치·주문/저항 한글 포맷 출력 툴팁 위젯 (`UUserWidget`)
+  * `MEOPassiveTreeWidget`: `DT_PassiveTree` 노드 배치, 포인트 모드(`Com / Set I / Set II`) 전환 및 투자/환불 요청 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
