@@ -92,6 +92,10 @@ public:
     const FMEOComputedWeaponStats& GetActiveWeaponStats() const { return ActiveWeaponStats; }
     //  추후 무기 말고 방어구,장신구 등등에도 추가예정....?
 
+    //  패시브 트리 데이터 테이블 등록 (활성 노드 스탯 합산용)
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void SetPassiveTreeDataTable(UDataTable* InPassiveTreeDataTable);
+
 private:
     UFUNCTION()
     void OnRep_ResourcePool();
@@ -122,6 +126,9 @@ private:
 
     UPROPERTY()
     TObjectPtr<UDataTable> ItemBaseDataTable = nullptr;
+
+    UPROPERTY()
+    TObjectPtr<UDataTable> PassiveTreeDataTable = nullptr;
 
     UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
     FMEOComputedWeaponStats ActiveWeaponStats;

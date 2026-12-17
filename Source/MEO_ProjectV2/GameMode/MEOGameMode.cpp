@@ -12,6 +12,8 @@
 #include "MEO_ProjectV2/Character/MEOMonsterBase.h"
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "MEO_ProjectV2/World/MEOLootItemActor.h"
+#include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
+#include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -92,6 +94,13 @@ void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
 			MEOPS->WeaponSet2PassiveNodes = LoadedData.WeaponSet2PassiveNodes;
 		}
 	}
+    //  1-1. 세이브 데이터가 없어 시작 노드가 비어 있다면 신규 캐릭터 초기 패시브/포인트 세팅
+    if (MEOPS && MEOPS->CommonPassiveNodes.IsEmpty() && !StartingPassiveNodeId.IsNone())
+    {
+        MEOPS->CommonPassiveNodes.Add(StartingPassiveNodeId);                                       //  스타팅 포인트(5점) 제공
+        MEOPS->LevelData.UnspentPassivePoints = FMath::Max(0, StartingCommonPassivePoints);         //  사용되지 않는 포인트 제공 (스타팅 만큼) <- 신규 일시
+        MEOPS->LevelData.WeaponSetPassivePoints = FMath::Max(0, StartingWeaponSetPassivePoints);    //  무기 세트 포인트(1점)도 제공   신규가 아닐 경우는 위에있음
+    }
 
 	//	2. 실제 전투 캐릭터 액터 스폰 및 카메라,HUD 바인딩
 	RespawnPlayer(NewPlayer);
@@ -149,6 +158,23 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
             if (UMEOInventoryComponent* InvComp = PlayerChar->GetInventoryComponent())
             {
                 InvComp->SetItemDataTables(ItemBaseDataTable, AffixDataTable);
+            }
+
+            if (UMEOPassiveTreeComponent* PassiveComp = PlayerChar->GetPassiveTreeComponent())
+            {
+                if (PassiveTreeDataTable)
+                {
+                    PassiveComp->SetPassiveTreeDataTable(PassiveTreeDataTable);
+                }
+            }
+
+            if (UMEOStatComponent* StatComp = PlayerChar->GetStatComponent())
+            {
+                StatComp->SetItemBaseDataTable(ItemBaseDataTable);
+                if (PassiveTreeDataTable)
+                {
+                    StatComp->SetPassiveTreeDataTable(PassiveTreeDataTable);
+                }
             }
         }
 

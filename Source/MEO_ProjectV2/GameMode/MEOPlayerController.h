@@ -76,6 +76,13 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
     void RequestSwapWeaponSet();
 
+    //  패시브 트리 노드 투자/환불 요청 (WeaponSlotIndex: 0 = 공용,1 = 무기 세트 1,2 = 무기세트 2)
+    UFUNCTION(BlueprintCallable, Category = "MEO|PassiveTree")
+    void RequestAllocatePassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|PassiveTree")
+    void RequestRefundPassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -158,6 +165,13 @@ protected:
 
     UFUNCTION(Server, Reliable)
     void Server_SwapWeaponSet();
+
+    UFUNCTION(Server, Reliable,WithValidation)
+    void Server_RequestAllocatePassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
+
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestRefundPassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
+
 private:
 	// -------------------------------------------------------------------------
 	// [5. Enhanced Input 콜백,내부 입력 핸들러 및 유틸리티 함수]

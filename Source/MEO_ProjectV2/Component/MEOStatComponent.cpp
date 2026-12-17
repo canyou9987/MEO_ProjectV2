@@ -159,6 +159,29 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
         {
             AccumulateGlobalOnly(Mod);
         }
+    }   //  <- 여기 까지가 EquippedItems 반복문
+
+    //  1-2 활성화된 패시브 트리 노드의 StatModifiers 합산 (글로벌 스텟 풀에 누적)
+    if (PassiveTreeDataTable)
+    {
+        for (const FName& NodeId : ActivePassiveNodes)
+        {
+            if (NodeId.IsNone())
+            {
+                continue;
+            }
+
+            if (const FMEOPassiveNodeTableRow* NodeRow = PassiveTreeDataTable->FindRow<FMEOPassiveNodeTableRow>(NodeId, TEXT("RecalculateAllStats")))
+            {
+                for (const TPair<FName, float>& StatPair : NodeRow->StatModifiers)
+                {
+                    if (!StatPair.Key.IsNone())
+                    {
+                        AggregatedTagStats.FindOrAdd(StatPair.Key) += StatPair.Value;
+                    }
+                }
+            }
+        }
     }
 
     //  2. 태그 맵에서 공격,방어 스냅샷 및 자원 상한선 재구축
@@ -431,6 +454,10 @@ FMEOComputedArmorStats UMEOStatComponent::ComputeArmorStatsForItem(const FMEOInv
     return Result;
 }
 
+void UMEOStatComponent::SetPassiveTreeDataTable(UDataTable* InPassiveTreeDataTable)
+{
+    PassiveTreeDataTable = InPassiveTreeDataTable;
+}
 
 
 void UMEOStatComponent::OnRep_ResourcePool()

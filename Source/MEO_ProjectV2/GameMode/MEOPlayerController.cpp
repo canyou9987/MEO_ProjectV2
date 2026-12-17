@@ -17,6 +17,7 @@
 #include "MEO_ProjectV2/Character/MEOCharacterBase.h"
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "GameFramework/Pawn.h"
+#include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -363,6 +364,44 @@ void AMEOPlayerController::Server_SwapWeaponSet_Implementation()
     }
 }
 
+void AMEOPlayerController::Server_RequestAllocatePassiveNode_Implementation(FName NodeId, int32 WeaponSetIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOPassiveTreeComponent* PassiveComp = PlayerChar->FindComponentByClass<UMEOPassiveTreeComponent>())
+    {
+        PassiveComp->AllocateNode(NodeId, WeaponSetIndex);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestAllocatePassiveNode_Validate(FName NodeId, int32 WeaponSetIndex)
+{
+    return !NodeId.IsNone() && WeaponSetIndex >= 0&& WeaponSetIndex<=2;
+}
+
+void AMEOPlayerController::Server_RequestRefundPassiveNode_Implementation(FName NodeId, int32 WeaponSetIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    if (UMEOPassiveTreeComponent* PassiveComp = PlayerChar->FindComponentByClass<UMEOPassiveTreeComponent>())
+    {
+        PassiveComp->RefundNode(NodeId, WeaponSetIndex);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestRefundPassiveNode_Validate(FName NodeId, int32 WeaponSetIndex)
+{
+    return !NodeId.IsNone()&&WeaponSetIndex>=0&&WeaponSetIndex<=2;
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // 지역 변수(const FVector2D MoveAxis) 대신 멤버 변수 CurrentMoveAxis에 저장해야 RequestDodgeRoll()에서 읽을 수 있음!
@@ -669,6 +708,24 @@ void AMEOPlayerController::RequestSwapWeaponSet()
     {
         Server_SwapWeaponSet();
     }
+}
+void AMEOPlayerController::RequestAllocatePassiveNode(FName NodeId, int32 WeaponSetIndex)
+{
+    if (NodeId.IsNone() || WeaponSetIndex < 0 || WeaponSetIndex>2)
+    {
+        return;
+    }
+
+    Server_RequestAllocatePassiveNode(NodeId, WeaponSetIndex);
+}
+void AMEOPlayerController::RequestRefundPassiveNode(FName NodeId, int32 WeaponSetIndex)
+{
+    if (NodeId.IsNone() || WeaponSetIndex < 0 || WeaponSetIndex>2)
+    {
+        return;
+    }
+
+    Server_RequestRefundPassiveNode(NodeId, WeaponSetIndex);
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {

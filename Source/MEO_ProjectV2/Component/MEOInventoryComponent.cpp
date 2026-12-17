@@ -7,6 +7,7 @@
 #include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
+#include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 // Sets default values for this component's properties
 UMEOInventoryComponent::UMEOInventoryComponent()
 {
@@ -347,6 +348,11 @@ void UMEOInventoryComponent::SwapWeaponSet()
         //  어차피 플레이어 안에서 돌건데,디커플링할 이유가 딱히없는거다.
     }
 
+    if (UMEOPassiveTreeComponent* PassiveComp = GetOwner()->FindComponentByClass<UMEOPassiveTreeComponent>())
+    {
+        PassiveComp->SetActiveWeaponSet(ActiveWeaponSet);
+    }
+
     NotifyStatsRecalculation();
     OnWeaponSetSwapped.Broadcast(ActiveWeaponSet);
 }
@@ -537,15 +543,27 @@ void UMEOInventoryComponent::RebuildEquippedMapFromReplicatedArray()
 
 void UMEOInventoryComponent::NotifyStatsRecalculation()
 {
-    if (UMEOStatComponent* StatComp = GetOwner()->FindComponentByClass<UMEOStatComponent>())
+    AActor* OwnerActor = GetOwner();
+    if (!OwnerActor)
+    {
+        return;
+    }
+
+    if (UMEOStatComponent* StatComp = OwnerActor->FindComponentByClass<UMEOStatComponent>())
     {
         if (ItemBaseDataTable)
         {
             StatComp->SetItemBaseDataTable(ItemBaseDataTable);
         }
         //  추후 PassiveTreeComponent 연동 시 활성 노드 배열 전달
-        static const TArray<FName> EmptyPassiveNodes;
-        StatComp->RecalculateAllStats(EquippedItemsMap, EmptyPassiveNodes);
+        //  <-노드 배열 전달
+        TArray<FName> ActivePassiveNodes;
+        if (const UMEOPassiveTreeComponent* PassiveComp = OwnerActor->FindComponentByClass<UMEOPassiveTreeComponent>())
+        {
+            ActivePassiveNodes = PassiveComp->GetActivePassiveNodes();
+        }
+
+        StatComp->RecalculateAllStats(EquippedItemsMap, ActivePassiveNodes);
     }
 }
 

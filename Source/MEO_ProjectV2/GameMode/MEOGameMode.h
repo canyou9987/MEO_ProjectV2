@@ -44,6 +44,8 @@ public:
 
     UDataTable* GetAffixDataTable() const { return AffixDataTable; }
 
+    UDataTable* GetPassiveTreeDataTable() const { return PassiveTreeDataTable; }
+
 protected:
     //  몬스터 사망 시 전리품 액터 월드 스폰 핸들러
     UFUNCTION()
@@ -71,4 +73,18 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
     TObjectPtr<UDataTable> AffixDataTable = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
+    TObjectPtr<UDataTable> PassiveTreeDataTable = nullptr;
+
+    //  신규 캐릭터(세이브 없음) 최소 접속 식 지급할 패시브 시작 노드 및 테스트 포인트
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PassiveTree")
+    FName StartingPassiveNodeId = FName("Node_Start");
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PassiveTree")
+    int32 StartingCommonPassivePoints = 5;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PassiveTree")
+    int32 StartingWeaponSetPassivePoints = 2;
+
 };

@@ -41,6 +41,7 @@ void AMEOPlayerCharacter::BeginPlay()
     if (StatComponent)
     {
         StatComponent->SetItemBaseDataTable(ItemBaseDataTable);
+        StatComponent->SetPassiveTreeDataTable(PassiveDataTable);   //  <-- 패시브트리 추가
     }
     if (PassiveTreeComponent)
     {
