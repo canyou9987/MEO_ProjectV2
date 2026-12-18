@@ -207,7 +207,7 @@ protected:
     void Server_RequestSocketGemFromInventory(FGuid GemInstanceId, int32 SkillSlotIndex);
 
     UFUNCTION(Server, Reliable, WithValidation)
-    void Server_RequestUnSocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex);
+    void Server_RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex);
 
 private:
 	// -------------------------------------------------------------------------

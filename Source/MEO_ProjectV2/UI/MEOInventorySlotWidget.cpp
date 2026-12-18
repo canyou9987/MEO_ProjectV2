@@ -30,6 +30,8 @@ void UMEOInventorySlotWidget::SetEmptyState()
 {
     OccupyingItemRowName = NAME_None;
     bIsCurrencyItem = false;
+    bIsSkillGemItem = false;
+    bIsSupportGemItem = false;
     OccupyingItemId.Invalidate();
     SetToolTip(nullptr);
 
@@ -59,12 +61,16 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
     OccupyingItemId = ItemInstance.InstanceId;
     OccupyingItemRowName = ItemInstance.ItemBaseRowName;
     bIsCurrencyItem = false;
+    bIsSkillGemItem = false;
+    bIsSupportGemItem = false;
 
     if (InItemBaseDatTable)
     {
         if (const FMEOItemBaseRow* BaseRow = InItemBaseDatTable->FindRow<FMEOItemBaseRow>(ItemInstance.ItemBaseRowName, TEXT("SetOccupiedState")))
         {
             bIsCurrencyItem = BaseRow->bIsCurrency;
+            bIsSkillGemItem = BaseRow->bIsSkillGem;
+            bIsSupportGemItem = BaseRow->bIsSupportGem;
         }
     }
 
@@ -82,6 +88,16 @@ void UMEOInventorySlotWidget::SetOccupiedState(const FMEOInventoryItemInstance& 
         {
             //  일반 화폐 오브 슬롯 배경 (청록/금빛 톤)
             SlotBackgroundBorder->SetBrushColor(FLinearColor(0.45f, 0.38f, 0.18f, 0.90f));
+        }
+        else if (bIsSkillGemItem)
+        {
+            //  스킬 젬 배경 (청록색)
+            SlotBackgroundBorder->SetBrushColor(FLinearColor(0.15f, 0.55f, 0.45f, 0.90f));
+        }
+        else if (bIsSupportGemItem)
+        {
+            //  보조 젬 배경 (보라색)
+            SlotBackgroundBorder->SetBrushColor(FLinearColor(0.45f, 0.22f, 0.60f, 0.90f));
         }
         else
         {
@@ -176,9 +192,18 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
             }
             else if (OccupyingItemId.IsValid())
             {
-                PC->RequestEquipItem(OccupyingItemId);
+                //  젬 클릭시 바로 장착
+                if (bIsSkillGemItem || bIsSupportGemItem)
+                {
+                    //  테스트 단계 : 0번 스킬 슬룻에 바로 장착
+                    PC->RequestSocketGemFromInventory(OccupyingItemId, 0);
+                }
+                else
+                {
+                    PC->RequestEquipItem(OccupyingItemId);
+                 
+                }
                 return FReply::Handled();
-
             }
         }
     }

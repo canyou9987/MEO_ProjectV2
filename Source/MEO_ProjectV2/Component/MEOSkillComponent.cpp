@@ -96,11 +96,15 @@ bool UMEOSkillComponent::SocketActiveSkill(int32 SkillSlotIndex, FName ActiveSki
 
     if (!ActiveSkillDataTable || ActiveSkillRowName.IsNone())
     {
+        UE_LOG(LogTemp, Error, TEXT("[SocketActiveSkill] FAIL: DT=%s, Row=%s"),
+            *GetNameSafe(ActiveSkillDataTable), *ActiveSkillRowName.ToString());
         return false;
     }
 
     if (!ActiveSkillDataTable->FindRow<FMEOActiveSkillTableRow>(ActiveSkillRowName, TEXT("SocketActiveSkill")))
     {
+        UE_LOG(LogTemp, Error, TEXT("[SocketActiveSkill] FAIL: Row '%s' not found in DT '%s'"),
+            *ActiveSkillRowName.ToString(), *GetNameSafe(ActiveSkillDataTable));
         return false;
     }
 

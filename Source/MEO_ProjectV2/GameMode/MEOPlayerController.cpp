@@ -497,10 +497,14 @@ void AMEOPlayerController::Server_RequestSocketGemFromInventory_Implementation(F
     if (BaseRow->bIsSkillGem)
     {
         bSocketed = SkillComp->SocketActiveSkill(SkillSlotIndex, BaseRow->LinkedGemRowName, FMath::Max(1, FoundItem->ItemLevel));
+        UE_LOG(LogTemp, Warning, TEXT("[GemTest] SocketActiveSkill(%d, %s) = %s"),
+            SkillSlotIndex, *BaseRow->LinkedGemRowName.ToString(), bSocketed ? TEXT("TRUE") : TEXT("FALSE"));
     }
     else if (BaseRow->bIsSupportGem) // 보조 젬(bIsSupportGem) 장착 분기
     {
         bSocketed = SkillComp->SocketSupportGem(SkillSlotIndex, BaseRow->LinkedGemRowName);
+        UE_LOG(LogTemp, Warning, TEXT("[GemTest] SocketSupportGem(%d, %s) = %s"),
+            SkillSlotIndex, *BaseRow->LinkedGemRowName.ToString(), bSocketed ? TEXT("TRUE") : TEXT("FALSE"));
     }
 
     if (bSocketed)
@@ -511,11 +515,11 @@ void AMEOPlayerController::Server_RequestSocketGemFromInventory_Implementation(F
     }
 }
 
-bool AMEOPlayerController::Server_RequestUnSocketGemToInventory_Validate(int32 SkillSlotIndex, int32 SupportSocketIndex)
+bool AMEOPlayerController::Server_RequestUnsocketGemToInventory_Validate(int32 SkillSlotIndex, int32 SupportSocketIndex)
 {
     return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 &&SupportSocketIndex >= -1;
 }
-void AMEOPlayerController::Server_RequestUnSocketGemToInventory_Implementation(int32 SkillSlotIndex, int32 SupportSocketIndex)
+void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(int32 SkillSlotIndex, int32 SupportSocketIndex)
 {
     AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
     if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;      //  진짜 너무 많이 반복되서 사용되는데,함수로 만들어 놓을걸 그랬나?
@@ -929,7 +933,7 @@ void AMEOPlayerController::RequestSocketGemFromInventory(FGuid GemInstanceId, in
 void AMEOPlayerController::RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex)
 {
     if (SkillSlotIndex < 0 || SkillSlotIndex>8)return;
-    Server_RequestUnSocketGemToInventory(SkillSlotIndex,SupportSocketIndex);
+    Server_RequestUnsocketGemToInventory(SkillSlotIndex,SupportSocketIndex);
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {

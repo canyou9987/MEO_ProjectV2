@@ -46,6 +46,9 @@ public:
 
     UDataTable* GetPassiveTreeDataTable() const { return PassiveTreeDataTable; }
 
+    UDataTable* GetActiveSkillDataTable() const { return ActiveSkillDatTable; }
+
+    UDataTable* GetSupportGemDataTable() const { return SupportGemDataTable; }
 protected:
     //  몬스터 사망 시 전리품 액터 월드 스폰 핸들러
     UFUNCTION()
@@ -76,6 +79,12 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
     TObjectPtr<UDataTable> PassiveTreeDataTable = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
+    TObjectPtr<UDataTable> ActiveSkillDatTable = nullptr;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DataTables")
+    TObjectPtr<UDataTable> SupportGemDataTable = nullptr;
 
     //  신규 캐릭터(세이브 없음) 최소 접속 식 지급할 패시브 시작 노드 및 테스트 포인트
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PassiveTree")

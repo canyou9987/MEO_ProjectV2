@@ -63,4 +63,6 @@ private:
     TWeakObjectPtr<UMEOInventoryWidget> ParentInventoryWidget;
     FName OccupyingItemRowName = NAME_None;
     bool bIsCurrencyItem = false;
+    bool bIsSkillGemItem = false;
+    bool bIsSupportGemItem = false;
 };
