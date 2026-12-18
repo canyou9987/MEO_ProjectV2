@@ -477,7 +477,7 @@ bool UMEOSkillComponent::BuildSkillResourceCost(int32 SkillSlotIndex, FMEOResour
             if (const FMEOSupportGemTableRow* SupportRow = SupportGemDataTable->FindRow<FMEOSupportGemTableRow>(
                 SupportName, TEXT("BuildSkillResourceCost_Support")))
             {
-                CombinedSupportMultiplier *= FMath::Max(0.0f, SupportRow->CostMuliplier);
+                CombinedSupportMultiplier *= FMath::Max(0.0f, SupportRow->CostMultiplier);
             }
         }
     }

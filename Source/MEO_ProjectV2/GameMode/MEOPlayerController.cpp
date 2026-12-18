@@ -18,6 +18,7 @@
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "GameFramework/Pawn.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
+#include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -401,6 +402,68 @@ bool AMEOPlayerController::Server_RequestRefundPassiveNode_Validate(FName NodeId
 {
     return !NodeId.IsNone()&&WeaponSetIndex>=0&&WeaponSetIndex<=2;
 }
+bool AMEOPlayerController::Server_RequestSocketActiveSkill_Validate(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    return SkillSlotIndex>=0&&SkillSlotIndex<=8&& !ActiveSkillRowName.IsNone()&&SkillLevel >=1;
+}
+
+void AMEOPlayerController::Server_RequestSocketActiveSkill_Implementation(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->SocketActiveSkill(SkillSlotIndex, ActiveSkillRowName, SkillLevel);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnsocketActiveSkill_Validate(int32 SkillSlotIndex)
+{
+    return SkillSlotIndex>=0&&SkillSlotIndex<=8;
+}
+void AMEOPlayerController::Server_RequestUnsocketActiveSkill_Implementation(int32 SkillSlotIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->UnsocketActiveSkill(SkillSlotIndex);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestSocketSupportGem_Validate(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 && !SupportGemRowName.IsNone();
+}
+
+void AMEOPlayerController::Server_RequestSocketSupportGem_Implementation(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->SocketSupportGem(SkillSlotIndex,SupportGemRowName);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnsocketSupportGem_Validate(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 && SupportSocketIndex >= 0;
+}
+
+void AMEOPlayerController::Server_RequestUnsocketSupportGem_Implementation(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->UnsocketSupportGem(SkillSlotIndex, SupportSocketIndex);
+    }
+}
 
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
@@ -726,6 +789,26 @@ void AMEOPlayerController::RequestRefundPassiveNode(FName NodeId, int32 WeaponSe
     }
 
     Server_RequestRefundPassiveNode(NodeId, WeaponSetIndex);
+}
+void AMEOPlayerController::RequestSocketActiveSkill(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8 || ActiveSkillRowName.IsNone()) return;
+    Server_RequestSocketActiveSkill(SkillSlotIndex, ActiveSkillRowName, SkillLevel);
+}
+void AMEOPlayerController::RequestUnsocketActiveSkill(int32 SkillSlotIndex)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8) return;
+    Server_RequestUnsocketActiveSkill(SkillSlotIndex);
+}
+void AMEOPlayerController::RequestSocketSupportGem(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8 || SupportGemRowName.IsNone()) return;
+    Server_RequestSocketSupportGem(SkillSlotIndex, SupportGemRowName);
+}
+void AMEOPlayerController::RequestUnsocketSupportGem(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8||SupportSocketIndex<0) return;
+    Server_RequestUnsocketSupportGem(SkillSlotIndex, SupportSocketIndex);
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {
