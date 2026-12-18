@@ -260,6 +260,17 @@ struct FMEOItemBaseRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase", meta = (EditCondition = "bIsCurrency"))
     EMEOCurrencyType CurrencyType = EMEOCurrencyType::Transmutation;
 
+    //  --- 스킬 젬 / 보조 젬 연결 정보 ---
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Gem")
+    bool bIsSkillGem = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Gem")
+    bool bIsSupportGem = false;
+
+    //  DT_ActiveSkills 또는 DT_SupportGems의 행 이름 (예: "Skill_Fireball","Support_AddedFire")
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Gem", meta = (EditCondition = "bIsSkillGem || bIsSupportGem"))
+    FName LinkedGemRowName = NAME_None;
+
     //  --- 무기 베이스 스탯 (장비가 무기일 때 설정) --- (생각해보니깐 이상태면 방어구에 무기 스텟 넣을수있는데...?)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Weapon", meta = (EditCondition = "!bIsCurrency"))
     float BasePhysicalDamageMin = 0.0f;

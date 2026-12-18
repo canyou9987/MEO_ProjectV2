@@ -91,6 +91,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
     void SetItemDataTables(UDataTable* InItemBaseDataTable, UDataTable* InAffixDataTable);
 
+    //  인벤토리의 젬을 스킬 슬롯으로 옮길 때 해당 아이템만 깔끔하게 빼기 위한 함수 <-ItemInstanceId 를 사용하니깐 다른 종류의 아이템 상호작용 할때도 사용가능?
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    bool ConsumeItemByInstanceId(FGuid ItemInstanceId, FMEOInventoryItemInstance& OutConsumedItem);
+    
     //  UI 갱신용 델리게이트
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOInvCompUpdated OnInventoryUpdated;

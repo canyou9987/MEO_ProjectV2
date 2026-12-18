@@ -501,6 +501,30 @@ void UMEOInventoryComponent::SetItemDataTables(UDataTable* InItemBaseDataTable, 
     }
 }
 
+bool UMEOInventoryComponent::ConsumeItemByInstanceId(FGuid ItemInstanceId, FMEOInventoryItemInstance& OutConsumedItem)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || !ItemInstanceId.IsValid())
+    {
+        return false;
+    }
+
+    const int32 FoundIdx = InventoryItems.IndexOfByPredicate(
+        [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+        {
+            return Entry.InstanceId == ItemInstanceId;
+        });
+
+    if (FoundIdx == INDEX_NONE)
+    {
+        return false;
+    }
+
+    OutConsumedItem = InventoryItems[FoundIdx];
+    InventoryItems.RemoveAt(FoundIdx);
+    OnInventoryUpdated.Broadcast();
+    return true;
+}
+
 void UMEOInventoryComponent::OnRep_InventoryItems()
 {
     OnInventoryUpdated.Broadcast();
