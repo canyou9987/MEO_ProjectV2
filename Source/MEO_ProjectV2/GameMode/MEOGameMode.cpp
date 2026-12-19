@@ -14,6 +14,7 @@
 #include "MEO_ProjectV2/World/MEOLootItemActor.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
+#include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -176,6 +177,11 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
                     StatComp->SetPassiveTreeDataTable(PassiveTreeDataTable);
                 }
             }
+
+			if (UMEOSkillComponent* SkillComp = PlayerChar->GetSkillComponent())
+			{
+				SkillComp->SetSkillDataTables(ActiveSkillDatTable, SupportGemDataTable);
+			}
         }
 
 		//	2. 카메라 폰의 추종 대상을 신규 캐릭터로 연결 (Controller의 ControlledCombatCharacter도 함께 등록됨)

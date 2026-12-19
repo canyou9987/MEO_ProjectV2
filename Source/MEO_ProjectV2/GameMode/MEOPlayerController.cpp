@@ -18,6 +18,7 @@
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
 #include "GameFramework/Pawn.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
+#include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -401,6 +402,183 @@ bool AMEOPlayerController::Server_RequestRefundPassiveNode_Validate(FName NodeId
 {
     return !NodeId.IsNone()&&WeaponSetIndex>=0&&WeaponSetIndex<=2;
 }
+bool AMEOPlayerController::Server_RequestSocketActiveSkill_Validate(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    return SkillSlotIndex>=0&&SkillSlotIndex<=8&& !ActiveSkillRowName.IsNone()&&SkillLevel >=1;
+}
+
+void AMEOPlayerController::Server_RequestSocketActiveSkill_Implementation(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->SocketActiveSkill(SkillSlotIndex, ActiveSkillRowName, SkillLevel);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnsocketActiveSkill_Validate(int32 SkillSlotIndex)
+{
+    return SkillSlotIndex>=0&&SkillSlotIndex<=8;
+}
+void AMEOPlayerController::Server_RequestUnsocketActiveSkill_Implementation(int32 SkillSlotIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->UnsocketActiveSkill(SkillSlotIndex);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestSocketSupportGem_Validate(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 && !SupportGemRowName.IsNone();
+}
+
+void AMEOPlayerController::Server_RequestSocketSupportGem_Implementation(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->SocketSupportGem(SkillSlotIndex,SupportGemRowName);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnsocketSupportGem_Validate(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 && SupportSocketIndex >= 0;
+}
+
+void AMEOPlayerController::Server_RequestUnsocketSupportGem_Implementation(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    if (UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>())
+    {
+        SkillComp->UnsocketSupportGem(SkillSlotIndex, SupportSocketIndex);
+    }
+}
+bool AMEOPlayerController::Server_RequestSocketGemFromInventory_Validate(FGuid GemInstanceId, int32 SkillSlotIndex)
+{
+    return GemInstanceId.IsValid() && SkillSlotIndex >= 0 && SkillSlotIndex <= 8;
+}
+void AMEOPlayerController::Server_RequestSocketGemFromInventory_Implementation(FGuid GemInstanceId, int32 SkillSlotIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;
+
+    UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>();
+    UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>();
+    if (!InvComp || !SkillComp || !InvComp->GetItemBaseDataTable()) return;
+
+    //  인벤토리로 부터 내가 찾는 스킬젬 아이템키 값을 찾음
+    const FMEOInventoryItemInstance* FoundItem = InvComp->GetInventoryItems().FindByPredicate(
+        [&GemInstanceId](const FMEOInventoryItemInstance& Entry)
+        {
+            return Entry.IsValid() && Entry.InstanceId == GemInstanceId;
+        }
+    );
+    if (!FoundItem) return;
+
+    //  해당 키값을 통해 데이터 테이블에서 내용을 찾음
+    const FMEOItemBaseRow* BaseRow = InvComp->GetItemBaseDataTable()->FindRow<FMEOItemBaseRow>(
+        FoundItem->ItemBaseRowName, TEXT("SocketGemFromInventory")
+    );
+    if (!BaseRow || BaseRow->LinkedGemRowName.IsNone())return;
+
+    //  해당 스킬젬이 이미 스킬 슬룻에 있는지 확인(최대 장착 갯수 1개)
+    bool bSocketed = false;
+    if (BaseRow->bIsSkillGem)
+    {
+        bSocketed = SkillComp->SocketActiveSkill(SkillSlotIndex, BaseRow->LinkedGemRowName, FMath::Max(1, FoundItem->ItemLevel));
+        UE_LOG(LogTemp, Warning, TEXT("[GemTest] SocketActiveSkill(%d, %s) = %s"),
+            SkillSlotIndex, *BaseRow->LinkedGemRowName.ToString(), bSocketed ? TEXT("TRUE") : TEXT("FALSE"));
+    }
+    else if (BaseRow->bIsSupportGem) // 보조 젬(bIsSupportGem) 장착 분기
+    {
+        bSocketed = SkillComp->SocketSupportGem(SkillSlotIndex, BaseRow->LinkedGemRowName);
+        UE_LOG(LogTemp, Warning, TEXT("[GemTest] SocketSupportGem(%d, %s) = %s"),
+            SkillSlotIndex, *BaseRow->LinkedGemRowName.ToString(), bSocketed ? TEXT("TRUE") : TEXT("FALSE"));
+    }
+
+    if (bSocketed)
+    {
+        //  스킬젬 액티브에 없고 활성화가 준비가 되었다면,키값과 옴길때 쓸 변수를 제공?
+        FMEOInventoryItemInstance Consumed;
+        InvComp->ConsumeItemByInstanceId(GemInstanceId, Consumed);
+    }
+}
+
+bool AMEOPlayerController::Server_RequestUnsocketGemToInventory_Validate(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    return SkillSlotIndex >= 0 && SkillSlotIndex <= 8 &&SupportSocketIndex >= -1;
+}
+void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead()) return;      //  진짜 너무 많이 반복되서 사용되는데,함수로 만들어 놓을걸 그랬나?
+
+    UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>();
+    UMEOSkillComponent* SkillComp = PlayerChar->FindComponentByClass<UMEOSkillComponent>();
+    if (!InvComp || !SkillComp || !InvComp->GetItemBaseDataTable()) return;
+
+    FMEOSocketedSkillInstance Entry;
+    if (!SkillComp->GetSocketedSkillAtSlot(SkillSlotIndex, Entry))return;
+
+    //  빼낼 젬을 담을 그릇 준비
+    FName TargetGemRowName = NAME_None;
+    bool bIsActiveGem = (SupportSocketIndex == -1);
+    if (bIsActiveGem)
+    {
+        TargetGemRowName = Entry.ActiveSkillRowName;
+    }
+    else if (Entry.LinkedSupportGemRowNames.IsValidIndex(SupportSocketIndex))
+    {
+        TargetGemRowName = Entry.LinkedSupportGemRowNames[SupportSocketIndex];
+    }
+    if (TargetGemRowName.IsNone())return;
+
+    //  DT_ItemBase에서 해당 LinkedGemRowName을 가진 아이템 행 탐색
+    FName ItemBaseRowName = NAME_None;
+    for (const TPair<FName, uint8*>& Pair : InvComp->GetItemBaseDataTable()->GetRowMap())
+    {
+        if (const FMEOItemBaseRow* Row = reinterpret_cast<const FMEOItemBaseRow*>(Pair.Value))
+        {
+            if (Row->LinkedGemRowName == TargetGemRowName &&
+                ((bIsActiveGem && Row->bIsSkillGem) || (!bIsActiveGem && Row->bIsSupportGem)))
+            {
+                ItemBaseRowName = Pair.Key;
+                break;
+            }
+        }
+    }
+    if (ItemBaseRowName.IsNone()) return;
+
+    FMEOInventoryItemInstance ReturningGem;
+    ReturningGem.InstanceId = FGuid::NewGuid();
+    ReturningGem.ItemBaseRowName = ItemBaseRowName;
+    ReturningGem.ItemLevel = bIsActiveGem ? Entry.SkillLevel : 1;
+    ReturningGem.StackCount = 1;
+
+    //  인벤토리에 들어갈 공간이 있을 때만 소켓 해제
+    if (!InvComp->TryAddItem(ReturningGem)) return;
+
+    if (bIsActiveGem)
+    {
+        SkillComp->UnsocketActiveSkill(SkillSlotIndex);
+    }
+    else
+    {
+        SkillComp->UnsocketSupportGem(SkillSlotIndex,SupportSocketIndex);
+    }
+}
+
 
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
@@ -726,6 +904,36 @@ void AMEOPlayerController::RequestRefundPassiveNode(FName NodeId, int32 WeaponSe
     }
 
     Server_RequestRefundPassiveNode(NodeId, WeaponSetIndex);
+}
+void AMEOPlayerController::RequestSocketActiveSkill(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8 || ActiveSkillRowName.IsNone()) return;
+    Server_RequestSocketActiveSkill(SkillSlotIndex, ActiveSkillRowName, SkillLevel);
+}
+void AMEOPlayerController::RequestUnsocketActiveSkill(int32 SkillSlotIndex)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8) return;
+    Server_RequestUnsocketActiveSkill(SkillSlotIndex);
+}
+void AMEOPlayerController::RequestSocketSupportGem(int32 SkillSlotIndex, FName SupportGemRowName)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8 || SupportGemRowName.IsNone()) return;
+    Server_RequestSocketSupportGem(SkillSlotIndex, SupportGemRowName);
+}
+void AMEOPlayerController::RequestUnsocketSupportGem(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8||SupportSocketIndex<0) return;
+    Server_RequestUnsocketSupportGem(SkillSlotIndex, SupportSocketIndex);
+}
+void AMEOPlayerController::RequestSocketGemFromInventory(FGuid GemInstanceId, int32 SkillSlotIndex)
+{
+    if (!GemInstanceId.IsValid() || SkillSlotIndex < 0 || SkillSlotIndex>8)return;
+    Server_RequestSocketGemFromInventory(GemInstanceId, SkillSlotIndex);
+}
+void AMEOPlayerController::RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex)
+{
+    if (SkillSlotIndex < 0 || SkillSlotIndex>8)return;
+    Server_RequestUnsocketGemToInventory(SkillSlotIndex,SupportSocketIndex);
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {

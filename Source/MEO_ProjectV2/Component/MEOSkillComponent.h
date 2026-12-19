@@ -101,6 +101,19 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOSkillExecuted OnSkillExecuted;
 
+    //  스킬 UI 조회용 Getter
+    UFUNCTION(BlueprintPure, Category = "MEO|Skill")
+    UDataTable* GetActiveSkillDataTable() const { return ActiveSkillDataTable; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Skill")
+    UDataTable* GetSupportGemDataTable() const { return SupportGemDataTable; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Skill")
+    int32 GetMaxQuickSlots() const { return MaxQuickSlots; }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Skill")
+    int32 GetMaxSupportLinksPerSkills() const { return MaxSupportLinksPerSkill; }
+
 private:
     UFUNCTION()
     void OnRep_SocketedSkills();

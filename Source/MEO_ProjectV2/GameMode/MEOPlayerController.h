@@ -83,6 +83,25 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|PassiveTree")
     void RequestRefundPassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
 
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestSocketActiveSkill(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel = 1);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestUnsocketActiveSkill(int32 SkillSlotIndex);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestSocketSupportGem(int32 SkillSlotIndex, FName SupportGemRowName);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestUnsocketSupportGem(int32 SkillSlotIndex, int32 SupportSocketIndex);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestSocketGemFromInventory(FGuid GemInstanceId, int32 SkillSlotIndex);
+
+    //  SupportSocketIndex == -1 이면 액티브 젬 해제, >= 0이면 해당 보조 젬 해제
+    UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
+    void RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex = -1);
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -171,6 +190,24 @@ protected:
 
     UFUNCTION(Server, Reliable, WithValidation)
     void Server_RequestRefundPassiveNode(FName NodeId, int32 WeaponSetIndex = 0);
+
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestSocketActiveSkill(int32 SkillSlotIndex, FName ActiveSkillRowName, int32 SkillLevel = 1);
+
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestUnsocketActiveSkill(int32 SkillSlotIndex);
+
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestSocketSupportGem(int32 SkillSlotIndex, FName SupportGemRowName);
+
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestUnsocketSupportGem(int32 SkillSlotIndex, int32 SupportSocketIndex);
+
+    UFUNCTION(Server,Reliable,WithValidation)
+    void Server_RequestSocketGemFromInventory(FGuid GemInstanceId, int32 SkillSlotIndex);
+
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex);
 
 private:
 	// -------------------------------------------------------------------------

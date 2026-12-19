@@ -9,7 +9,8 @@
 #include "Components/TextBlock.h"
 #include "MEO_ProjectV2/UI/MEOPassiveTreeWidget.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
-
+#include "MEO_ProjectV2/UI/MEOSkillMenuWidget.h"
+#include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 void UMEOMainHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
@@ -23,6 +24,11 @@ void UMEOMainHUDWidget::NativeConstruct()
     if (PassiveTreeWindowWidget)
     {
         PassiveTreeWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
+    }
+
+    if (SkillMenuWindowWidget)
+    {
+        SkillMenuWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
     }
 
 }
@@ -72,6 +78,15 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
             PassiveTreeWindowWidget->BindToPassiveTreeComponent(PassiveComp);
         }
     }
+
+    //  4. 스킬 메뉴 바인딩
+    if (SkillMenuWindowWidget)
+    {
+        if (UMEOSkillComponent* SkillComp = TargetCharacter->FindComponentByClass<UMEOSkillComponent>())
+        {
+            SkillMenuWindowWidget->BindToSkillComponent(SkillComp);
+        }
+    }
 }
 
 void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
@@ -92,7 +107,14 @@ void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bV
             PassiveTreeWindowWidget->RefreshPassiveTree();
         }
     }
-
+    else if (WindowType == EMEOUIWindowType::SkillMenu && SkillMenuWindowWidget)
+    {
+        SkillMenuWindowWidget->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        if (bVisible)
+        {
+            SkillMenuWindowWidget->RefreshSkillMenu();
+        }
+    }
 }
 
 void UMEOMainHUDWidget::HandleHealthChanged(float CurrentValue, float MaxValue)

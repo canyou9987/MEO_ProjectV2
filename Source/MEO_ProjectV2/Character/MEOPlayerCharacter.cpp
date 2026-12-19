@@ -44,7 +44,11 @@ void AMEOPlayerCharacter::BeginPlay()
     {
         StatComponent = FindComponentByClass<UMEOStatComponent>();
     }
-
+    //  아 또 이것 때문이야? 데이터 주입전에는 Component를 확실하게 생성합시다.....
+    if (!SkillComponent)
+    {
+        SkillComponent = FindComponentByClass<UMEOSkillComponent>();
+    }
     //  1. 블루프린트 디폴트로 주입된 마스터 데이터 테이블을 각 Layer 3 컴포넌트에 전달
     if (InventoryComponent)
     {
@@ -90,6 +94,10 @@ void AMEOPlayerCharacter::BeginPlay()
             if (PassiveTreeComponent)
             {
                 PassiveTreeComponent->SetPassiveTreeDataTable(MEOGM->GetPassiveTreeDataTable()); 
+            }
+            if (SkillComponent)
+            {
+                SkillComponent->SetSkillDataTables(MEOGM->GetActiveSkillDataTable(), MEOGM->GetSupportGemDataTable());
             }
         }
 

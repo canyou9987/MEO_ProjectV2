@@ -518,7 +518,7 @@ struct FMEOSupportGemTableRow : public FTableRowBase
 
     //  자원 소모 배율 (예: 1.3f = 마나 소모 130%)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Cost")
-    float CostMuliplier = 1.0f;
+    float CostMultiplier = 1.0f;
 
     //  연결 시 액티브 스킬에 추가 부여되는 태그 (예: 투사체화, 광역화)
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SupportGem|Modifiers")
