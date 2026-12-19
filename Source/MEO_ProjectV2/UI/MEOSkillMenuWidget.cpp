@@ -64,7 +64,8 @@ void UMEOSkillMenuWidget::HandleUnsocketActiveClicked()
 {
     if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
     {
-        PC->RequestUnsocketActiveSkill(SelectedSlotIndex);
+        // SupportSocketIndex = -1 이면 액티브 젬 해제 후 인벤토리로 반환
+        PC->RequestUnsocketGemToInventory(SelectedSlotIndex,-1);
     }
 }
 
@@ -97,7 +98,7 @@ void UMEOSkillMenuWidget::HandleActionButtonClicked(UMEOSkillMenuActionButton* C
     case EMEOSkillButtonAction::UnsocketSupportGem:
         if (PC)
         {
-            PC->RequestUnsocketSupportGem(SelectedSlotIndex, ClickedButton->SlotOrSocketIndex);
+            PC->RequestUnsocketGemToInventory(SelectedSlotIndex, ClickedButton->SlotOrSocketIndex);
         }
         break;
     }
