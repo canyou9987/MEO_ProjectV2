@@ -125,6 +125,13 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **증상 및 단계별 로그 추적:** 노드 클릭 시 포인트 차감 및 색상 변경은 정상이나 체력이 `100 / 100`으로 고정되는 현상을 `[MEO Alloc]`(`HasStat=1`) → `[MEO RecalcEnter]`(`PassiveDT=NULL`) → `[MEO CharBeginPlay]`(`Stat=0`) 순으로 추적
   * **`StatComponent` 포인터 `nullptr` 방어 및 테이블 주입 보강:** 블루프린트 CDO 직렬화 포인터 꼬임으로 인한 `StatComponent` 누락에 대응해 `AMEOPlayerCharacter::BeginPlay()`에 `FindComponentByClass<UMEOStatComponent>()` 방어 코드와 `AMEOGameMode`의 `PassiveTreeDataTable` 주입 추가
   * **실시간 스탯 반영 검증:** `Node_Life1`·`Node_Life2`·`Node_Keystone1` 활성 시 `FlatLife(+85)` 및 `IncLife(+0.35)` 연산이 HUD에 즉시 반영(`100 / 250`)됨을 확인
+* **[에디터 통합 10부: 인벤토리 젬 장착 연동 및 SkillComponent 데이터 테이블 주입 트러블슈팅](./Docs/인벤토리%20젬%20장착%20연동%20및%20트러블슈팅.md)**
+  * **`UMEOInventorySlotWidget` 스킬·보조 젬 구분(청록색/보라색) 및 클릭 기반 0번 슬롯 장착(`RequestSocketGemFromInventory`) 연동
+  * **`AMEOGameMode` 스킬/보조 젬 데이터 테이블 SSOT 확장, `AMEOPlayerCharacter::BeginPlay()` 내 `SkillComponent` 포인터 확보 방어 및 해제·인벤토리 반환 검증
+  * **`UMEOInventorySlotWidget` 젬 구분 및 클릭 장착:** `bIsSkillGemItem`(청록색)·`bIsSupportGemItem`(보라색) 분기 추가 및 좌클릭 시 `RequestSocketGemFromInventory(ItemId, 0)` 호출 연동
+  * **`AMEOGameMode`·`AMEOPlayerCharacter` 테이블 주입 정비:** `AMEOGameMode`에 `ActiveSkillDatTable`/`SupportGemDatTable` 및 Getter 추가, `RespawnPlayer()` 및 `AMEOPlayerCharacter::BeginPlay()` 내 `FindComponentByClass<UMEOSkillComponent>()` 방어 후 `SetSkillDataTables()` 주입
+  * **PIE 검증 및 트러블슈팅:** `SkillComponent` 포인터 누락(`FAIL: DT=None`)과 `BP_MEOGameMode`의 `SupportGemDatTable` 공란 덮어쓰기 이슈를 해소하고, `Skill_Fireball` + `Support_AddedFire` 장착·투사체 발사·액티브 해제 및 인벤토리 반환 동작 확인
+
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
