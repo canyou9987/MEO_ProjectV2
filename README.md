@@ -48,7 +48,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (3부): 패시브 스킬 트리 및 Dual Spec 분기 컴포넌트 명세](./Docs/Layer_3_(3부)_패시브_스킬_트리_및_Dual_Spec_분기_컴포넌트_명세.md)**
   * `UMEOPassiveTreeComponent`: 데이터 테이블 기반 무방향 그래프 패시브 트리 및 Dual Spec(공용 0번 / 무기 세트 1·2번) 독립 포인트 배분
   * 노드 환불 시 트리 중간 단절을 차단하는 BFS(너비 우선 탐색) 그래프 연결성 검증 및 `UMEOStatComponent` 스탯 재계산 동기화
-* **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_컴포넌트_명세.md)**
+* **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_명세.md)**
   * `UMEOSkillComponent`: 액티브 스킬(0~8번 슬롯) 및 직렬 보조 젬(최대 5링크) 소켓 관리, 동적 유효 태그 합집합 호환성 검증
   * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 공격(`Attack`)/주문(`Spell`) 분기 데미지 패킷 조립 및 메타 트리거 동기화
 * **[Layer 3 (5부): C++ UMG UI 아키텍처 및 데이터·이벤트 파이프라인 명세](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
@@ -98,21 +98,21 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
 * **[에디터 통합 3부: 몬스터 전투·사망 및 전리품 드랍·루팅 코어 루프 트러블슈팅](./Docs/Troubleshooting_에디터_통합_3부_몬스터_전투_및_전리품_루팅_루프.md)**
   * **데이터 테이블 정규화 설계:** 마스터 아이템 도감(`DT_ItemBase`)과 출처별 드랍 확률표(`DT_LootDrop`)를 외래 키(`ItemBaseRowName`) 구조로 분리하여 몬스터·보스·상자별 독립적인 드랍 풀 운용 기반 마련
   * **전리품 스폰 파이프라인 연동:** `BP_MEOMonsterBase`의 `DT_LootDrop` 할당 및 `BP_MEOGameMode`의 `LootItemActorClass`(`BP_MEOLootItemActor`) 바인딩으로 몬스터 처치 시 전리품 산개 스폰 완성
-  * **코어 게임플레이 루프 검증:** 원거리 투사체 피격 $\rightarrow$ 6단계 데미지 정산 $\rightarrow$ 사망 및 전리품 드랍 $\rightarrow$ 커서 호버 `F`키 인벤토리 획득까지의 서버-클라이언트 루프 동작 확인
+  * **코어 게임플레이 루프 검증:** 원거리 투사체 피격 → 6단계 데미지 정산 → 사망 및 전리품 드랍 → 커서 호버 `F`키 인벤토리 획득까지의 서버-클라이언트 루프 동작 확인
 * **[에디터 통합 4부: C++ UMG UI 바인딩 및 2D 격자 인벤토리 시각화 트러블슈팅](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
   * **`AMEOHUD` 바인딩 및 토글 파이프라인 연결:** `AMEOPlayerController::GetMEOHUD()`의 `Cast<AMEOHUD>(GetHUD())` 반환 및 `RequestToggleUI()` 연동을 통해 스폰 시 체력·마나 초기 동기화와 `I`키 창 토글 복구
   * **60칸 동적 슬롯 생성 조건 교정:** `UMEOInventoryWidget::BuildGridSlotsIfNeeded()`의 반전된 조건문을 조기 반환(`return`) 구조로 수정하여 `12×5` 60칸 슬롯 정상 생성
   * **UMG 클리핑 및 2D 다중 격자 점유 시각화 해결:** `WBP_MainHUD`의 `Size To Content`·앵커 배치 및 `Slot Padding (1.0)`으로 격자 경계선을 확보하고, `AMEOPlayerCharacter::BeginPlay()`에서 `GameMode` 마스터 데이터 테이블을 주입해 `1×3` 아이템의 다중 칸 점유 렌더링 검증
 * **[에디터 통합 5부: 몬스터 AI Behavior Tree 조립 및 양방향 전투 루프 트러블슈팅](./Docs/Layer_4_(5부)_몬스터_AI_및_양방향_전투_파이프라인_명세.md)**
   * **C++ SSOT 블랙보드 키 동기화:** `AMEOMonsterAIController::BBKey_*` 상수에 맞춰 `BB_Monster` 키(`TargetActor`, `TargetLocation`, `IsInAttackRange`)를 구성하고 `NavMeshBoundsVolume` 기반 플레이어 추격 구현
-  * **몬스터 기본 공격 데이터 테이블 연동:** `DT_MonsterActiveSkills`에 `Monster_BasicAttack` 행을 등록하고 `BaseCooldown`을 설정하여 근접 원호 피격 $\rightarrow$ 플레이어 체력 감쇄 $\rightarrow$ 사망에 이르는 양방향 전투 루프 검증
+  * **몬스터 기본 공격 데이터 테이블 연동:** `DT_MonsterActiveSkills`에 `Monster_BasicAttack` 행을 등록하고 `BaseCooldown`을 설정하여 근접 원호 피격 → 플레이어 체력 감쇄 → 사망에 이르는 양방향 전투 루프 검증
 * **[에디터 통합 6부: 아이템 드랍 접사 롤링 및 장비 착용·스탯 실시간 동기화 루프](./Docs/MEO_ItemCoreLoop_Milestone.md)**
   * **드랍 시 희귀도 및 접사 자동 롤링 연결:** `UMEODropSubsystem::GenrateLootDrops()`와 `AMEOMonsterBase::HandleDeath()`에 `DT_ItemBase`·`DT_Affixes`를 연동하여 장비 드랍 시 희귀도 추첨(`Magic`/`Rare`/`Unique`) 및 중복 스탯 배제 기반 접두/접미사 자동 부여 구현
   * **상하 분할 인벤토리·장비창 UI 및 서버 권한 착용 RPC 연동:** `WBP_Inventory` 계층을 상단 `CanvasPanel_Equipment`(`MainHand1SlotWidget`)와 하단 `12×5` `InventoryGridPanel`로 분리하고, 클릭 시 `Server_RequestEquipItem`/`Server_RequestUnequipItem` RPC를 통한 원자적 장착·해제 구현
   * **스탯·HUD 실시간 재계산 검증:** `UniqueBoss` 처치 후 획득한 장비 착용 시 `UMEOStatComponent::RecalculateAllStats()`가 `Stat.Life.Flat`·`Stat.Mana.Flat` 접사를 합산해 좌측 체력(`100 -> 120~124`)·마나(`50 -> 79`) 게이지에 즉시 반영하고 해제 시 원복되는 엔드-투-엔드 루프 검증
 * **[에디터 통합 7부: 아이템 베이스 스탯·호버 툴팁·화폐 크래프팅 및 17슬롯 장비창·Dual Spec 스왑 UI 구축](./Docs/아이템_크래프팅_장비창_시스템_구현_명세서.md)**
   * **베이스 자체 스탯 & 로컬/글로벌 스탯 연산 확장:** `DT_ItemBase`에 무기 기초 피해·치명타·공격 속도, 방어구 방어도·회피·ES, 고정 속성(`Implicit`) 필드를 추가하고 `UMEOStatComponent::RecalculateAllStats()`에서 로컬 우선 연산 및 `Attack`/`Spell` 태그 분기 적용
-  * **아이템 호버 툴팁 및 화폐 오브 크래프팅 UX 구현:** `UMEOItemTooltipWidget`으로 희귀도 테두리·베이스 스탯·접사 티어/롤링 수치를 출력하고, 화폐 오브 우클릭 진입 $\rightarrow$ `Shift+좌클릭` 연속 적용 $\rightarrow$ `Server_ApplyCurrency` 서버 검증 크래프팅 파이프라인 완성
+  * **아이템 호버 툴팁 및 화폐 오브 크래프팅 UX 구현:** `UMEOItemTooltipWidget`으로 희귀도 테두리·베이스 스탯·접사 티어/롤링 수치를 출력하고, 화폐 오브 우클릭 진입 → `Shift+좌클릭` 연속 적용 → `Server_ApplyCurrency` 서버 검증 크래프팅 파이프라인 완성
   * **17슬롯 장비창 레이아웃 및 Dual Spec 무기 세트 전환 연출:** `SizeBox_Equipment(600×460)`와 `SizeBox_Grid(600×250)` 계층 고정으로 PIE 클리핑을 방지하고, 17개 슬롯 배치·양손 무기 제약·`WeaponSet1/2Button` 및 `Server_SwapWeaponSet` RPC 기반 PoE2 스타일 앞뒤 전환 연출 구현
 * **[에디터 통합 8부: 아이템 태그 기반 부위별 접사 필터링 및 공격·주문 전투 파이프라인 연동](./Docs/아이템_태그_및_전투_스탯_파이프라인_연동.md)**
   * **아이템 태그(`ItemTags`) 기반 부위·무기군 접사 필터링 구축:** `FMEOItemBaseRow`에 `ItemTags` 및 태그 판별 헬퍼(`IsWeaponBase`, `IsCasterWeapon` 등)를 추가하고, `FMEOAffixTableRow`의 `AllowedItemTags`/`ForbiddenItemTags`를 드랍·화폐 크래프팅(`ApplyCurrencyOrb`, `ApplyVaalCorruption`) 전 구간에 연결하여 부위별 접사 제한 구현
@@ -126,8 +126,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`StatComponent` 포인터 `nullptr` 방어 및 테이블 주입 보강:** 블루프린트 CDO 직렬화 포인터 꼬임으로 인한 `StatComponent` 누락에 대응해 `AMEOPlayerCharacter::BeginPlay()`에 `FindComponentByClass<UMEOStatComponent>()` 방어 코드와 `AMEOGameMode`의 `PassiveTreeDataTable` 주입 추가
   * **실시간 스탯 반영 검증:** `Node_Life1`·`Node_Life2`·`Node_Keystone1` 활성 시 `FlatLife(+85)` 및 `IncLife(+0.35)` 연산이 HUD에 즉시 반영(`100 / 250`)됨을 확인
 * **[에디터 통합 10부: 인벤토리 젬 장착 연동 및 SkillComponent 데이터 테이블 주입 트러블슈팅](./Docs/인벤토리%20젬%20장착%20연동%20및%20트러블슈팅.md)**
-  * **`UMEOInventorySlotWidget` 스킬·보조 젬 구분(청록색/보라색) 및 클릭 기반 0번 슬롯 장착(`RequestSocketGemFromInventory`) 연동
-  * **`AMEOGameMode` 스킬/보조 젬 데이터 테이블 SSOT 확장, `AMEOPlayerCharacter::BeginPlay()` 내 `SkillComponent` 포인터 확보 방어 및 해제·인벤토리 반환 검증
+  * **스킬 메뉴 UI(`UMEOSkillMenuWidget`) 구현:** 0~8 슬롯 선택, 예상 소모량·보조 젬 링크 `[X]` 해제, 태그 호환성 기반 카탈로그 및 `RequestUnsocketGemToInventory` 반환 연동
   * **`UMEOInventorySlotWidget` 젬 구분 및 클릭 장착:** `bIsSkillGemItem`(청록색)·`bIsSupportGemItem`(보라색) 분기 추가 및 좌클릭 시 `RequestSocketGemFromInventory(ItemId, 0)` 호출 연동
   * **`AMEOGameMode`·`AMEOPlayerCharacter` 테이블 주입 정비:** `AMEOGameMode`에 `ActiveSkillDatTable`/`SupportGemDatTable` 및 Getter 추가, `RespawnPlayer()` 및 `AMEOPlayerCharacter::BeginPlay()` 내 `FindComponentByClass<UMEOSkillComponent>()` 방어 후 `SetSkillDataTables()` 주입
   * **PIE 검증 및 트러블슈팅:** `SkillComponent` 포인터 누락(`FAIL: DT=None`)과 `BP_MEOGameMode`의 `SupportGemDatTable` 공란 덮어쓰기 이슈를 해소하고, `Skill_Fireball` + `Support_AddedFire` 장착·투사체 발사·액티브 해제 및 인벤토리 반환 동작 확인
@@ -166,6 +165,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
   * `UMEOItemTooltipWidget`: 희귀도별 색상 테두리·베이스 스탯·고정 속성(`Implicit`)·접두/접미사 티어 및 롤링 수치·주문/저항 한글 포맷 출력 툴팁 위젯 (`UUserWidget`)
   * `MEOPassiveTreeWidget`: `DT_PassiveTree` 노드 배치, 포인트 모드(`Com / Set I / Set II`) 전환 및 투자/환불 요청 위젯 (`UUserWidget`)
+  * `MEOSkillMenuWidget`: `0~8`번 퀵슬롯 목록, 선택 슬롯 상세·예상 소모량, 보조 젬 링크 `[X]` 해제 및 태그 호환성 기반 젬 카탈로그 위젯 (`UUserWidget`, 경량 `UMEOSkillMenuActionButton` 포함)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
