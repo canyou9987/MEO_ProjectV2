@@ -130,7 +130,11 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`UMEOInventorySlotWidget` 젬 구분 및 클릭 장착:** `bIsSkillGemItem`(청록색)·`bIsSupportGemItem`(보라색) 분기 추가 및 좌클릭 시 `RequestSocketGemFromInventory(ItemId, 0)` 호출 연동
   * **`AMEOGameMode`·`AMEOPlayerCharacter` 테이블 주입 정비:** `AMEOGameMode`에 `ActiveSkillDatTable`/`SupportGemDatTable` 및 Getter 추가, `RespawnPlayer()` 및 `AMEOPlayerCharacter::BeginPlay()` 내 `FindComponentByClass<UMEOSkillComponent>()` 방어 후 `SetSkillDataTables()` 주입
   * **PIE 검증 및 트러블슈팅:** `SkillComponent` 포인터 누락(`FAIL: DT=None`)과 `BP_MEOGameMode`의 `SupportGemDatTable` 공란 덮어쓰기 이슈를 해소하고, `Skill_Fireball` + `Support_AddedFire` 장착·투사체 발사·액티브 해제 및 인벤토리 반환 동작 확인
-
+* **[에디터 통합 11부: WBP_MainHUD 하단 스킬 바 연동 및 쿨타임·자원 트러블슈팅](./Docs/WBP_MainHUD_하단_스킬_바_연동.md)**
+  * **2단 하단 스킬 바 UI 분리 구현:** 기존 인벤토리·패시브 트리 패턴과 동일하게 `UMEOSkillSlotWidget`(`WBP_SkillSlot`, 64×64 `SizeBox`+`Overlay`)과 `UMEOSkillBarWidget`(`WBP_SkillBar`, 윗줄 `LMB`/`MMB`/`RMB` 3칸 + 아랫줄 `Q`/`E`/`R`/`F`/`C`/`V` 6칸)으로 분리하고 `WBP_MainHUD` 우측 마나 구체 옆에 연동
+  * **`FMEOResourceCost::ManaCost` 컴파일 에러 수정:** `BaseCost * SupportCostMultiplier * (1 - CostReductionPercent)`로 최종 소모량을 산출하고 `EMEOResource::Mana`일 때만 마나 부족 체크용으로 캐싱하도록 수정
+  * **`CachedBaseCooldowns` 누락 및 쿨타임 키 불일치 해결:** `ActiveSkillDataTable`에서 `BaseCooldown` 캐싱을 복구하고, `RefreshCooldownStates()`의 조회 키를 `MEOSkillComponent` 등록 형식(`Slot_%d_%s`)과 동일하게 통일해 PIE에서 쿨타임 감소(`7.2`초 등) 확인
+  * **후속 이슈 기록:** 슬롯별 독립 쿨타임 정책 검토, 시전 시 마나 코스트 차감 및 리젠 점검(`RestoreResources` 음수 처리 등), `액티브 해제` 시 연결된 보조 젬 인벤토리 미반환 로직 보완 필요
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -160,12 +164,14 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, `Attack`/`Spell` 분기 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
 * **`UI/`**
-  * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 바인딩 및 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
+  * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 및 `SkillBarWidget` 바인딩, 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
   * `UMEOInventoryWidget`: 상단 17개 장비 슬롯(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·크래프팅 모드·Dual Spec 무기 세트 전환 연출 위젯 (`UUserWidget`)
   * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
   * `UMEOItemTooltipWidget`: 희귀도별 색상 테두리·베이스 스탯·고정 속성(`Implicit`)·접두/접미사 티어 및 롤링 수치·주문/저항 한글 포맷 출력 툴팁 위젯 (`UUserWidget`)
   * `MEOPassiveTreeWidget`: `DT_PassiveTree` 노드 배치, 포인트 모드(`Com / Set I / Set II`) 전환 및 투자/환불 요청 위젯 (`UUserWidget`)
   * `MEOSkillMenuWidget`: `0~8`번 퀵슬롯 목록, 선택 슬롯 상세·예상 소모량, 보조 젬 링크 `[X]` 해제 및 태그 호환성 기반 젬 카탈로그 위젯 (`UUserWidget`, 경량 `UMEOSkillMenuActionButton` 포함)
+  * `MEOSkillSlotWidget`: 단일 스킬 슬롯의 아이콘·이름·레벨·키 바인드·마나 소모량·오라 활성·쿨타임 게이지·마나 부족 오버레이 표현 위젯 (`UUserWidget`)
+  * `MEOSkillBarWidget`: 9개(`0~8`) 스킬 슬롯 컨테이너, `UMEOSkillComponent`·`UMEOStatComponent` 델리게이트 구독 및 쿨타임(`UMEOTimeSubsystem`) 실시간 갱신 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
