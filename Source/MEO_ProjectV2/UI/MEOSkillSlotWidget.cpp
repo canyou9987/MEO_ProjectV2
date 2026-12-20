@@ -11,10 +11,12 @@ void UMEOSkillSlotWidget::SetEmptyState(const FText& InKeyBindLabel)
 {
     CurrentSkillRowName = NAME_None;
 
+    //  초기 키 바인딩
     if (KeyBindText)
     {
         KeyBindText->SetText(InKeyBindLabel);
     }
+    //  나머지는 초기화
     if (SkillNameText)
     {
         SkillNameText->SetText(FText::GetEmpty());
@@ -49,20 +51,23 @@ void UMEOSkillSlotWidget::SetSkillState(
     }
 
     CurrentSkillRowName = InSkillRowName;
-
+    //  키 이름
     if (KeyBindText)
     {
         KeyBindText->SetText(InKeyBindLabel);
     }
+    //  스킬 이름 저장
     if (SkillNameText)
     {
         SkillNameText->SetText(FText::FromName(InSkillRowName));
     }
+    //  스킬 레벨 저장
     if (SkillLevelText)
     {
         SkillLevelText->SetText(FText::AsNumber(InSkillLevel));
         SkillLevelText->SetVisibility(ESlateVisibility::HitTestInvisible);
     }
+    //  스킬 소모값 저장
     if (ManaCostText)
     {
         if (InManaCost > 0.0f)
@@ -79,6 +84,10 @@ void UMEOSkillSlotWidget::SetSkillState(
     {
         AuraActiveBorder->SetVisibility(bInAuraActive ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     }
+
+    //  근데 여기서 스킬 이름,레벨,소모값은 툴팁으로 빼도 되는데?
+    //  그니깐 스킬 슬룻에는 키,스킬 쿨 돌아가는거,스킬 이미지 만 들어오고
+    //  나머지 세부적인거는 마우스 커서올릴때 나타나는 툴팁으로 빠져야됨
 }
 
 void UMEOSkillSlotWidget::SetCooldownState(float RemainingSeconds, float TotalSeconds)
@@ -112,6 +121,10 @@ void UMEOSkillSlotWidget::SetCooldownState(float RemainingSeconds, float TotalSe
             CooldownText->SetVisibility(ESlateVisibility::Collapsed);
         }
     }
+    //  쿨팀임 시간을 텍스트로 적을 필요까지는 없음.쿨타임 돌아가는것만 시간에 맞춰서 보여지기만 하면 됨
+    //  텍스트로 보여지는거는 툴팁으로 적어도 됨.물론 롤은 스킬위에 쿨타임을 올려놓긴 한데,그건 쿨타임 자체가 길기도 하고 중요하니깐 그런거임
+    //  핵앤슬레시 에는 조금 과할수도 있다고 생각함
+
 }
 
 void UMEOSkillSlotWidget::SetInsufficientMana(bool bInsufficient)

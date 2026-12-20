@@ -11,6 +11,7 @@
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/UI/MEOSkillMenuWidget.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
+#include "MEO_ProjectV2/UI/MEOSkillBarWidget.h"
 void UMEOMainHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
@@ -86,6 +87,12 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
         {
             SkillMenuWindowWidget->BindToSkillComponent(SkillComp);
         }
+    }
+
+    // 5. 하단 스킬 바 바인딩
+    if (SkillBarWidget)
+    {
+        SkillBarWidget->BindToCharacter(TargetCharacter);
     }
 }
 

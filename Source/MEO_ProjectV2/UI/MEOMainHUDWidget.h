@@ -13,6 +13,7 @@ class UMEOStatComponent;
 class UMEOInventoryWidget;
 class UMEOPassiveTreeWidget;
 class UMEOSkillMenuWidget;
+class UMEOSkillBarWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOMainHUDWidget : public UUserWidget
@@ -60,6 +61,10 @@ protected:
     //  스킬 슬룻 위젯
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOSkillMenuWidget> SkillMenuWindowWidget;
+
+    //  스킬 바 위젯
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOSkillBarWidget> SkillBarWidget;
 
 private:
     UFUNCTION()
