@@ -478,6 +478,7 @@ void UMEOStatComponent::OnRep_ResourcePool()
     OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
     OnManaChanged.Broadcast(ResourcePool.CurrentMana, ResourcePool.MaxMana);
     OnEnergyShieldChanged.Broadcast(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
+    OnStateRecalculated.Broadcast();
 }
 
 void UMEOStatComponent::RebuildStatSnapshotFromTagMap()

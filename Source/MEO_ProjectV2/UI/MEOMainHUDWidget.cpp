@@ -12,6 +12,8 @@
 #include "MEO_ProjectV2/UI/MEOSkillMenuWidget.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/UI/MEOSkillBarWidget.h"
+#include "MEO_ProjectV2/UI/MEOCharacterSheetWidget.h"
+
 void UMEOMainHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
@@ -31,7 +33,10 @@ void UMEOMainHUDWidget::NativeConstruct()
     {
         SkillMenuWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
     }
-
+    if (CharacterSheetWindowWidget)
+    {
+        CharacterSheetWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
+    }
 }
 
 void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
@@ -60,6 +65,12 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
         HandleHealthChanged(Pool.CurrentHealth, Pool.MaxHealth);
         HandleManaChanged(Pool.CurrentMana, Pool.MaxMana);
         HandleEnergyShieldChanged(Pool.CurrentEnergyShield, Pool.MaxEnergyShield);
+
+        // 6. 캐릭터 스텟창 바인딩
+        if (CharacterSheetWindowWidget)
+        {
+            CharacterSheetWindowWidget->BindToStatComponent(StatComp);
+        }
     }
 
     //  2. 인벤토리 컴포넌트 바인딩
@@ -94,6 +105,8 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
     {
         SkillBarWidget->BindToCharacter(TargetCharacter);
     }
+
+
 }
 
 void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
@@ -120,6 +133,14 @@ void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bV
         if (bVisible)
         {
             SkillMenuWindowWidget->RefreshSkillMenu();
+        }
+    }
+    else if (WindowType == EMEOUIWindowType::CharacterStats && CharacterSheetWindowWidget)
+    {
+        CharacterSheetWindowWidget->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        if (bVisible)
+        {
+            CharacterSheetWindowWidget->RefreshCharacterSheet();
         }
     }
 }

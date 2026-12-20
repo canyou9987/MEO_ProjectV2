@@ -14,6 +14,7 @@ class UMEOInventoryWidget;
 class UMEOPassiveTreeWidget;
 class UMEOSkillMenuWidget;
 class UMEOSkillBarWidget;
+class UMEOCharacterSheetWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOMainHUDWidget : public UUserWidget
@@ -66,6 +67,9 @@ protected:
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOSkillBarWidget> SkillBarWidget;
 
+    //  캐릭터 스텟 시트
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOCharacterSheetWidget> CharacterSheetWindowWidget;
 private:
     UFUNCTION()
     void HandleHealthChanged(float CurrentValue, float MaxValue);

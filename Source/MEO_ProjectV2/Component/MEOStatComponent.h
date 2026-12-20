@@ -10,6 +10,7 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMEOVitalChanged, float, CurrentValue, float, MaxValue);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOActorDied,AActor*,DeadActor);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMEOStateRecalculated);
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class MEO_PROJECTV2_API UMEOStatComponent : public UActorComponent
@@ -77,6 +78,9 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOActorDied OnActorDied;
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOStateRecalculated OnStateRecalculated;
 
     //  아이템 베이스 데이터 테이블 등록 (장비 베이스 스탯 및 로컬 접사 연산용)
     UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
