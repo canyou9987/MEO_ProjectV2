@@ -203,8 +203,7 @@ void UMEOSkillBarWidget::RefreshCooldownStates()
         }
 
         // MEOSkillComponent::TryActivateSkill()에서 등록한 키 형식과 동일하게 맞춤
-        const FName CooldownSkillId = FName(*FString::Printf(TEXT("Slot_%d_%s"), i, *SlotWidget->GetCurrentSkillRowName().ToString()));
-        const float Remaining = TimeSub->GetRemainingCooldown(BoundCharacter.Get(), CooldownSkillId);
+        const float Remaining = TimeSub->GetRemainingCooldown(BoundCharacter.Get(), SlotWidget->GetCurrentSkillRowName());
         SlotWidget->SetCooldownState(Remaining, CachedBaseCooldowns[i]);
     }
 }
