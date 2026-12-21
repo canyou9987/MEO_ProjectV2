@@ -25,6 +25,7 @@ protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 public:	
 	//  장비 교체 또는 패시브 트리 변경시 호출하여 최종 전투 스텟 재계산
@@ -100,12 +101,23 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
     void SetPassiveTreeDataTable(UDataTable* InPassiveTreeDataTable);
 
+protected:
+    //  초당 기본 마나 회복량 (MaxMana의 비율 또는 고정치)
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Stats")
+    float BaseManaRegenPercentPerSec = 0.0175f; //  초당 1.75%
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Stats")
+    float BaseLifeRegenPerSec = 0.05f;     //  초당 0.05씩 증가??    
+    
 private:
     UFUNCTION()
     void OnRep_ResourcePool();
 
     void RebuildStatSnapshotFromTagMap();
     void HandleDeath();
+
+    void HandleResourceRegenTick();
+    FTimerHandle RegenTimerHandle;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "MEO|Stats", meta = (AllowPrivateAccess = "true"))
     float BaseMaxHealth = 100.0f;

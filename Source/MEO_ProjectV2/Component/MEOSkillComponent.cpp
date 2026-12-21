@@ -108,12 +108,23 @@ bool UMEOSkillComponent::SocketActiveSkill(int32 SkillSlotIndex, FName ActiveSki
         return false;
     }
 
+    //  동일 액티브 스킬 중복 차단 (다른 슬룻에 이미 존재 시 실패)
+    for (const FMEOSocketedSkillInstance& Existing : SocketedSkills)
+    {
+        if (Existing.SkillSlotIndex != SkillSlotIndex && Existing.ActiveSkillRowName == ActiveSkillRowName)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("[SocketActiveSkill] FAIL: Duplicate active skill '%s' already in slot %d"),
+                *ActiveSkillRowName.ToString(), Existing.SkillSlotIndex);
+            return false;
+        }
+    }
+
     //  기존 슬룻에 장착된 스킬이 있다면 오라 정신력 및 메타 트리거 선행 정리
     if (FindSlotEntry(SkillSlotIndex) != nullptr)
     {
         UnsocketActiveSkill(SkillSlotIndex);
     }
-
+    
     FMEOSocketedSkillInstance NewEntry;
     NewEntry.SkillSlotIndex = SkillSlotIndex;
     NewEntry.ActiveSkillRowName = ActiveSkillRowName;
@@ -323,7 +334,7 @@ bool UMEOSkillComponent::TryActivateSkill(int32 SkillSlotIndex, AActor* TargetAc
     }
 
     //  1.쿨타임 잔여 여부 검사
-    const FName ColldownSkillId = FName(*FString::Printf(TEXT("Slot_%d_%s"), SkillSlotIndex, *SlotEntry->ActiveSkillRowName.ToString()));
+    const FName ColldownSkillId = SlotEntry->ActiveSkillRowName;
     if (TimeSub && TimeSub->IsOnCooldown(OwnerActor, ColldownSkillId))
     {
         return false;
@@ -339,7 +350,7 @@ bool UMEOSkillComponent::TryActivateSkill(int32 SkillSlotIndex, AActor* TargetAc
     //  3.정신력(Spirit) 점유형 오라/버프 스킬인 경우 On/Off 토글 처리
     if (ResourceCost.ResourceType == EMEOResource::Sprit)
     {
-        const FName ReseravtionId = ColldownSkillId;
+        const FName ReseravtionId = FName(*FString::Printf(TEXT("Slot_%d_%s"), SkillSlotIndex, *SlotEntry->ActiveSkillRowName.ToString()));
         if (ActiveSpiritAuraSlots.Contains(SkillSlotIndex)) 
         {
             ResourceSub->UnreserveSpirit(OwnerActor, ReseravtionId);

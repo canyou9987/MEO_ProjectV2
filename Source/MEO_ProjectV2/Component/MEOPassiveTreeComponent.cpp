@@ -108,17 +108,16 @@ bool UMEOPassiveTreeComponent::CanAllocateNode(FName NodeId, int32 WeaponSetInde
         return false;
     }
 
-    //  잔여 포인트 확인
+    //  잔여 포인트 및 중복 투자 확인
+    if (CommonPassiveNodes.Contains(NodeId) ||
+        WeaponSet1PassiveNodes.Contains(NodeId) ||
+        WeaponSet2PassiveNodes.Contains(NodeId))
+    {
+        return false;
+    }
     if (WeaponSetIndex == 0)
     {
         if (UnspentCommonPoints <= 0)
-        {
-            return false;
-        }
-        //  공용 노드로 투자 시 공용 또는 어느 한쪽 무기 세트에 이미 찍혀 있으면 중복 불가
-        if (CommonPassiveNodes.Contains(NodeId) ||
-            WeaponSet1PassiveNodes.Contains(NodeId) ||
-            WeaponSet2PassiveNodes.Contains(NodeId))
         {
             return false;
         }
@@ -127,16 +126,6 @@ bool UMEOPassiveTreeComponent::CanAllocateNode(FName NodeId, int32 WeaponSetInde
     {
         const int32 TargetSetPoints = (WeaponSetIndex == 1) ? UnspentWeaponSet1Points : UnspentWeaponSet2Points;
         if (TargetSetPoints <= 0)
-        {
-            return false;
-        }
-        //  공용 노드에 이미 찍혀 있거나, 해당 무기 세트에 이미 찍혀 있으면 불가
-        if (CommonPassiveNodes.Contains(NodeId))
-        {
-            return false;
-        }
-        const TArray<FName>& TargetSetArray = (WeaponSetIndex == 1) ? WeaponSet1PassiveNodes : WeaponSet2PassiveNodes;
-        if (TargetSetArray.Contains(NodeId))
         {
             return false;
         }
@@ -361,8 +350,8 @@ TSet<FName> UMEOPassiveTreeComponent::GatherNodeSetForBranch(int32 WeaponSetInde
         ResultSet.Add(NodeId);
     }
 
-    //  공용(0) 투자 시에는 1번 또는 2번 어느 한쪽 경로 끝에 이어서 찍을 수 있도록 양쪽 합집함 허용
-    if (WeaponSetIndex == 0 || WeaponSetIndex == 1)
+    //  공용(0) 투자 시에는 1번 또는 2번 어느 한쪽 경로 끝에 이어서 찍을 수 있도록 양쪽 합집함 허용 <- 이제 허용 안함.공용 노드는 공용에서만 시작 가능
+    if (WeaponSetIndex == 1)
     {
         for (const FName& NodeId : WeaponSet1PassiveNodes)
         {
@@ -370,7 +359,7 @@ TSet<FName> UMEOPassiveTreeComponent::GatherNodeSetForBranch(int32 WeaponSetInde
         }
     }
 
-    if (WeaponSetIndex == 0 || WeaponSetIndex == 2)
+    if (WeaponSetIndex == 2)
     {
         for (const FName& NodeId : WeaponSet2PassiveNodes)
         {

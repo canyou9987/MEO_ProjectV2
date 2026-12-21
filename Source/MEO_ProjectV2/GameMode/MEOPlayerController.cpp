@@ -544,6 +544,7 @@ void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(i
     }
     if (TargetGemRowName.IsNone())return;
 
+    /*
     //  DT_ItemBase에서 해당 LinkedGemRowName을 가진 아이템 행 탐색
     FName ItemBaseRowName = NAME_None;
     for (const TPair<FName, uint8*>& Pair : InvComp->GetItemBaseDataTable()->GetRowMap())
@@ -558,6 +559,31 @@ void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(i
             }
         }
     }
+    */
+
+    //  DT_ItemBase에서 LinkedGemRowName -> ItemBaseRowName 탐색 헬퍼
+    auto FindItemBaseRowForGem = [&](FName GemRowName, bool bSearchActive) -> FName
+        {
+            //  인벤토리 컴포넌트가 가지고 있는 DT를 받아서 키값을 통해 반복문을 돌림
+            for (const TPair<FName, uint8*>& Pair : InvComp->GetItemBaseDataTable()->GetRowMap())
+            {
+                //  페어의 값이 있다면?
+                if (const FMEOItemBaseRow* Row = reinterpret_cast<const FMEOItemBaseRow*>(Pair.Value))
+                {
+                    //  찾은 보조젬이 연결된 스킬젬이 뺄려는 스킬젬과 같은지?
+                    if (Row->LinkedGemRowName == GemRowName &&
+                        //  활성화 중인 젬이고 해당 젬이 스킬젬인지,또는 활성화 중이지 않지만, 해당젬이 보조젬인지? 를 물어보는건가?
+                        ((bSearchActive && Row->bIsSkillGem) || (!bSearchActive && Row->bIsSupportGem)))
+                    {
+                        return Pair.Key;
+                    }
+                }
+            }
+            //  없으면 없어.
+            return NAME_None;
+        };
+
+    const FName ItemBaseRowName = FindItemBaseRowForGem(TargetGemRowName, bIsActiveGem);
     if (ItemBaseRowName.IsNone()) return;
 
     FMEOInventoryItemInstance ReturningGem;
@@ -571,6 +597,22 @@ void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(i
 
     if (bIsActiveGem)
     {
+        //  연결된 보조 젬도 순회하며 인벤토리 반환
+        for (const FName& SupportRowName : Entry.LinkedSupportGemRowNames)
+        {
+            const FName SupportItemBase = FindItemBaseRowForGem(SupportRowName, false);
+            if (!SupportItemBase.IsNone())
+            {
+                FMEOInventoryItemInstance ReturningSupport;
+                ReturningSupport.InstanceId = FGuid::NewGuid();
+                ReturningSupport.ItemBaseRowName = SupportItemBase;
+                ReturningSupport.ItemLevel = 1;
+                ReturningSupport.StackCount = 1;
+                InvComp->TryAddItem(ReturningSupport);
+            }
+        }
+
+        //  모든 연결된 보조젬이 해제 되면 그제서야 스킬을 해제
         SkillComp->UnsocketActiveSkill(SkillSlotIndex);
     }
     else

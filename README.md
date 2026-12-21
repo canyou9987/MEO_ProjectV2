@@ -140,6 +140,11 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **PoE2 레이아웃 기반 스탯 창 분리 구현:** `UMEOCharacterSheetWidget`(`WBP_CharacterSheet`)에 능력치·자원 요약·방어 요약·저항(2×2)·하단 상세 수치(`ScrollBox`) 5개 구역을 `BindWidgetOptional`로 구성하고 구역별 구분선 적용
   * **`WBP_MainHUD` 좌측 배치 및 ZOrder 분리:** `CharacterSheetWindowWidget`(`ZOrder: 0`)을 좌측에 배치하고 체력 바(`ZOrder: 10`)가 항상 앞에 표시되도록 구성, 기존 `IA_ToggleCharacterUI` 토글과 연동
   * **PIE 검증 완료:** `Item_IronSword` 장착 시 `Mana`(`50 → 79`), `Fire` 저항(`0% → 58%`) 및 마나 구체(`50 / 79`) 즉시 반영 확인
+* **[에디터 통합 13부: QA 버그 픽스 및 패시브 트리 분기 리팩토링](./Docs/QA_버그픽스_및_패시브트리_리팩토링.md)**
+  * **마나 차감 버그 수정 및 Zero-Tick 리젠 추가:** `UMEOStatComponent::RestoreResources()`의 음수 차감 무시 조건을 수정하고, `0.1초` `FTimerHandle` 기반 마나·생명력 자연 회복 로직(`HandleResourceRegenTick`) 추가
+  * **중복 스킬 차단·공유 쿨타임 전환:** `SocketActiveSkill()`에서 동일 `ActiveSkillRowName` 중복 장착을 차단하고 쿨타임 키를 `ActiveSkillRowName` 기준으로 통일(`MEOSkillComponent`, `MEOSkillBarWidget`)
+  * **액티브 해제 시 보조 젬 일괄 반환:** `Server_RequestUnsocketGemToInventory_Implementation()`에서 액티브 해제 시 `LinkedSupportGemRowNames`를 순회해 연결된 보조 젬까지 인벤토리로 반환하도록 보완
+  * **패시브 트리 Dual Spec 분기 규칙 정상화:** `GatherNodeSetForBranch()`에서 공용 모드의 무기 세트 경로 연결을 차단하고, `CanAllocateNode()` 전체 배열 중복 검사 및 `HandleNodeRightClicked()` 현재 모드 전용 환불로 수정하여 PIE 검증 완료
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
