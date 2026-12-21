@@ -27,7 +27,16 @@ void UMEOStatComponent::BeginPlay()
         ResourcePool.MaxMana = BaseMaxMana;
         ResourcePool.CurrentMana = BaseMaxMana;
     }
-	
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().SetTimer(
+            RegenTimerHandle,
+            this,
+            &UMEOStatComponent::HandleResourceRegenTick,
+            0.1f,
+            true
+        );
+    }
 	
 }
 
@@ -40,6 +49,16 @@ void UMEOStatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(UMEOStatComponent, ResourcePool);
     DOREPLIFETIME(UMEOStatComponent, bIsDead);
     DOREPLIFETIME(UMEOStatComponent, ActiveWeaponStats);
+}
+
+void UMEOStatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (UWorld* World = GetWorld())
+    {
+        GetWorld()->GetTimerManager().ClearTimer(RegenTimerHandle);
+    }
+
+    Super::EndPlay(EndPlayReason);
 }
 
 void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& EquippedItems, const TArray<FName>& ActivePassiveNodes)
@@ -526,6 +545,41 @@ void UMEOStatComponent::HandleDeath()
     }
     bIsDead = true;
     OnActorDied.Broadcast(GetOwner());
+}
+
+void UMEOStatComponent::HandleResourceRegenTick()
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || bIsDead)
+    {
+        return;
+    }
+
+    const float DeltaTime = 0.1f;
+
+    //  마나 리젠 : (기본 MaxMana * 비율 + 플랫 리젠) * (1 + 리젠 증가%)
+    if (ResourcePool.CurrentMana < ResourcePool.MaxMana)
+    {
+        const float FlatManaRegen = GetStatValueByTag(FName("Stat.ManaRegen.Flat"));
+        const float IncManaRegen = GetStatValueByTag(FName("Stat.ManaRegen.Increased"));
+        const float ManaRegenPerSec = (ResourcePool.MaxMana * BaseManaRegenPercentPerSec + FlatManaRegen) * (1.0f + IncManaRegen);
+
+        if (ManaRegenPerSec > 0.0f)
+        {
+            RestoreResources(0.0f, ManaRegenPerSec * DeltaTime, 0.0f);
+        }
+    }
+
+    //  생명력 리젠
+    if (ResourcePool.CurrentHealth < ResourcePool.MaxHealth)
+    {
+        const float FlatLifeRegen = GetStatValueByTag(FName("Stat.LifeRegen.Flat"));
+        const float LifeRegenPerSec = BaseLifeRegenPerSec + FlatLifeRegen;
+
+        if (LifeRegenPerSec > 0.0f)
+        {
+            RestoreResources(LifeRegenPerSec * DeltaTime, 0.0f, 0.0f);
+        }
+    }
 }
 
 
