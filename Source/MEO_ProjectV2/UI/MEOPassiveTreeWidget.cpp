@@ -231,27 +231,13 @@ void UMEOPassiveTreeWidget::HandleNodeLeftClicked(FName NodeId)
 
 void UMEOPassiveTreeWidget::HandleNodeRightClicked(FName NodeId)
 {
+    //  현재 선택된 모드(CurrentAllocateMode)로만 환불을 요청
     if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
     {
-        //  공용/세트1/세트2 중 실제 투자된 브랜치로 환불 요청
-        int32 TargetSet = CurrentAllocateMode;
-        if (BoundPassiveComp.IsValid())
-        {
-            if (BoundPassiveComp->GetCommonPassiveNodes().Contains(NodeId))
-            {
-                TargetSet = 0;
-            }
-            else if (BoundPassiveComp->GetWeaponSet1PassiveNodes().Contains(NodeId))
-            {
-                TargetSet = 1;
-            }
-            else if (BoundPassiveComp->GetWeaponSet2PassiveNodes().Contains(NodeId))
-            {
-                TargetSet = 2;
-            }
-        }
-        PC->RequestRefundPassiveNode(NodeId, TargetSet);
+        PC->RequestRefundPassiveNode(NodeId, CurrentAllocateMode);
     }
+
+    //  클릭한 노드가 어느 배열에 있는지로 TargetSet을 자동 우회하던 로직 삭제
 }
 
 void UMEOPassiveTreeWidget::HandlePassiveChanged(FName NodeId, int32 WeaponSetIndex)
