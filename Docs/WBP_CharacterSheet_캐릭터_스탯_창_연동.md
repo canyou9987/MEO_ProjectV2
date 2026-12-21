@@ -6,6 +6,9 @@
 * **기존 활용 에셋:** `IA_ToggleCharacterUI`, `EMEOUIWindowType::CharacterStats` (`AMEOPlayerController` 토글 바인딩 기존 구현 완료)
 
 ## 2. C++ 변경 및 신규 구현
+<img width="2560" height="1440" alt="Unreal Engine 5 Screenshot 2026 12 21 - 14 00 41 92" src="https://github.com/user-attachments/assets/f3b4c87d-941e-4b95-ab18-1701235c21a2" />
+
+
 ### 2.1 `UMEOStatComponent` (`Component/MEOStatComponent.h/.cpp`)
 * **`OnStatsRecalculated` 델리게이트 추가:** `FOnMEOStatsRecalculated` 선언 및 `OnRep_ResourcePool()` 말미에서 `Broadcast()` 호출
 * 장비 교체, 무기 세트 스왑, 패시브 트리 투자로 `RecalculateAllStats()`가 실행될 때 UI가 Tick 없이 즉시 갱신되도록 구성
@@ -24,6 +27,8 @@
 * `NativeConstruct()` 초기 `Collapsed` 처리, `BindToCharacter()`에서 `StatComp` 연동, `SetWindowVisibility()`에서 `EMEOUIWindowType::CharacterStats` 분기 추가
 
 ## 3. UMG 조립 및 레이아웃
+<img width="2560" height="1440" alt="Unreal Engine 5 Screenshot 2026 12 21 - 13 58 50 60" src="https://github.com/user-attachments/assets/4e4c412c-a817-4d27-999f-60af40ae17b2" />
+
 * **`WBP_CharacterSheet` (`SizeBox 360×620`):** 어두운 반투명 `Border` + `VerticalBox` 구역 분리, 구역별 반투명 흰색 구분선 및 외곽선 추가, 하단 상세 수치는 `ScrollBox` 내부에 배치하고 라벨 `Fill(1.0)` + 값 `Auto` 우측 정렬 적용
 * **`WBP_MainHUD`:** 좌측 상단(`ZOrder: 0`) 배치, `HealthProgressBar` / `HealthValueText`를 `ZOrder: 10`으로 설정해 체력 게이지가 항상 앞에 표시되도록 구성
 
