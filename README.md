@@ -172,6 +172,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOSkillMenuWidget`: `0~8`번 퀵슬롯 목록, 선택 슬롯 상세·예상 소모량, 보조 젬 링크 `[X]` 해제 및 태그 호환성 기반 젬 카탈로그 위젯 (`UUserWidget`, 경량 `UMEOSkillMenuActionButton` 포함)
   * `MEOSkillSlotWidget`: 단일 스킬 슬롯의 아이콘·이름·레벨·키 바인드·마나 소모량·오라 활성·쿨타임 게이지·마나 부족 오버레이 표현 위젯 (`UUserWidget`)
   * `MEOSkillBarWidget`: 9개(`0~8`) 스킬 슬롯 컨테이너, `UMEOSkillComponent`·`UMEOStatComponent` 델리게이트 구독 및 쿨타임(`UMEOTimeSubsystem`) 실시간 갱신 위젯 (`UUserWidget`)
+  * `MEOCharacterSheetWidget`: 능력치·자원·방어·저항·상세 전투 스탯을 `OnStatsRecalculated` 기반으로 실시간 표시하는 좌측 캐릭터 스탯 창 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
