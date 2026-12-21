@@ -254,21 +254,21 @@ void UMEOStatComponent::RestoreResources(float HealthRestore, float ManaRestore,
     {
         return;
     }
-    if (HealthRestore > 0.0f)
+    if (!FMath::IsNearlyZero(HealthRestore))
     {
-        ResourcePool.CurrentHealth = FMath::Min(ResourcePool.MaxHealth, ResourcePool.CurrentHealth + HealthRestore);
+        ResourcePool.CurrentHealth = FMath::Clamp(ResourcePool.CurrentHealth + HealthRestore, 0.0f, ResourcePool.MaxHealth);
         OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
     }
 
-    if (ManaRestore > 0.0f)
+    if (!FMath::IsNearlyZero(ManaRestore))
     {
-        ResourcePool.CurrentMana = FMath::Min(ResourcePool.MaxMana, ResourcePool.CurrentMana + ManaRestore);
+        ResourcePool.CurrentMana = FMath::Clamp(ResourcePool.CurrentMana + ManaRestore, 0.0f, ResourcePool.MaxMana);
         OnManaChanged.Broadcast(ResourcePool.CurrentMana, ResourcePool.MaxMana);
     }
 
-    if (EnergySieldRestore > 0.0f)
+    if (!FMath::IsNearlyZero(EnergySieldRestore))
     {
-        ResourcePool.CurrentEnergyShield = FMath::Min(ResourcePool.MaxEnergyShield, ResourcePool.CurrentEnergyShield + EnergySieldRestore);
+        ResourcePool.CurrentEnergyShield = FMath::Clamp(ResourcePool.CurrentEnergyShield+ EnergySieldRestore,0.0f,ResourcePool.MaxEnergyShield);
         OnEnergyShieldChanged.Broadcast(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
     }
 }
