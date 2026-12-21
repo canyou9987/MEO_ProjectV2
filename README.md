@@ -135,6 +135,11 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`FMEOResourceCost::ManaCost` 컴파일 에러 수정:** `BaseCost * SupportCostMultiplier * (1 - CostReductionPercent)`로 최종 소모량을 산출하고 `EMEOResource::Mana`일 때만 마나 부족 체크용으로 캐싱하도록 수정
   * **`CachedBaseCooldowns` 누락 및 쿨타임 키 불일치 해결:** `ActiveSkillDataTable`에서 `BaseCooldown` 캐싱을 복구하고, `RefreshCooldownStates()`의 조회 키를 `MEOSkillComponent` 등록 형식(`Slot_%d_%s`)과 동일하게 통일해 PIE에서 쿨타임 감소(`7.2`초 등) 확인
   * **후속 이슈 기록:** 슬롯별 독립 쿨타임 정책 검토, 시전 시 마나 코스트 차감 및 리젠 점검(`RestoreResources` 음수 처리 등), `액티브 해제` 시 연결된 보조 젬 인벤토리 미반환 로직 보완 필요
+* **[에디터 통합 12부: WBP_CharacterSheet 캐릭터 스탯 창 연동](./Docs/WBP_CharacterSheet_캐릭터_스탯_창_연동.md)**
+  * **Zero-Tick 실시간 갱신 델리게이트 추가:** `UMEOStatComponent`에 `OnStatsRecalculated` 델리게이트를 추가하고 `OnRep_ResourcePool()`에서 브로드캐스트하여 장비 교체·무기 스왑·패시브 투자 시 UI가 즉시 갱신되도록 연동
+  * **PoE2 레이아웃 기반 스탯 창 분리 구현:** `UMEOCharacterSheetWidget`(`WBP_CharacterSheet`)에 능력치·자원 요약·방어 요약·저항(2×2)·하단 상세 수치(`ScrollBox`) 5개 구역을 `BindWidgetOptional`로 구성하고 구역별 구분선 적용
+  * **`WBP_MainHUD` 좌측 배치 및 ZOrder 분리:** `CharacterSheetWindowWidget`(`ZOrder: 0`)을 좌측에 배치하고 체력 바(`ZOrder: 10`)가 항상 앞에 표시되도록 구성, 기존 `IA_ToggleCharacterUI` 토글과 연동
+  * **PIE 검증 완료:** `Item_IronSword` 장착 시 `Mana`(`50 → 79`), `Fire` 저항(`0% → 58%`) 및 마나 구체(`50 / 79`) 즉시 반영 확인
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)

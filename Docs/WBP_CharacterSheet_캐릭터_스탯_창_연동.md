@@ -1,4 +1,4 @@
-# 에디터 통합 12부: WBP_CharacterSheet 캐릭터 스탯 창 연동
+# WBP_CharacterSheet 캐릭터 스탯 창 연동
 
 ## 1. 작업 개요
 * **브랜치:** `feature/CharacterSheet-UI`
