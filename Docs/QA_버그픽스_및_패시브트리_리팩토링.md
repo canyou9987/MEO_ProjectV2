@@ -1,4 +1,4 @@
-# 에디터 통합 13부: QA 버그 픽스 및 패시브 트리 분기 리팩토링
+# QA 버그 픽스 및 패시브 트리 분기 리팩토링
 
 ## 1. 작업 개요
 * **브랜치:** `refactor/PassiveTree-Cleanup`
@@ -29,6 +29,17 @@
 * **모드 외 환불 차단:** `HandleNodeRightClicked()`에서 실제 투자된 브랜치로 `TargetSet`을 자동 우회하던 로직을 삭제하고, 현재 선택된 모드(`CurrentAllocateMode`)로만 환불 요청하도록 수정
 
 ## 4. 검증 결과 (PIE)
+
+
+
+https://github.com/user-attachments/assets/5437b15e-44e9-4339-a8ab-8002f256d2f7
+
+
+
+
+https://github.com/user-attachments/assets/c763b45c-3e50-4482-9a3e-44a87dfb8705
+
+
 * **마나 차감 및 리젠:** 스킬 시전 시 마나 차감(`45/50`) 후 `0.1초` 간격으로 `50/50`까지 자연 회복 확인
 * **생명력 리젠 및 환불 클램프:** 패시브 투자 후 `100/135 → 101/135` 회복 확인, 노드 반납 시 `100/100`으로 정상 클램프 확인
 * **중복 스킬 차단:** `Skill_Fireball` 장착 상태에서 다른 슬롯에 동일 스킬 중복 장착 차단 확인
