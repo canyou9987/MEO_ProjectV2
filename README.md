@@ -145,6 +145,11 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **중복 스킬 차단·공유 쿨타임 전환:** `SocketActiveSkill()`에서 동일 `ActiveSkillRowName` 중복 장착을 차단하고 쿨타임 키를 `ActiveSkillRowName` 기준으로 통일(`MEOSkillComponent`, `MEOSkillBarWidget`)
   * **액티브 해제 시 보조 젬 일괄 반환:** `Server_RequestUnsocketGemToInventory_Implementation()`에서 액티브 해제 시 `LinkedSupportGemRowNames`를 순회해 연결된 보조 젬까지 인벤토리로 반환하도록 보완
   * **패시브 트리 Dual Spec 분기 규칙 정상화:** `GatherNodeSetForBranch()`에서 공용 모드의 무기 세트 경로 연결을 차단하고, `CanAllocateNode()` 전체 배열 중복 검사 및 `HandleNodeRightClicked()` 현재 모드 전용 환불로 수정하여 PIE 검증 완료
+* **[에디터 통합 14부: LMB 상호작용 우선 분기, IA_Skill 정리 및 상단 몬스터 타겟 프레임(`WBP_MonsterInfo`) 연동](./Docs/개발%20기록%20(입력%20&%20HUD%20타겟%20프레임).md)**
+  * **`LMB` 상호작용 우선 분기 및 자동 접근 루팅:** `IA_Interact`(F키)를 분리하고 `HandleSkillSlotInput(0)`에서 `AMEOLootItemActor`를 우선 판정해, 사거리(`200.0f`) 밖일 경우 `PendingInteractTarget` 기반 자동 접근 후 루팅(이동·구르기·타 스킬 입력 시 캔슬) 구현
+  * **`IA_Skill` 입력 정리 (단축키 7칸 / 스킬 메뉴 9칸):** `IMC_MEODefault`를 `IA_Skill_0~6`(`LMB`/`MMB`/`RMB`/`Q`/`E`/`R`/`F`)으로 정리하고, `WBP_SkillBar`의 7~8번 슬롯은 `BindWidget` 안전성을 위해 `Collapsed` 처리
+  * **상단 중앙 몬스터 타겟 프레임(`UMEOMonsterInfoWidget`) 구현:** 등급별 색상·이름/레벨·HP/ES 실시간 바를 분리하고, **마우스 호버 → 최근 타격 대상(4초 유지) → 보스(`UniqueBoss`) 고정** 우선순위 로직(`ResolveTargetMonsterForHUD`) 연동
+  * **중복 타격 및 독립 카메라 폴백 해결:** `AMEOPlayerCharacter::HandleSkillExecuted()` 내 투사체 경로의 `Super::` 호출 제거로 중복 데미지를 해결하고, `NotifyMonsterHitToController()`에 `GetFirstPlayerController()` 폴백을 추가해 노멀 몬스터 타격 유지 동작 복구
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -183,6 +188,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOSkillSlotWidget`: 단일 스킬 슬롯의 아이콘·이름·레벨·키 바인드·마나 소모량·오라 활성·쿨타임 게이지·마나 부족 오버레이 표현 위젯 (`UUserWidget`)
   * `MEOSkillBarWidget`: 9개(`0~8`) 스킬 슬롯 컨테이너, `UMEOSkillComponent`·`UMEOStatComponent` 델리게이트 구독 및 쿨타임(`UMEOTimeSubsystem`) 실시간 갱신 위젯 (`UUserWidget`)
   * `MEOCharacterSheetWidget`: 능력치·자원·방어·저항·상세 전투 스탯을 `OnStatsRecalculated` 기반으로 실시간 표시하는 좌측 캐릭터 스탯 창 위젯 (`UUserWidget`)
+  * `MEOMonsterInfoWidget`: 상단 중앙 몬스터 타겟 프레임(등급·이름/레벨·HP/ES 게이지 및 Affix/디버프 아이콘 컨테이너) 전담 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
   * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터 및 `PlayerState` 양방향 동기화 액터 (`AMEOCharacterBase`)
