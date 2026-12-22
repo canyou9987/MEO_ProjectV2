@@ -142,6 +142,18 @@ protected:
     TArray<TObjectPtr<UInputAction>> SkillSlotInputActions;
 
 protected:
+    //  자동 접근 후 루팅 시도 핼퍼
+    void UpdatePendingInteractMove(float DeltaTime);
+    void CancelPendingInteractMove();
+    
+    //  자동 접근 대상 액터 및 루팅 사거리 (서버 거리 검증값 이하로 설정)
+    UPROPERTY()
+    TWeakObjectPtr<AActor> PendingInteractTarget;
+
+    UPROPERTY()
+    float InteractApproachRange = 200.0f;
+
+protected:
 	// -------------------------------------------------------------------------
 	// [4. 서버 권한 검증 RPC (Client -> Server)]
 	// -------------------------------------------------------------------------

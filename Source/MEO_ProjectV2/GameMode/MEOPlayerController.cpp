@@ -66,6 +66,8 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
 	//	2.	로컬 플레이어 환경에서 마우스 커서 아래의 몬스터/아이템 호버(Hover) 정보 갱신
 	if (IsLocalController())
 	{
+        UpdatePendingInteractMove(DeltaTime);
+
 		AActor* HoverActored = GetActorUnderCursor();
 
 		// TODO: [몬스터 타깃 프레임 및 바닥 아이템 하이라이트 연동 후 구현]
@@ -289,6 +291,8 @@ void AMEOPlayerController::RequestDodgeRoll()
 
 	Server_RequestDodgeRoll(RollDirection);
     */
+
+    CancelPendingInteractMove();
 
     if (!IsValid(ControlledCombatCharacter))
     {
@@ -626,8 +630,16 @@ void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(i
 
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
-    // 지역 변수(const FVector2D MoveAxis) 대신 멤버 변수 CurrentMoveAxis에 저장해야 RequestDodgeRoll()에서 읽을 수 있음!
+    // Input_Move() 안에서 CurrentMoveAxis가 입력되면 즉시 취소
     CurrentMoveAxis = Value.Get<FVector2D>();
+    if (!CurrentMoveAxis.IsNearlyZero() && PendingInteractTarget.IsValid())
+    {
+        CancelPendingInteractMove();
+        //  현재 잡으러 가는중인지를 체크하는 플래그를 박아서
+        //  인터렉션 중이 아니면 그냥 통과하게 만들어도 될거같은데? <- PendingInteractTarget.IsValid() 추가로 해당 역활을 함.
+    }
+
+    // 지역 변수(const FVector2D MoveAxis) 대신 멤버 변수 CurrentMoveAxis에 저장해야 RequestDodgeRoll()에서 읽을 수 있음!
     if (CurrentMoveAxis.IsNearlyZero() || !IsValid(ControlledCombatCharacter))
     {
         return;
@@ -666,9 +678,28 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
     //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (추후 상자/포탈 추가 시 인터페이스나 조건 추가<-인터페이스가 맞을듯)
     if (SlotIndex == 0 && IsValid(HoveredActor) && HoveredActor->IsA<AMEOLootItemActor>())
     {
-        RequestInteract();
+        if (IsValid(ControlledCombatCharacter))
+        {
+            const float Dist2D = FVector::Dist2D(
+                ControlledCombatCharacter->GetActorLocation(),
+                HoveredActor->GetActorLocation()
+            );
+
+            if (Dist2D <= InteractApproachRange)
+            {
+                CancelPendingInteractMove();
+                RequestInteract();
+            }
+            else
+            {
+                PendingInteractTarget = HoveredActor;
+            }
+        }
         return;
     }
+
+    //  다른 스킬을 누르면 진행 중이던 자동 접근 취소
+    CancelPendingInteractMove();
 
     FVector CursorWorldLoc = FVector::ZeroVector;
     if (!GetMouseCursorWorldLocation(CursorWorldLoc) && IsValid(ControlledCombatCharacter))
@@ -1069,4 +1100,46 @@ void AMEOPlayerController::RequestToggleUI(EMEOUIWindowType WindowType)
     {
         MEOHUD->ToggleUIWindow(WindowType);
     }
+}
+
+void AMEOPlayerController::UpdatePendingInteractMove(float DeltaTime)
+{
+    if (!PendingInteractTarget.IsValid() || !IsValid(ControlledCombatCharacter))
+    {
+        CancelPendingInteractMove();
+        return;
+    }
+
+    if (const AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter))
+    {
+        if (PlayerChar->IsCharacterDead() || PlayerChar->IsDodgeRolling())
+        {
+            return;
+        }
+    }
+
+    const FVector CharLoc = ControlledCombatCharacter->GetActorLocation();
+    const FVector TargetLoc = PendingInteractTarget->GetActorLocation();
+    const float Dist2D = FVector::Dist2D(CharLoc, TargetLoc);
+
+    //  사거리 진입 시 서버에 루팅 요청 후 상태 해제
+    if (Dist2D <= InteractApproachRange)
+    {
+        AActor* TargetToInteract = PendingInteractTarget.Get();
+        CancelPendingInteractMove();
+        Server_RequestInteract(TargetToInteract);
+        return;
+    }
+
+    //  목표 방향으로 이동 입력
+    const FVector MoveDir = (TargetLoc - CharLoc).GetSafeNormal2D();
+    if (!MoveDir.IsNearlyZero())
+    {
+        ControlledCombatCharacter->AddMovementInput(MoveDir, 1.0f);
+    }
+}
+
+void AMEOPlayerController::CancelPendingInteractMove()
+{
+    PendingInteractTarget.Reset();
 }
