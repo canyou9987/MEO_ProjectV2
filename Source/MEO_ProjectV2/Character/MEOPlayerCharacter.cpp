@@ -342,7 +342,7 @@ void AMEOPlayerCharacter::HandleSkillExecuted(int32 SkillSlotIndex, FName Active
     // ActiveSkillDataTable에서 스킬 태그(Skill.Projectile / Skill.AoE / Skill.Melee)를 조회하여
     // 투사체 액터 풀 스폰 또는 범위 오버랩 피격 판정을 실행합니다.
     //-------------------------------------------------------------------------------------------------
-    Super::HandleSkillExecuted(SkillSlotIndex, ActiveSkillRowName, PreparedDamagePacket, TargetActor, TargetLocation);
+    //Super::HandleSkillExecuted(SkillSlotIndex, ActiveSkillRowName, PreparedDamagePacket, TargetActor, TargetLocation);
 
     if (!HasAuthority() || !ActiveSkillDataTable)
     {

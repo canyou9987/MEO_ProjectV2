@@ -19,6 +19,7 @@
 #include "GameFramework/Pawn.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
+#include "MEO_ProjectV2/Character/MEOMonsterBase.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -71,7 +72,8 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
 		AActor* HoverActored = GetActorUnderCursor();
         if (AMEOHUD* MEOHUD = GetMEOHUD())
         {
-            MEOHUD->SetTargetMonsterInfo(HoverActored);
+            AActor* ResolvedTarget = ResolveTargetMonsterForHUD(HoverActored, DeltaTime);
+            MEOHUD->SetTargetMonsterInfo(ResolvedTarget);
         }
 
 		// TODO: [몬스터 타깃 프레임 및 바닥 아이템 하이라이트 연동 후 구현]
@@ -1146,4 +1148,85 @@ void AMEOPlayerController::UpdatePendingInteractMove(float DeltaTime)
 void AMEOPlayerController::CancelPendingInteractMove()
 {
     PendingInteractTarget.Reset();
+}
+
+AActor* AMEOPlayerController::ResolveTargetMonsterForHUD(AActor* HoveredActor, float DeltaTime)
+{
+    //  1. 최근 타격 유지 타이머 갱신 및 사망 시 즉시 해제
+    if (LastHitDisplayTimer > 0.0f)
+    {
+        LastHitDisplayTimer -= DeltaTime;
+    }
+
+    if (AMEOMonsterBase* LastMonsterBase = Cast<AMEOMonsterBase>(LastHitMonster.Get()))
+    {
+        if (LastMonsterBase->IsCharacterDead() || LastHitDisplayTimer <= 0.0f)
+        {
+            LastHitMonster.Reset();
+            LastHitDisplayTimer = 0.0f;
+        }
+    }
+    else
+    {
+        LastHitMonster.Reset();
+        LastHitDisplayTimer = 0.0f;
+    }
+
+    //  보스 사망 시 고정 해제
+    if (AMEOMonsterBase* BossMonster = Cast<AMEOMonsterBase>(ActiveBossMonster.Get()))
+    {
+        if (BossMonster->IsCharacterDead())
+        {
+            ActiveBossMonster.Reset();
+        }
+    }
+    else
+    {
+        ActiveBossMonster.Reset();
+    }
+
+    //  2. [1순위] 마우스 커서 아래 살아 있는 몬스터가 있으면 즉시 표시
+    if (AMEOMonsterBase* HoveredMonster = Cast<AMEOMonsterBase>(HoveredActor))
+    {
+        if (!HoveredMonster->IsCharacterDead())
+        {
+            if (HoveredMonster->GetMonsterRarity() == EMEOMonseterRarity::UniqueBoss)
+            {
+                ActiveBossMonster = HoveredMonster;
+            }
+            return HoveredMonster;
+        }
+    }
+
+    //  3. [2순위] 최근에 타격 대상이 유지 시간 내라면 표시
+    if (LastHitMonster.IsValid())
+    {
+        return LastHitMonster.Get();
+    }
+
+    //  4. [3순위] 교전 중인 보스가 있으면 고정 표시
+    if (ActiveBossMonster.IsValid())
+    {
+        return ActiveBossMonster.Get();
+    }
+
+    return nullptr;
+}
+
+void AMEOPlayerController::NotifyMonsterHit(AActor* HitMonster)
+{
+    AMEOMonsterBase* Monster = Cast<AMEOMonsterBase>(HitMonster);
+    if (!IsValid(Monster) || Monster->IsCharacterDead())
+    {
+        return;
+    }
+
+    //  몬스터가 피격됬다면 저장하고 타이머를 돌림
+    LastHitMonster = Monster;
+    LastHitDisplayTimer = LastHitDisplayDuration;
+
+    if (Monster->GetMonsterRarity() == EMEOMonseterRarity::UniqueBoss)
+    {
+        ActiveBossMonster = Monster;
+    }
 }

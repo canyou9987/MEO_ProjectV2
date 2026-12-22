@@ -36,6 +36,8 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Combat")
     virtual bool ReceiveDamagePacket(UPARAM(ref) FMEODamagePacket& InOutDamagePacket);
 
+    UFUNCTION(BlueprintCallable, Category = "MEO|Combat")
+    void NotifyMonsterHitToController(FMEODamagePacket& InOutDamagePacket);
     //  현재 캐릭터 사망 상태인지 확인
     UFUNCTION(BlueprintPure, Category = "MEO|Combat")
     bool IsCharacterDead() const;

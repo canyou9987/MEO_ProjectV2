@@ -9,6 +9,8 @@
 #include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEOTriggerSubsystem.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "MEO_ProjectV2/Character/MEOMonsterBase.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 
@@ -104,6 +106,7 @@ bool AMEOCharacterBase::ReceiveDamagePacket(FMEODamagePacket& InOutDamagePacket)
     if (InOutDamagePacket.bIsEvaded)
     {
         OnCharacterDamaged.Broadcast(InOutDamagePacket.InstigatorActor, InOutDamagePacket);
+        NotifyMonsterHitToController(InOutDamagePacket);
         return true;
     }
 
@@ -165,7 +168,7 @@ bool AMEOCharacterBase::ReceiveDamagePacket(FMEODamagePacket& InOutDamagePacket)
         }
     }
     OnCharacterDamaged.Broadcast(InOutDamagePacket.InstigatorActor, InOutDamagePacket);
-
+    NotifyMonsterHitToController(InOutDamagePacket);
     //  6.피격 결과 생명력 0 이하가 된 경우 사망 및 처치(OnKill) 트리거 처리
     if (StatComponent->isDead() && !bIsDeadHandled)
     {
@@ -187,6 +190,31 @@ bool AMEOCharacterBase::ReceiveDamagePacket(FMEODamagePacket& InOutDamagePacket)
     return true;
 
     //  그니깐 이게 몬스터,플레이어 상관없이 일어나는 일들인거지?
+}
+
+void AMEOCharacterBase::NotifyMonsterHitToController(FMEODamagePacket& InOutDamagePacket)
+{
+    if (!this->IsA<AMEOMonsterBase>())
+    {
+        return;
+    }
+
+    AMEOPlayerController* PC = nullptr;
+    if (const APawn* InstigatorPawn = Cast<APawn>(InOutDamagePacket.InstigatorActor))
+    {
+        PC = Cast<AMEOPlayerController>(InstigatorPawn->GetController());
+    }
+
+    // 독립 카메라 구조에서는 전투 캐릭터의 GetController()가 nullptr이므로 폴백 처리
+    if (!PC && GetWorld())
+    {
+        PC = Cast<AMEOPlayerController>(GetWorld()->GetFirstPlayerController());
+    }
+
+    if (PC && PC->IsLocalController())
+    {
+        PC->NotifyMonsterHit(this);
+    }
 }
 
 bool AMEOCharacterBase::IsCharacterDead() const

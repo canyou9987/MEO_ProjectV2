@@ -141,6 +141,7 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|EnhancedInput|Skills")
     TArray<TObjectPtr<UInputAction>> SkillSlotInputActions;
 
+    //  몬스터 타겟 인포 관려 함수
 protected:
     //  자동 접근 후 루팅 시도 핼퍼
     void UpdatePendingInteractMove(float DeltaTime);
@@ -152,6 +153,27 @@ protected:
 
     UPROPERTY()
     float InteractApproachRange = 200.0f;
+
+    //  상단 몬스터 타겟 프레임 우선순위 결정 (호버 -> 최근 타격 4초 -> 보스 고정)
+    AActor* ResolveTargetMonsterForHUD(AActor* HoveredActor, float DeltaTime);
+
+    //  최근 타격한 몬스터 & 남은 유지 시간
+    UPROPERTY()
+    TWeakObjectPtr<AActor> LastHitMonster;
+
+    float LastHitDisplayTimer = 0.0f;
+
+    UPROPERTY(EditDefaultsOnly,Category = "MEO|HUD")
+    float LastHitDisplayDuration = 4.0f;
+
+    //  현재 교전 중인 보스 고정 표시용
+    UPROPERTY()
+    TWeakObjectPtr<AActor> ActiveBossMonster;
+
+public:
+    //  플레이어가 몬스터를 타격했을 때 호출할 API (추후 데미지/피격 이벤트와 연동)
+    UFUNCTION(BlueprintCallable, Category = "MEO|HUD")
+    void NotifyMonsterHit(AActor* HitMonster);
 
 protected:
 	// -------------------------------------------------------------------------
