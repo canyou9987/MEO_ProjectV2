@@ -150,10 +150,12 @@ void AMEOPlayerController::SetupInputComponent()
     {
         EnhancedInputComp->BindAction(IA_DodgeRoll, ETriggerEvent::Started, this, &AMEOPlayerController::RequestDodgeRoll);
     }
+    /*
     if (IA_Interact)
     {
         EnhancedInputComp->BindAction(IA_Interact, ETriggerEvent::Started, this, &AMEOPlayerController::RequestInteract);
     }
+    */
     //  흠 상호작용 키라....흠 좌클릭으로 상호작용을 하는데,문제는 스킬 발사하는 키 마우스 클릭이 들어가서 좌클릭으로 스킬사용도 포함이거든?
     //  그리고 상호작용도 이제,NPC한테 말걸기,상호작용 오브젝트에 좌클릭하기,UI 패널조작,등등이 있을텐데,상호작용 키를 셋팅하는게 맞는지는 검토가 필요
     //  그래서 좌클릭 = RequestInteract이 아니라 LeftClickEvent안에 RequestInteract,HandleSkillSlotInput 등등으로 복합적으로 들어가야 맞지않을까? 생각.
@@ -659,14 +661,22 @@ void AMEOPlayerController::Input_Zoom(const FInputActionValue& Value)
 
 void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
 {
+    AActor* HoveredActor = GetActorUnderCursor();
+
+    //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (추후 상자/포탈 추가 시 인터페이스나 조건 추가<-인터페이스가 맞을듯)
+    if (SlotIndex == 0 && IsValid(HoveredActor) && HoveredActor->IsA<AMEOLootItemActor>())
+    {
+        RequestInteract();
+        return;
+    }
+
     FVector CursorWorldLoc = FVector::ZeroVector;
     if (!GetMouseCursorWorldLocation(CursorWorldLoc) && IsValid(ControlledCombatCharacter))
     {
         CursorWorldLoc = ControlledCombatCharacter->GetActorLocation() + (ControlledCombatCharacter->GetActorForwardVector() * 500.0f);
     }
 
-    // 바닥(Floor)이나 배경 메시는 타겟 액터에서 제외하고 전투 캐릭터만 타겟으로 전달
-    AActor* HoveredActor = GetActorUnderCursor();
+    //  바닥(Floor)이나 배경 메시는 타겟 액터에서 제외하고 전투 캐릭터만 타겟으로 전달
     AActor* CombatTarget = Cast<AMEOCharacterBase>(HoveredActor);
 
     // HoveredActor -> CombatTarget 으로 변경!
