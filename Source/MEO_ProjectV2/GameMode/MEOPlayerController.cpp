@@ -69,6 +69,10 @@ void AMEOPlayerController::PlayerTick(float DeltaTime)
         UpdatePendingInteractMove(DeltaTime);
 
 		AActor* HoverActored = GetActorUnderCursor();
+        if (AMEOHUD* MEOHUD = GetMEOHUD())
+        {
+            MEOHUD->SetTargetMonsterInfo(HoverActored);
+        }
 
 		// TODO: [몬스터 타깃 프레임 및 바닥 아이템 하이라이트 연동 후 구현]
 		// 1. HoveredActor가 AMEOMonsterBase라면 GetMEOHUD()->SetTargetMonsterInfo()를 호출해 화면 상단 HP바를 갱신합니다.

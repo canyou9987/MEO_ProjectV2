@@ -73,6 +73,11 @@ void AMEOHUD::SetTargetMonsterInfo(AActor* TargetMonster)
 
 	//	Affix 태그 UI 갱신은 마법 몬스터 이상만 적용 대상이다.
 	//	일반 몬스터(하수인 제외)는 Affix 태그를 가지지 않는다.(아마도)
+
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        MainHUD->SetTargetMonsterInfo(TargetMonster);
+    }
 }
 
 void AMEOHUD::InitializeMainHUDWidget()

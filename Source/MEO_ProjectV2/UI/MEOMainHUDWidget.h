@@ -15,6 +15,7 @@ class UMEOPassiveTreeWidget;
 class UMEOSkillMenuWidget;
 class UMEOSkillBarWidget;
 class UMEOCharacterSheetWidget;
+class UMEOMonsterInfoWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOMainHUDWidget : public UUserWidget
@@ -31,6 +32,9 @@ public:
     //  단축키(I키 등) 입력 시 해당 패널 위젯 가시성 제어
     UFUNCTION(BlueprintCallable, Category = "MEO|HUD")
     void SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|HUD")
+    void SetTargetMonsterInfo(AActor* TargetMonster);
 
 protected:
     //  좌측 생명력 게이지 & 수치
@@ -70,6 +74,10 @@ protected:
     //  캐릭터 스텟 시트
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOCharacterSheetWidget> CharacterSheetWindowWidget;
+
+    //  타겟 몬스터 인포
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOMonsterInfoWidget> MonsterInfoWidget;
 private:
     UFUNCTION()
     void HandleHealthChanged(float CurrentValue, float MaxValue);

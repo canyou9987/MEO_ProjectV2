@@ -13,6 +13,7 @@
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/UI/MEOSkillBarWidget.h"
 #include "MEO_ProjectV2/UI/MEOCharacterSheetWidget.h"
+#include "MEO_ProjectV2/UI/MEOMonsterInfoWidget.h"
 
 void UMEOMainHUDWidget::NativeConstruct()
 {
@@ -142,6 +143,14 @@ void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bV
         {
             CharacterSheetWindowWidget->RefreshCharacterSheet();
         }
+    }
+}
+
+void UMEOMainHUDWidget::SetTargetMonsterInfo(AActor* TargetMonster)
+{
+    if (MonsterInfoWidget)
+    {
+        MonsterInfoWidget->SetTargetMonster(TargetMonster);
     }
 }
 
