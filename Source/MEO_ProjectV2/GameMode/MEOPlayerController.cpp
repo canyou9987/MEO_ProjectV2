@@ -16,10 +16,11 @@
 #include "InputAction.h"
 #include "MEO_ProjectV2/Character/MEOCharacterBase.h"
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
-#include "GameFramework/Pawn.h"
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/Character/MEOMonsterBase.h"
+#include "MEO_ProjectV2/World/MEOPortalActor.h"
+#include "MEO_ProjectV2/World/MEOMapDeviceActor.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -681,8 +682,14 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
 {
     AActor* HoveredActor = GetActorUnderCursor();
 
+    const bool bIsInteractable = IsValid(HoveredActor) && (
+        HoveredActor->IsA<AMEOLootItemActor>() ||
+        HoveredActor->IsA<AMEOPortalActor>() ||
+        HoveredActor->IsA<AMEOMapDeviceActor>()
+        );
+
     //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (추후 상자/포탈 추가 시 인터페이스나 조건 추가<-인터페이스가 맞을듯)
-    if (SlotIndex == 0 && IsValid(HoveredActor) && HoveredActor->IsA<AMEOLootItemActor>())
+    if (SlotIndex == 0 && bIsInteractable)
     {
         if (IsValid(ControlledCombatCharacter))
         {
@@ -806,6 +813,28 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
         LootActor->TryPickupByPlayer(PlayerChar);
         return;
         //  아이템이 "플레이어야 날 가져가" 하는꼴인가?
+    }
+
+    //  2. 포탈 상호작용 (거리 검증 후 이동)
+    if (AMEOPortalActor* PortalActor = Cast<AMEOPortalActor>(TargetInteractable))
+    {
+        const float Dist2D = FVector::Dist2D(PlayerChar->GetActorLocation(), PortalActor->GetActorLocation());
+        if (Dist2D <= 300.0f)
+        {
+            PortalActor->Interact(this);
+        }
+        return;
+    }
+
+    //  3. 경로석 맵 장치 상호작용 (거리 검증 후 UI 오픈)
+    if (AMEOMapDeviceActor* MapDevice = Cast<AMEOMapDeviceActor>(TargetInteractable))
+    {
+        const float Dist2D = FVector::Dist2D(PlayerChar->GetActorLocation(), MapDevice->GetActorLocation());
+        if (Dist2D <= 300.0f)
+        {
+            MapDevice->Interact(this);
+        }
+        return;
     }
 
 }
