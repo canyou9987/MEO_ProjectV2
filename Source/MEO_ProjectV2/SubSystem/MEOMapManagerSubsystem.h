@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Subsystems/WorldSubsystem.h"
+#include "Subsystems/GameInstanceSubsystem.h"
 #include "MEO_ProjectV2/DataStruct/MEOWorldTypes.h"
 #include "MEOMapManagerSubsystem.generated.h"
 
@@ -12,7 +12,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOMapProgressUpdated, const FMEO
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOPortalCountChanged, int32, RemainingPortals);
 
 UCLASS()
-class MEO_PROJECTV2_API UMEOMapManagerSubsystem : public UWorldSubsystem
+class MEO_PROJECTV2_API UMEOMapManagerSubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
@@ -67,6 +67,14 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOPortalCountChanged OnPortalCountChanged;
+
+    //  새 경로석 세션을 열기 전/은신처 초기화 시 이전 세션 데이터 정리
+    UFUNCTION(BlueprintCallable, Category = "MEO|Map")
+    void ResetSession();
+
+    //  현재 남아있는 포탈 수 조회 (SSOT)
+    UFUNCTION(BlueprintPure, Category = "MEO|Map")
+    int32 GetRemainingPortals() const { return CurrentMapData.RemainingPortals; }
 
 private:
     void SetZoneState(EMEOZoneState NewState);

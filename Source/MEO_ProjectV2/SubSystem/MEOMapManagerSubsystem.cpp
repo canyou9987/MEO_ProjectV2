@@ -147,6 +147,15 @@ FMEOLootGenerationContext UMEOMapManagerSubsystem::BuildLootContextForCurrentZon
     return Context;
 }
 
+void UMEOMapManagerSubsystem::ResetSession()
+{
+    CurrentMapData = FMEOWaystoneMapData();
+    MapProgress = FMEOMapProgressData();
+    SetZoneState(EMEOZoneState::Hub);
+    OnMapProgressUpdated.Broadcast(MapProgress);
+    OnPortalCountChanged.Broadcast(CurrentMapData.RemainingPortals);
+}
+
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)
 {
     if (CurrentZoneState == NewState)

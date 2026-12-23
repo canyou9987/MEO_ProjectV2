@@ -313,7 +313,11 @@ void AMEOMonsterBase::HandleDeath(AActor* KillerActor)
     }
 
     //  1. 맵 매니저 서브시스템에 희귀/보스 몬스터 처치 진행도 보고
-    UMEOMapManagerSubsystem* MapSub = World->GetSubsystem<UMEOMapManagerSubsystem>();
+    UMEOMapManagerSubsystem* MapSub = nullptr;
+    if (UGameInstance* GI = World->GetGameInstance())
+    {
+        MapSub = GI->GetSubsystem<UMEOMapManagerSubsystem>();
+    }
     if (MapSub)
     {
         if (MonsterRarity == EMEOMonseterRarity::Rare)

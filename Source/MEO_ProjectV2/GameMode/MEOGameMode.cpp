@@ -15,6 +15,7 @@
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
+#include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -38,7 +39,7 @@ void AMEOGameMode::InitGame(const FString& MapName, const FString& Options, FStr
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	//	새 맵 인스턴스 시작시 포탈 잔여횟수 초기화
-	RemainingPortalUses = MaxPortal;
+	//RemainingPortalUses = MaxPortal;  // SSOT를 UMEOMapManagerSubsystem으로 이관
 
 	//	그럼 중고 맵 인스턴스는 포탈 잔여 횟수를 어떻게 체크하지?
 	//	은신처 맵과 던전 맵을 왔다갔다 거릴텐데,던전 맵의 인스턴스 정보와 포탈횟수는 어따 저장해 놓는거지?
@@ -205,14 +206,31 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
 
 bool AMEOGameMode::RequestPortalUse(APlayerController* Player)
 {
-	//	유효하지 않은 요청이거나 잔여 포탈 횟수가 0이면 진입 차단
-	if (!IsValid(Player) || RemainingPortalUses <= 0)
+	//	유효하지 않은 요청이면 차단
+	if (!IsValid(Player))
 	{
 		return false;
 	}
 
-	RemainingPortalUses--;
-	return true;
+    UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>();
+    if (!MEOGI)
+    {
+        return false;
+    }
+
+    UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>();
+    if (!MapSub || !MapSub->ConsumePortal())
+    {
+        return false;
+    }
+
+    //  레벨 이동 직전 PlayerState(SSOT) -> GameInstance 캐시/디스크 백업
+    if (AMEOPlayerState* MEOPS = Player->GetPlayerState<AMEOPlayerState>())
+    {
+        MEOGI->SaveCharacterDataToSlot(MEOGI->DefaultSaveSlotName, MEOPS);
+    }
+
+    return true;
 }
 
 void AMEOGameMode::RegisterMonster(AMEOMonsterBase* Monster)
