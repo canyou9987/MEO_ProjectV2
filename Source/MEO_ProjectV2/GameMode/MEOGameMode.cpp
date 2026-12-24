@@ -61,13 +61,45 @@ void AMEOGameMode::BeginPlay()
 {
     Super::BeginPlay();
 
-    //  레벨에 미리 배치된 모든 몬스터의 전리품 드랍 델리게이트 바인딩
-    if (UWorld* World = GetWorld())
+    UWorld* World = GetWorld();
+    if (!World)
     {
+        return;
+    }
 
-        for (TActorIterator<AMEOMonsterBase> It(World); It; ++It)
+    int32 RareCount = 0;
+    bool bHasBoss = false;
+
+    for (TActorIterator<AMEOMonsterBase> It(World); It; ++It)
+    {
+        AMEOMonsterBase* Monster = *It;
+        RegisterMonster(Monster);
+
+        if (IsValid(Monster) && !Monster->IsCharacterDead())
         {
-            RegisterMonster(*It);
+            const EMEOMonsterRarity Rarity = Monster->GetMonsterRarity();
+            if (Rarity == EMEOMonsterRarity::Rare)
+            {
+                RareCount++;
+            }
+            else if (Rarity == EMEOMonsterRarity::UniqueBoss)
+            {
+                bHasBoss = true;
+            }
+        }
+    }
+
+    //  전투맵 세션이 활성 상태일 때만 목표 몬스터 등록
+    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            const EMEOZoneState State = MapSub->GetCurrentZoneState();
+            if (State == EMEOZoneState::Inprogress || State == EMEOZoneState::BossEncounter)
+            {
+                MapSub->RegisterMapObjectives(RareCount, bHasBoss);
+                UE_LOG(LogTemp, Warning, TEXT("[MapObj] 등록 완료 - Rare = %d, HasBoss = %d"), RareCount, bHasBoss ? 1 : 0);
+            }
         }
     }
 }
@@ -122,15 +154,24 @@ void AMEOGameMode::HandlePlayerDeath(AController* VictimController, AActor* Kill
 		CameraPawn->OnTargetCharacterDied();
 	}
 
-	// 2. TODO: [경험치/사망 페널티 서브시스템 연동]
-	// 현재 지역 레벨(CurrentAreaLevel) 기준 경험치 차감 연산 수행
-	(void)Killer;
-
-	//	플레이어가 조종하는 캐릭터가 죽으면
-	//	해야하는 일들을 정리하고 관리하는곳
-	//	어찌보면 소멸자 역활을 하는건가?
-	//	그럼 몬스터가 죽으면 관리는 누가해주지?안해줘도 되나?지 알아서 하나?
-	
+    //  2.활성 전투맵 세션이면 포탈 1회 차감 (0 도달 시 Failed 전환)
+    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            const EMEOZoneState State = MapSub->GetCurrentZoneState();
+            if (State == EMEOZoneState::Inprogress || State == EMEOZoneState::BossEncounter)
+            {
+                MapSub->ConsumePortal();
+                UE_LOG(LogTemp, Warning, TEXT("[MapDeath] 포탈 차감 - Remain=%d | State=%d"),
+                    MapSub->GetRemainingPortals(),
+                    static_cast<int32>(MapSub->GetCurrentZoneState()));
+            }
+        }
+    }
+    // TODO: [경험치/사망 페널티 서브시스템 연동]
+    // 현재 지역 레벨(CurrentAreaLevel) 기준 경험치 차감 연산 수행
+    (void)Killer;
 }
 
 void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
@@ -243,15 +284,51 @@ void AMEOGameMode::RegisterMonster(AMEOMonsterBase* Monster)
 
     //  ? 여기서 처음 레지스트리 등록하는거 아닌가? 근데 RemoveDynamic을한다?
     //  안전장치인가? 혹시 캐시나 데이터 찌꺼기가 남아서 안전하게 새로 등록하는건가?
+    /*
+    중복 바인딩 방지용 안전장치입니다. 같은 몬스터를 실수로 두 번 등록해도 이벤트가 2번 호출되지 않게 해줍니다.
+    */
 }
 
 void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
 {
     UWorld* World = GetWorld();
-    if (!World || DroppedItems.IsEmpty())
+    if (!World)
     {
         return;
     }
+
+    //  1. 드랍 유무와 관계없이 먼저 맵 클리어 목표 차감
+    if (IsValid(DeadMonster))
+    {
+        if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+        {
+            if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+            {
+                const EMEOMonsterRarity Rarirty = DeadMonster->GetMonsterRarity();
+                if (Rarirty == EMEOMonsterRarity::Rare)
+                {
+                    MapSub->NotifyRareMonsterKilled();
+                }
+                else if (Rarirty == EMEOMonsterRarity::UniqueBoss)
+                {
+                    MapSub->NotifyMapBossDefeated();
+                }
+
+                UE_LOG(LogTemp, Warning, TEXT("[MapObj] 처치 반영 - State=%d | RemainRare=%d | BossDead=%d"),
+                    static_cast<int32>(MapSub->GetCurrentZoneState()),
+                    MapSub->GetMapProgress().RemainingRareMonsters,
+                    MapSub->GetMapProgress().bBossDefeated ? 1 : 0);
+
+            }
+        }
+    }
+
+    //  2.드랍 유무가 없다면 여기서 종료
+    if (DroppedItems.IsEmpty())
+    {
+        return;
+    }
+
 
     UClass* SpawnClass = LootItemActorClass ? LootItemActorClass.Get() : AMEOLootItemActor::StaticClass();
 

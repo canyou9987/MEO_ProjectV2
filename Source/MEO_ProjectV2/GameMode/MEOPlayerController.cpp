@@ -1321,7 +1321,7 @@ AActor* AMEOPlayerController::ResolveTargetMonsterForHUD(AActor* HoveredActor, f
     {
         if (!HoveredMonster->IsCharacterDead())
         {
-            if (HoveredMonster->GetMonsterRarity() == EMEOMonseterRarity::UniqueBoss)
+            if (HoveredMonster->GetMonsterRarity() == EMEOMonsterRarity::UniqueBoss)
             {
                 ActiveBossMonster = HoveredMonster;
             }
@@ -1356,7 +1356,7 @@ void AMEOPlayerController::NotifyMonsterHit(AActor* HitMonster)
     LastHitMonster = Monster;
     LastHitDisplayTimer = LastHitDisplayDuration;
 
-    if (Monster->GetMonsterRarity() == EMEOMonseterRarity::UniqueBoss)
+    if (Monster->GetMonsterRarity() == EMEOMonsterRarity::UniqueBoss)
     {
         ActiveBossMonster = Monster;
     }

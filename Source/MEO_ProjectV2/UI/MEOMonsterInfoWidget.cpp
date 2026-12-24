@@ -54,15 +54,15 @@ void UMEOMonsterInfoWidget::SetTargetMonster(AActor* TargetMonster)
 
         switch (Monster->GetMonsterRarity())
         {
-        case EMEOMonseterRarity::Magic:
+        case EMEOMonsterRarity::Magic:
             RarirtyLabel = FText::FromString(TEXT("Magic"));
             RarirtyColor = FLinearColor(0.35f, 0.55f, 1.0f);
             break;
-        case EMEOMonseterRarity::Rare:
+        case EMEOMonsterRarity::Rare:
             RarirtyLabel = FText::FromString(TEXT("Rare"));
             RarirtyColor = FLinearColor(1.0f, 0.85f, 0.2f);
             break;
-        case EMEOMonseterRarity::UniqueBoss:
+        case EMEOMonsterRarity::UniqueBoss:
             RarirtyLabel = FText::FromString(TEXT("Boss"));
             RarirtyColor = FLinearColor(1.0f, 0.4f, 0.15f);
             break;

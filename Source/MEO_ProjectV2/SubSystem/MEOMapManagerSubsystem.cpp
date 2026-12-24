@@ -44,6 +44,9 @@ bool UMEOMapManagerSubsystem::InitializeWaystoneSession(const FMEOInventoryItemI
     }
 
     MapProgress = FMEOMapProgressData();    //  이게 무슨말이지? 그냥 초기화 빈데이터로 초기화 한다는말인가?
+    /*
+    네, 맞습니다. 새 경로석 세션을 열 때 이전 맵의 희귀 몬스터 수·보스 처치 여부 같은 찌꺼기를 기본값(0/false)으로 초기화하는 코드입니다.
+    */
     SetZoneState(EMEOZoneState::Inprogress);
     OnPortalCountChanged.Broadcast(CurrentMapData.RemainingPortals);
 

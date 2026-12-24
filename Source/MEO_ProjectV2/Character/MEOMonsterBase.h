@@ -22,7 +22,7 @@ enum class EMEOCharacterFaction : uint8
 
 //  몬스터 등급 구분 (스탯 스케일링, 맵 클리어 조건 및 루트 드랍 희귀도 가중치 연동)
 UENUM(BlueprintType)
-enum class EMEOMonseterRarity : uint8
+enum class EMEOMonsterRarity : uint8
 {
     Normal,
     Magic,
@@ -58,7 +58,7 @@ public:
 
     //  몬스터 레벨 및 등급에 맞춰 기본 스탯과 스킬 소켓을 초기화
     UFUNCTION(BlueprintCallable, Category = "MEO|Monster")
-    virtual void InitializeMonster(int32 InMonsterLevel, EMEOMonseterRarity InRarity);
+    virtual void InitializeMonster(int32 InMonsterLevel, EMEOMonsterRarity InRarity);
 
     //  감지 반경(AggroRadius) 내 가장 가까운 살아있는 플레이어 탐색
     UFUNCTION(BlueprintCallable, Category = "MEO|MonsterAI")
@@ -78,7 +78,7 @@ public:
     EMEOCharacterFaction GetFaction() const { return Faction; }
 
     UFUNCTION(BlueprintPure, Category = "MEO|Monster")
-    EMEOMonseterRarity GetMonsterRarity() const { return MonsterRarity; }
+    EMEOMonsterRarity GetMonsterRarity() const { return MonsterRarity; }
 
     UFUNCTION(BlueprintPure, Category = "MEO|Monster")
     int32 GetMonsterLevel() const { return MonsterLevel; }
@@ -117,7 +117,7 @@ protected:
     EMEOCharacterFaction Faction = EMEOCharacterFaction::Enemy;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Monster")
-    EMEOMonseterRarity MonsterRarity = EMEOMonseterRarity::Normal;
+    EMEOMonsterRarity MonsterRarity = EMEOMonsterRarity::Normal;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Monster")
     int32 MonsterLevel = 1;

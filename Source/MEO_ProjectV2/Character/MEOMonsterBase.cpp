@@ -45,7 +45,7 @@ void AMEOMonsterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
-void AMEOMonsterBase::InitializeMonster(int32 InMonsterLevel, EMEOMonseterRarity InRarity)
+void AMEOMonsterBase::InitializeMonster(int32 InMonsterLevel, EMEOMonsterRarity InRarity)
 {
     if (!HasAuthority())
     {
@@ -62,17 +62,17 @@ void AMEOMonsterBase::InitializeMonster(int32 InMonsterLevel, EMEOMonseterRarity
 
     switch (MonsterRarity)  //  <- 등급별 능력치 뻥튀기?,등급별로 몬스터 속성(예시: 추가 화염 피해,화염 저항,추가 투사체 등등)은 어디서 붙이지?
     {
-    case EMEOMonseterRarity::Magic:
+    case EMEOMonsterRarity::Magic:
         HealthMultiplier = 1.8f;
         ArmorMultiplier = 1.3f;
         BaseElementalRes = 0.15f;
         break;
-    case EMEOMonseterRarity::Rare:
+    case EMEOMonsterRarity::Rare:
         HealthMultiplier = 4.0f;
         ArmorMultiplier = 2.0f;
         BaseElementalRes = 0.30f;
         break;
-    case EMEOMonseterRarity::UniqueBoss:
+    case EMEOMonsterRarity::UniqueBoss:
         HealthMultiplier = 12.0f;
         ArmorMultiplier = 3.0;
         BaseElementalRes = 0.45f;
@@ -320,11 +320,11 @@ void AMEOMonsterBase::HandleDeath(AActor* KillerActor)
     }
     if (MapSub)
     {
-        if (MonsterRarity == EMEOMonseterRarity::Rare)
+        if (MonsterRarity == EMEOMonsterRarity::Rare)
         {
             MapSub->NotifyRareMonsterKilled();
         }
-        else if (MonsterRarity == EMEOMonseterRarity::UniqueBoss)
+        else if (MonsterRarity == EMEOMonsterRarity::UniqueBoss)
         {
             MapSub->NotifyMapBossDefeated();
         }
@@ -348,16 +348,16 @@ void AMEOMonsterBase::HandleDeath(AActor* KillerActor)
 
             //  등급별 드랍 수량/희귀도 보정 추가
             int32 BaseRolls = 1;
-            if (MonsterRarity == EMEOMonseterRarity::Magic)
+            if (MonsterRarity == EMEOMonsterRarity::Magic)
             {
                 KillerIIR += 0.5f;
             }
-            else if (MonsterRarity == EMEOMonseterRarity::Rare)
+            else if (MonsterRarity == EMEOMonsterRarity::Rare)
             {
                 BaseRolls = 2;
                 KillerIIR += 1.5f;
             }
-            else if (MonsterRarity == EMEOMonseterRarity::UniqueBoss)
+            else if (MonsterRarity == EMEOMonsterRarity::UniqueBoss)
             {
                 BaseRolls = 4;
                 KillerIIR += 3.0f;
