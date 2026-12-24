@@ -301,6 +301,16 @@ struct FMEOItemBaseRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Implicit", meta = (EditCondition = "!bIsCurrency"))
     TArray<FMEOItemModifierInstance> ImplicitModifiers;
 
+    //  --- 경로석(Waystone) 정보    ---
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Waystone")
+    bool bIsWaystone = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Waystone", meta = (EditCondition = "bIsWaystone",ClampMin = "1", ClampMax = "16"))
+    int32 WaystoneTier = 1;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ItemBase|Waystone", meta = (EditCondition = "bIsWaystone"))
+    FName TargetMapLevelName = FName("L_CombatMap");
+
     bool HasItemTagPrefix(const FString& Prefix) const
     {
         for (const FGameplayTag& Tag : ItemTags)
@@ -329,6 +339,8 @@ struct FMEOItemBaseRow : public FTableRowBase
     //  뭐 힘,민첩,지능 도 딱히 어디다가 적은 기억이....?
     //  아 그 요구치도 필요한데?,그 장착 레벨 제한과 힘이나 민첩 같은?
     //  아직 뭐가 많이 안되있긴 하네;;
+
+    bool IsWayStoneBase() const { return bIsWaystone || HasItemTagPrefix(TEXT("Item.Waystone")); }
 };
 
 //  패시브 스킬 노드 등급 분류

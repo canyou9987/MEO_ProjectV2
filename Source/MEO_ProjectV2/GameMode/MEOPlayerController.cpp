@@ -21,6 +21,8 @@
 #include "MEO_ProjectV2/Character/MEOMonsterBase.h"
 #include "MEO_ProjectV2/World/MEOPortalActor.h"
 #include "MEO_ProjectV2/World/MEOMapDeviceActor.h"
+#include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
+#include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -635,6 +637,87 @@ void AMEOPlayerController::Server_RequestUnsocketGemToInventory_Implementation(i
 }
 
 
+void AMEOPlayerController::Server_ActivateMapDevice_Implementation(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    //  거리 검증
+    if (FVector::Dist2D(PlayerChar->GetActorLocation(), MapDevice->GetActorLocation()) > 350.0f)
+    {
+        return;
+    }
+
+    //UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>();   //  PlayerChar->GetInventoryComponent()랑 같은거 아닌가?
+    //  AMEOPlayerCharacter에 GetInventoryComponent()가 이미 있다면 그걸 호출하는 게 조금 더 깔끔하고 빠르다.
+    UMEOInventoryComponent* InvComp = PlayerChar->GetInventoryComponent();
+    UMEOGameInstance* GI = GetGameInstance<UMEOGameInstance>();
+    if (!InvComp || !GI || !InvComp->GetItemBaseDataTable())
+    {
+        return;
+    }
+
+    UMEOMapManagerSubsystem* MapSub = GI->GetSubsystem<UMEOMapManagerSubsystem>();
+    if (!MapSub)
+    {
+        return;
+    }
+
+    //  1.  인벤토리에서 경로석 인스턴스 탐색
+    const FMEOInventoryItemInstance* FoundItem = InvComp->GetInventoryItems().FindByPredicate(
+        [&WaystoneInstanceId](const FMEOInventoryItemInstance& Entry)
+        {
+            return Entry.IsValid() && Entry.InstanceId == WaystoneInstanceId;   //  인벤토리에서 찾은 아이템 아이디가 경로석 아이템 아이디인가?
+        }
+    );
+    if (!FoundItem)
+    {
+        return;
+    }
+
+    const FMEOItemBaseRow* BaseRow = InvComp->GetItemBaseDataTable()->FindRow<FMEOItemBaseRow>(
+        FoundItem->ItemBaseRowName, TEXT("ActivateMapDevice")
+    );
+    if (!BaseRow || !BaseRow->IsWayStoneBase())
+    {
+        return;
+    }
+
+    //  2. 모디파이어(접사) 수에 따라 포탈 수 조정 가능 (기본 6개,최소 1개)
+    const int32 InitalPortals = FMath::Max(1, 6 - FMath::Max(0, FoundItem->Modifiers.Num() - 2));
+    //  ?   2를 왜빼는거지?모디파이어 최대 갯수가 6개 아닌가? 그럼 최대 로 박았을때 Max(1,2)가 될려고 하는건가?
+    //  ->(포탈 수 공식 6 - max(0, Modifiers.Num() - 2)는 테스트용 예시입니다. 접사가 0~2개면 6포탈, 6개면 2포탈, 7개 이상이면 1포탈로 줄어들게 해두었습니다.)
+    //  라고 하네요.
+    const FName TargetMap = BaseRow->TargetMapLevelName.IsNone() ? FName("L_CombatMap") : BaseRow->TargetMapLevelName;
+
+    //  3. 이전 세션 정리 후 신규 경로석 세션 초기화
+    MapSub->ResetSession();
+    if (!MapSub->InitializeWaystoneSession(*FoundItem, TargetMap, BaseRow->WaystoneTier, InitalPortals))
+    {
+        return;
+    }
+
+    //  4. 인벤토리에서 경로석 소모
+    FMEOInventoryItemInstance ConsumedWaystone;
+    if (!InvComp->ConsumeItemByInstanceId(WaystoneInstanceId, ConsumedWaystone))
+    {
+        MapSub->ResetSession();
+        return;
+    }
+
+    //  5. 장치 주변 원형 포탈 스폰
+    MapDevice->SpawnCircularPortals(TargetMap, InitalPortals);
+
+}
+
+bool AMEOPlayerController::Server_ActivateMapDevice_Validate(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId)
+{
+    return IsValid(MapDevice) && WaystoneInstanceId.IsValid();
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // Input_Move() 안에서 CurrentMoveAxis가 입력되면 즉시 취소
@@ -1052,6 +1135,15 @@ void AMEOPlayerController::RequestUnsocketGemToInventory(int32 SkillSlotIndex, i
 {
     if (SkillSlotIndex < 0 || SkillSlotIndex>8)return;
     Server_RequestUnsocketGemToInventory(SkillSlotIndex,SupportSocketIndex);
+}
+void AMEOPlayerController::RequestActivateMapDevice(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId)
+{
+    if (!IsValid(MapDevice) || !WaystoneInstanceId.IsValid())
+    {
+        return;
+    }
+
+    Server_ActivateMapDevice(MapDevice, WaystoneInstanceId);
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {

@@ -10,6 +10,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Button.h"
 #include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
+#include "MEOMapDeviceWidget.h"
 
 void UMEOInventoryWidget::BindToInventoryComponent(UMEOInventoryComponent* InInventoryComp)
 {

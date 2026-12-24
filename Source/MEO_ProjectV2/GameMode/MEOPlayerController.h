@@ -12,6 +12,7 @@ class AMEOCameraPawn;
 class AMEOHUD;
 class UInputMappingContext;
 class UInputAction;
+class AMEOMapDeviceActor;
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOPlayerController : public APlayerController
@@ -101,6 +102,10 @@ public:
     //  SupportSocketIndex == -1 이면 액티브 젬 해제, >= 0이면 해당 보조 젬 해제
     UFUNCTION(BlueprintCallable, Category = "MEO|Skill")
     void RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex = -1);
+
+    //  맵 디바이스 사용 요청
+    UFUNCTION(BlueprintCallable, Category = "MEO|MapDevice")
+    void RequestActivateMapDevice(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId);
 
 protected:
     // -------------------------------------------------------------------------
@@ -242,6 +247,9 @@ protected:
 
     UFUNCTION(Server, Reliable, WithValidation)
     void Server_RequestUnsocketGemToInventory(int32 SkillSlotIndex, int32 SupportSocketIndex);
+
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_ActivateMapDevice(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId);
 
 private:
 	// -------------------------------------------------------------------------
