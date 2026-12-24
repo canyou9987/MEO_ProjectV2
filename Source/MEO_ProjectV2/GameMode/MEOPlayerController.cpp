@@ -774,6 +774,10 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
     //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (추후 상자/포탈 추가 시 인터페이스나 조건 추가<-인터페이스가 맞을듯)
     if (SlotIndex == 0 && bIsInteractable)
     {
+        //UE_LOG(LogTemp, Warning, TEXT("[Click] Hovered=%s | IsInteractable=%d"),
+        //    HoveredActor ? *HoveredActor->GetName() : TEXT("NULL"),
+        //    bIsInteractable ? 1 : 0);
+
         if (IsValid(ControlledCombatCharacter))
         {
             const float Dist2D = FVector::Dist2D(
@@ -884,11 +888,17 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
 	//	상호작용을 하더라도 각각의 조건이 맞지 않는다면 행동이 취소되어야만 한다.
 	//	상호작용은 좌클릭으로 진행하며 우선권이 제일높다.
 
+
     AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
     if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
     {
         return;
     }
+
+    //UE_LOG(LogTemp, Warning, TEXT("[InteractRPC] Target=%s | Dist2D=%.1f"),
+    //    TargetInteractable ? *TargetInteractable->GetName() : TEXT("NULL"),
+    //    PlayerChar && TargetInteractable ? FVector::Dist2D(PlayerChar->GetActorLocation(), TargetInteractable->GetActorLocation()) : -1.0f);
+
 
     //  1.월드 바닥에 전리품 액터 루팅 처리 (내부에서 서버 거리 검증 + 인벤토리 빈 슬룻  삽입 수행)
     if (AMEOLootItemActor* LootActor = Cast<AMEOLootItemActor>(TargetInteractable))

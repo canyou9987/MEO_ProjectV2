@@ -35,6 +35,9 @@ bool AMEOPortalActor::Interact(APlayerController* Interactor)
         return false;
     }
 
+    //UE_LOG(LogTemp, Warning, TEXT("[Portal] Interact 호출됨. Target=%s, Consume=%d"),
+    //    *TargetLevelName.ToString(), bConsumePortalOnEnter ? 1 : 0);
+
     if (bConsumePortalOnEnter)
     {
         //  전투맵 입장: 포탈 1회 차감 + PlayerState 백업 (MEOGameMode::RequestPortalUse 내부 처리)
@@ -42,6 +45,7 @@ bool AMEOPortalActor::Interact(APlayerController* Interactor)
         {
             if (!GM->RequestPortalUse(Interactor))
             {
+                //UE_LOG(LogTemp, Error, TEXT("[Portal] RequestPortalUse 반환값 false!"));
                 return false;
             }
         }
