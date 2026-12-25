@@ -38,27 +38,24 @@ bool AMEOPortalActor::Interact(APlayerController* Interactor)
     //UE_LOG(LogTemp, Warning, TEXT("[Portal] Interact 호출됨. Target=%s, Consume=%d"),
     //    *TargetLevelName.ToString(), bConsumePortalOnEnter ? 1 : 0);
 
-    if (bConsumePortalOnEnter)
+    if (AMEOGameMode* GM = World->GetAuthGameMode<AMEOGameMode>())
     {
-        //  전투맵 입장: 포탈 1회 차감 + PlayerState 백업 (MEOGameMode::RequestPortalUse 내부 처리)
-        if (AMEOGameMode* GM = World->GetAuthGameMode<AMEOGameMode>())
+        if (bConsumePortalOnEnter)
         {
             if (!GM->RequestPortalUse(Interactor))
             {
-                //UE_LOG(LogTemp, Error, TEXT("[Portal] RequestPortalUse 반환값 false!"));
                 return false;
             }
         }
+
+        //  입장/복귀 여부와 무관 하게 OpenLevel 직전 항상 최신 캐릭터 상태 회수 + 저장
+        GM->SavePlayerProgressBeforeTravel(Interactor);
     }
-    else
+    else if (UMEOGameInstance* GI = World->GetGameInstance<UMEOGameInstance>())
     {
-        //  은신처 복귀 : 포탈 차감 없이 현재 PlayerState만 GameInstance/디스크 백업
-        if (UMEOGameInstance* GI = World->GetGameInstance<UMEOGameInstance>())
+        if (AMEOPlayerState* PS = Interactor->GetPlayerState<AMEOPlayerState>())
         {
-            if (AMEOPlayerState* PS = Interactor->GetPlayerState<AMEOPlayerState>())
-            {
-                GI->SaveCharacterDataToSlot(GI->DefaultSaveSlotName, PS);
-            }
+            GI->SaveCharacterDataToSlot(GI->DefaultSaveSlotName, PS);
         }
     }
 

@@ -709,6 +709,9 @@ void UMEOSkillComponent::RestoreSkillsFromSave(const TArray<FMEOSocketedSkillIns
         SyncMetaTriggerBindingsForSlot(Entry.SkillSlotIndex);
         OnSkillSlotUpdated.Broadcast(Entry.SkillSlotIndex);
     }
+
+    UE_LOG(LogTemp, Warning, TEXT("[SkillRestore] In=%d | Restored=%d"),
+        InSavedSkills.Num(), SocketedSkills.Num());
 }
 
 bool UMEOSkillComponent::GetSocketedSkillAtSlot(int32 SkillSlotIndex, FMEOSocketedSkillInstance& OutSkillInstance) const

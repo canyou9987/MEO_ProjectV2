@@ -478,13 +478,35 @@ void UMEOInventoryComponent::RestoreInventoryFromSave(TArray<FMEOInventoryItemIn
         return;
     }
 
-    InventoryItems = InInventory;
+    InventoryItems.Empty();
     EquippedItemsMap = InEquipment;
+
+    //  1. 이미 유효한 격자 좌표를 가진 기존 세이브 아이템 먼저 복원
+    TArray<FMEOInventoryItemInstance> ItemNeddingPlacement;
+    for (const FMEOInventoryItemInstance& Item : InInventory)
+    {
+        if (Item.GridPosition.X >= 0 && Item.GridPosition.Y >= 0)
+        {
+            InventoryItems.Add(Item);
+        }
+        else
+        {
+            ItemNeddingPlacement.Add(Item);
+        }
+    }
+
+    //  2. (-1,-1)로 들어온 신규 시작 아이템은 TryAddItem으로 빈 칸 자동 배치
+    for (FMEOInventoryItemInstance& NewItem : ItemNeddingPlacement)
+    {
+        TryAddItem(NewItem);
+    }
 
     SyncEquippedMapToReplicatedArray();
     NotifyStatsRecalculation();
 
     OnInventoryUpdated.Broadcast();
+    UE_LOG(LogTemp, Warning, TEXT("[InvRestore] InInv=%d | FinalInventoryItems=%d"),
+        InInventory.Num(), InventoryItems.Num());
 }
 
 void UMEOInventoryComponent::SetItemDataTables(UDataTable* InItemBaseDataTable, UDataTable* InAffixDataTable)

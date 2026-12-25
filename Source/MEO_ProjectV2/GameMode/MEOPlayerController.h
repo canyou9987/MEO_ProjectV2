@@ -13,6 +13,7 @@ class AMEOHUD;
 class UInputMappingContext;
 class UInputAction;
 class AMEOMapDeviceActor;
+class AMEOPlayerCharacter;
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOPlayerController : public APlayerController
@@ -302,4 +303,7 @@ public:
 	// -------------------------------------------------------------------------
 	UFUNCTION(BlueprintPure, Category = "MEO|Camera")
 	AMEOCameraPawn* GetControlledCameraPawn() { return ControlledCameraPawn;  }
+
+    UFUNCTION(BlueprintPure, Category = "MEO|Character")
+    APawn* GetControlledCombatCharacter() { return ControlledCombatCharacter; }
 };

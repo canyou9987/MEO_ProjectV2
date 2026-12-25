@@ -123,6 +123,14 @@ void AMEOPlayerCharacter::BeginPlay()
         {
             InitializeFromPlayerState(PS);
         }
+
+        if (StatComponent && InventoryComponent && PassiveTreeComponent)
+        {
+            StatComponent->RecalculateAllStats(
+                InventoryComponent->GetEquippedItemsMap(),
+                PassiveTreeComponent->GetActivePassiveNodes()
+            );
+        }
     }
 
 }
@@ -165,6 +173,16 @@ void AMEOPlayerCharacter::InitializeFromPlayerState(AMEOPlayerState* InPlayerSta
     if (!HasAuthority() || !IsValid(InPlayerState))
     {
         return;
+    }
+
+    // BeginPlay보다 먼저 호출되는 경우를 대비해 컴포넌트 포인터 먼저 확보
+    if (!StatComponent)
+    {
+        StatComponent = FindComponentByClass<UMEOStatComponent>();
+    }
+    if (!SkillComponent)
+    {
+        SkillComponent = FindComponentByClass<UMEOSkillComponent>();
     }
 
     //  1. 인벤토리 및 장착 장비 복원 (RestoreInventoryFromSave가 비상수 참조를 받으므로 로컬 복사본 전달)
@@ -212,6 +230,16 @@ void AMEOPlayerCharacter::BackupStateToPlayerState()
     AMEOPlayerState* PS = GetPlayerState<AMEOPlayerState>();
     if (!IsValid(PS))
     {
+        //  독립 카메라 구조 대응: Owenr(PlayerController)를 통해 PlayerState 조회
+        if (AController* OwnerController = Cast<AController>(GetOwner()))
+        {
+            PS = OwnerController->GetPlayerState<AMEOPlayerState>();
+        }
+    }
+
+    if (!IsValid(PS))
+    {
+        UE_LOG(LogTemp, Error, TEXT("[Persistence] BackupStateToPlayerState 실패: PlayerState를 찾을 수 없음"));
         return;
     }
 
@@ -425,6 +453,9 @@ void AMEOPlayerCharacter::HandleWeaponSetSwapped(int32 NewWeaponSetIndex)
             PassiveTreeComponent->GetActivePassiveNodes()
         );
     }
+
+    BackupStateToPlayerState();
+    //  무기 스왑 시에도 백업.
 
     // Handle 자체가 지금 당장 할게 없어서 이렇게 많이 빈건가??
     // 심지어 다이나믹으로 연결되서 밖에서 브로드케스트 되면 여기로 뭔가 할려고 했던건데?

@@ -134,6 +134,26 @@ void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
         MEOPS->CommonPassiveNodes.Add(StartingPassiveNodeId);                                       //  스타팅 포인트(5점) 제공
         MEOPS->LevelData.UnspentPassivePoints = FMath::Max(0, StartingCommonPassivePoints);         //  사용되지 않는 포인트 제공 (스타팅 만큼) <- 신규 일시
         MEOPS->LevelData.WeaponSetPassivePoints = FMath::Max(0, StartingWeaponSetPassivePoints);    //  무기 세트 포인트(1점)도 제공   신규가 아닐 경우는 위에있음
+
+        for (const FName& RowName : StartingItemRowNames)
+        {
+            if (RowName.IsNone())
+            {
+                continue;
+            }
+
+            FMEOInventoryItemInstance StarterItem;
+            StarterItem.InstanceId = FGuid::NewGuid();
+            StarterItem.ItemBaseRowName = RowName;
+            StarterItem.ItemLevel = 1;
+            StarterItem.StackCount = 1;
+            StarterItem.GridPosition = FIntPoint(-1, -1);   //  복원 시 빈 칸 자동 배치
+
+            MEOPS->MainInventoryData.Add(StarterItem);
+
+            UE_LOG(LogTemp, Warning, TEXT("[StartingItems] Added=%d | TotalMainInv=%d"),
+                StartingItemRowNames.Num(), MEOPS->MainInventoryData.Num());
+        }
     }
 
 	//	2. 실제 전투 캐릭터 액터 스폰 및 카메라,HUD 바인딩
@@ -287,6 +307,36 @@ void AMEOGameMode::RegisterMonster(AMEOMonsterBase* Monster)
     /*
     중복 바인딩 방지용 안전장치입니다. 같은 몬스터를 실수로 두 번 등록해도 이벤트가 2번 호출되지 않게 해줍니다.
     */
+}
+
+void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
+{
+    if (!IsValid(Player))
+    {
+        return;
+    }
+
+    //  1.  캐릭터 컴포넌트 최신 상태를 PlayerState(SSOT)로 회수
+    if (AMEOPlayerController* MEOPC = Cast<AMEOPlayerController>(Player))
+    {
+        if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(MEOPC->GetControlledCombatCharacter()))
+        {
+            PlayerChar->BackupStateToPlayerState();
+        }
+    }
+
+    //  2.  PlayerState -> GameInstance 캐시/디스크 저장
+    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (AMEOPlayerState* MEOPS = Player->GetPlayerState<AMEOPlayerState>())
+        {
+            MEOGI->SaveCharacterDataToSlot(MEOGI->DefaultSaveSlotName, MEOPS);
+            UE_LOG(LogTemp, Warning, TEXT("[Persistence] 레벨 이동 전 저장 완료 - Inv=%d | Equip=%d | Skills=%d"),
+                MEOPS->MainInventoryData.Num(),
+                MEOPS->EquippedItemsData.Num(),
+                MEOPS->EquippedSkillsData.Num());
+        }
+    }
 }
 
 void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)

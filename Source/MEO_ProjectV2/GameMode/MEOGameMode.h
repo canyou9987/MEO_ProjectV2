@@ -39,6 +39,10 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
     void RegisterMonster(AMEOMonsterBase* Monster);
 
+    //  레벨 이동 직전 캐릭터 최시 상태 -> PlayerState 회수 -> GameInstance/디스크 저장
+    UFUNCTION(BlueprintCallable, Category = "Portal System")
+    void SavePlayerProgressBeforeTravel(APlayerController* Player);
+
     //  외부에서 GameMode의 데이터 테이블 가져오기 위한 Getter
     UDataTable* GetItemBaseDataTable() const { return ItemBaseDataTable; }
 
@@ -95,5 +99,9 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PassiveTree")
     int32 StartingWeaponSetPassivePoints = 2;
+
+    //  신규 캐릭터(세이브 없음) 최초 접속 시 지급할 시작 아이템 RowName 목록
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StartingItems")
+    TArray<FName> StartingItemRowNames;
 
 };
