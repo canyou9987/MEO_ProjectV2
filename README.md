@@ -48,7 +48,7 @@ Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오�
 * **[Layer 3 (3부): 패시브 스킬 트리 및 Dual Spec 분기 컴포넌트 명세](./Docs/Layer_3_(3부)_패시브_스킬_트리_및_Dual_Spec_분기_컴포넌트_명세.md)**
   * `UMEOPassiveTreeComponent`: 데이터 테이블 기반 무방향 그래프 패시브 트리 및 Dual Spec(공용 0번 / 무기 세트 1·2번) 독립 포인트 배분
   * 노드 환불 시 트리 중간 단절을 차단하는 BFS(너비 우선 탐색) 그래프 연결성 검증 및 `UMEOStatComponent` 스탯 재계산 동기화
-* **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_명세.md)**
+* **[Layer 3 (4부): 액티브·보조 젬 소켓 및 스킬 시전 파이프라인 컴포넌트 명세](./Docs/Layer_3_(4부)_액티브_보조_젬_소켓_및_스킬_시전_파이프라인_컴포넌트_명세.md)**
   * `UMEOSkillComponent`: 액티브 스킬(0~8번 슬롯) 및 직렬 보조 젬(최대 5링크) 소켓 관리, 동적 유효 태그 합집합 호환성 검증
   * 쿨타임·자원·정신력(Spirit) 오라 토글 결제, 공격(`Attack`)/주문(`Spell`) 분기 데미지 패킷 조립 및 메타 트리거 동기화
 * **[Layer 3 (5부): C++ UMG UI 아키텍처 및 데이터·이벤트 파이프라인 명세](./Docs/Layer_3_C++_UMG_UI_아키텍처,_데이터·이벤트_파이프라인,트러블슈팅.md)**
@@ -150,6 +150,12 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`IA_Skill` 입력 정리 (단축키 7칸 / 스킬 메뉴 9칸):** `IMC_MEODefault`를 `IA_Skill_0~6`(`LMB`/`MMB`/`RMB`/`Q`/`E`/`R`/`F`)으로 정리하고, `WBP_SkillBar`의 7~8번 슬롯은 `BindWidget` 안전성을 위해 `Collapsed` 처리
   * **상단 중앙 몬스터 타겟 프레임(`UMEOMonsterInfoWidget`) 구현:** 등급별 색상·이름/레벨·HP/ES 실시간 바를 분리하고, **마우스 호버 → 최근 타격 대상(4초 유지) → 보스(`UniqueBoss`) 고정** 우선순위 로직(`ResolveTargetMonsterForHUD`) 연동
   * **중복 타격 및 독립 카메라 폴백 해결:** `AMEOPlayerCharacter::HandleSkillExecuted()` 내 투사체 경로의 `Super::` 호출 제거로 중복 데미지를 해결하고, `NotifyMonsterHitToController()`에 `GetFirstPlayerController()` 폴백을 추가해 노멀 몬스터 타격 유지 동작 복구
+* **[에디터 통합 15부: 레벨 이동·세션 판정 및 플레이어 데이터 영구 동기화 트러블슈팅](./Docs/레벨_이동_세션_판정_및_플레이어_데이터_동기화.md)**
+  * **맵 클리어/실패 판정 파이프라인 연결:** `AMEOGameMode::BeginPlay()`에서 희귀/보스 목표를 `UMEOMapManagerSubsystem`에 등록하고, `HandleMonsterLootDropped()`의 처치 보고를 `DroppedItems.IsEmpty()` 체크보다 선행 호출하며, `HandlePlayerDeath()`에서 포탈 차감(`ConsumePortal()`) 연동
+  * **독립 카메라 구조 역동기화 및 저장 통일:** `BackupStateToPlayerState()`에 `Owner`(`AController`) 경유 `PlayerState` 조회 폴백을 추가하고, `AMEOGameMode::SavePlayerProgressBeforeTravel()`을 신설해 `AMEOPortalActor::Interact()`에서 포탈 차감 여부와 무관하게 `OpenLevel` 직전 항상 저장되도록 통일
+  * **신규 시작 아이템 이전 및 중복 적재 버그 수정:** `BP_MEOPlayerCharacter::BeginPlay`의 테스트 지급 노드를 `AMEOGameMode::PostLogin()`(`StartingItemRowNames`, `GridPosition = (-1, -1)`)으로 이전하고, `UMEOInventoryComponent::RestoreInventoryFromSave()`의 `InventoryItems.Empty()` 누락으로 인한 2배 중복 적재 해결
+  * **패시브/스킬 복원 타이밍 교정:** `AMEOPlayerCharacter::BeginPlay()` 말미 스탯 재계산을 보강해 `PassiveDT=NULL` 이슈를 해소하고, `InitializeFromPlayerState()` 최상단에서 `StatComponent`·`SkillComponent`를 조기 확보해 `L_CombatMap` 진입 후 스킬·장비·인벤토리·체력 유지 검증 완료
+
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -159,7 +165,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`), 부위별 허용/금지 태그(`AllowedItemTags`/`ForbiddenItemTags`) 포함 접사 테이블 행(`FMEOAffixTableRow`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-* **`GameMode/`**: 세션 코어(`MEOGameMode`, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`·`StartingItemRowNames` 포함, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -170,7 +176,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOTriggerSubsystem`: 전투 이벤트 기반 메타 젬 자동 시전 및 재귀 차단 매니저 (`UWorldSubsystem`)
   * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍, 희귀도 추첨 및 `DT_Affixes`·`TargetItemTags` 기반 접사 롤링 엔진 (`UWorldSubsystem`)
   * `MEOEconomySubsystem`: 7대 화폐 오브 크래프팅 및 장비 태그 기반 타락 변이 엔진 (`UWorldSubsystem`)
-  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UWorldSubsystem`)
+  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UGameInstanceSubsystem`)
   * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
@@ -201,6 +207,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `AMEOProjectileBase`: 오브젝트 풀링 기반 직격·관통·유도·광역 폭발 전투 투사체 액터 (`AActor`)
 * **`World/`**
   * `AMEOLootItemActor`: 월드 바닥 전리품 시각화, 네트워크 데이터 복제 및 서버 거리 검증 루팅 액터 (`AActor`)
+  * `AMEOPortalActor`: 레벨 이동(`OpenLevel`) 상호작용, 포탈 차감 분기 및 이동 직전 진행도 저장 연동 포탈 액터 (`AActor`)
 
 ---
 
