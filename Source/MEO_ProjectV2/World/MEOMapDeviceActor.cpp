@@ -95,7 +95,8 @@ void AMEOMapDeviceActor::SpawnCircularPortals(FName TargetLevelName, int32 Porta
 
         if (AMEOPortalActor* Portal = World->SpawnActor<AMEOPortalActor>(SpawnClass, SpawnLoc, FacingRot, SpawnParmas))
         {
-            Portal->InitializePortal(TargetLevelName, true);
+            //  입장 시에는 차감하지 않고, HandlePlayerDeath에서만 차감으로 변경
+            Portal->InitializePortal(TargetLevelName, false);
             SpawnedPortals.Add(Portal);
         }
     }

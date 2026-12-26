@@ -90,6 +90,9 @@ public:
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOMonsterLootDropped OnMonsterLootDropped;
 
+    //  재진입 시 InitializeMonster() 이후에 적용할 체력/ES 예약
+    void SetPendingRestoreResources(float InHealth, float InEnergyShield);
+
 protected:
     //  스킬 발동 오버라이드: 투사체 스폰 또는 근접 범위 타격 판정
     virtual void HandleSkillExecuted(
@@ -167,4 +170,8 @@ private:
     TWeakObjectPtr<AActor> CurrentAggroTarget;
 
     FTimerHandle TimerHandle_CorpseCleanup;
+
+    bool bHasPendingRestoreResources = false;
+    float PendingRestoreHealth = 0.0f;
+    float PendingRestoreEnergyShield = 0.0f;
 };

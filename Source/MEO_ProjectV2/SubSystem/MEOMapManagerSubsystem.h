@@ -51,7 +51,7 @@ struct FMEOMapInstanceSnapshot
 
     //  PoE2 스타일 인스턴스 유지 시간 (기본 8분 = 480초)
     UPROPERTY()
-    float ExpireSeconds = 400.0f;
+    float ExpireSeconds = 480.0f;
 };
 
 UCLASS()
@@ -137,6 +137,9 @@ public:
 
     //  전투맵 이탈 시각 갱신 (UTC 기준)
     void MarkInstanceExitTime();
+
+    //  몬스터 사망 시 즉시 스냅샷에 기록 (시체 Destroy 이후 이탈해도 부활 방지)
+    void MarkMonsterDead(FName MonsterFName);
 
 private:
     void SetZoneState(EMEOZoneState NewState);

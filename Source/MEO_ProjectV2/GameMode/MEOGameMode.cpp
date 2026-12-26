@@ -95,7 +95,7 @@ void AMEOGameMode::BeginPlay()
                     Monster->Destroy();
                     continue;
                 }
-
+                /*
                 Monster->SetActorLocationAndRotation(SavedState->Location, SavedState->Rotation);
 
                 if (UMEOStatComponent* StatComp = Monster->GetStatComponent())
@@ -105,6 +105,9 @@ void AMEOGameMode::BeginPlay()
                     const float ESDelta = SavedState->CurrentEnergyShield - Pool.CurrentEnergyShield;
                     StatComp->RestoreResources(HealthDelta, 0.0f, ESDelta);
                 }
+                */
+                Monster->SetActorLocationAndRotation(SavedState->Location, SavedState->Rotation);
+                Monster->SetPendingRestoreResources(SavedState->CurrentHealth, SavedState->CurrentEnergyShield);
             }
         }
 
@@ -431,6 +434,8 @@ void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVecto
         {
             if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
             {
+                //  몬스터가 죽으면 바로 등록
+                MapSub->MarkMonsterDead(DeadMonster->GetFName());
                 const EMEOMonsterRarity Rarirty = DeadMonster->GetMonsterRarity();
                 if (Rarirty == EMEOMonsterRarity::Rare)
                 {

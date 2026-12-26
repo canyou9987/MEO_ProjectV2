@@ -110,7 +110,23 @@ void AMEOMonsterBase::InitializeMonster(int32 InMonsterLevel, EMEOMonsterRarity 
 
         const TArray<FName> EmptyPassives;
         StatComponent->RecalculateAllStats(VirtualEquipMap, EmptyPassives);
-        StatComponent->RestoreResources(999999.0f, 999999.0f, 999999.0f);
+
+        //StatComponent->RestoreResources(999999.0f, 999999.0f, 999999.0f);
+        //  체력 지연 복원용 변수·함수로 대체
+        if (bHasPendingRestoreResources)
+        {
+            const FMEOResourcePool& Pool = StatComponent->GetResourcePool();
+            const float HealthDelta = PendingRestoreHealth - Pool.CurrentHealth;
+            const float ESDelta = PendingRestoreEnergyShield - Pool.CurrentEnergyShield;
+            StatComponent->RestoreResources(HealthDelta, 0.0f, ESDelta);
+            bHasPendingRestoreResources = false;
+        }
+        else
+        {
+            //  방어코드
+            StatComponent->RestoreResources(999999.0f, 999999.0f, 999999.0f);
+        }
+        
     }
 
     //  3. 기본 공격 스킬을 0번 퀵슬롯에 장착
@@ -186,6 +202,23 @@ bool AMEOMonsterBase::TryAttackCurrentTarget()
     }
 
     return SkillComponent->TryActivateSkill(0, TargetChar, TargetLoc);
+}
+
+void AMEOMonsterBase::SetPendingRestoreResources(float InHealth, float InEnergyShield)
+{
+    PendingRestoreHealth = InHealth;
+    PendingRestoreEnergyShield = InEnergyShield;
+
+    //  이미 BeginPlay(InitializeMonster)가 끝난 상태라면 즉시 반영
+    if (HasActorBegunPlay() && StatComponent)
+    {
+        const FMEOResourcePool& Pool = StatComponent->GetResourcePool();
+        StatComponent->RestoreResources(InHealth - Pool.CurrentHealth, 0.0f, InEnergyShield - Pool.CurrentEnergyShield);
+        bHasPendingRestoreResources = false;
+        return;
+    }
+
+    bHasPendingRestoreResources = true;
 }
 
 void AMEOMonsterBase::HandleSkillExecuted(int32 SkillSlotIndex, FName ActiveSkillRowName, const FMEODamagePacket& PreparedDamagePacket, AActor* TargetActor, FVector TargetLocation)
@@ -320,6 +353,7 @@ void AMEOMonsterBase::HandleDeath(AActor* KillerActor)
     }
     if (MapSub)
     {
+        MapSub->MarkMonsterDead(GetFName());
         if (MonsterRarity == EMEOMonsterRarity::Rare)
         {
             MapSub->NotifyRareMonsterKilled();

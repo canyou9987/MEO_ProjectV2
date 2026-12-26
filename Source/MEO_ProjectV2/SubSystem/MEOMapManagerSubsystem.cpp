@@ -189,7 +189,6 @@ bool UMEOMapManagerSubsystem::HasValidActiveInstance() const
         }
     }
 
-    //  인스턴스가 존재해도 된다.
     return true;
 }
 
@@ -212,6 +211,20 @@ void UMEOMapManagerSubsystem::SaveMonsterStatesSnapshot(const TMap<FName, FMEOSa
 void UMEOMapManagerSubsystem::MarkInstanceExitTime()
 {
     InstanceSnapshot.LastExitUtc = FDateTime::UtcNow();
+}
+
+void UMEOMapManagerSubsystem::MarkMonsterDead(FName MonsterFName)
+{
+    if (MonsterFName.IsNone())
+    {
+        return;
+    }
+
+    InstanceSnapshot.bHasSnapshot = true;
+    FMEOSavedMonsterState& MState = InstanceSnapshot.MonsterStates.FindOrAdd(MonsterFName);
+    MState.bIsDead = true;
+    MState.CurrentHealth = 0.0f;
+    MState.CurrentEnergyShield = 0.0f;
 }
 
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)
