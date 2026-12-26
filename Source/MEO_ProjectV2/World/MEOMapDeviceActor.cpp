@@ -4,6 +4,8 @@
 #include "MEO_ProjectV2/World/MEOMapDeviceActor.h"
 #include "MEO_ProjectV2/World/MEOPortalActor.h"
 #include "Components/StaticMeshComponent.h"
+#include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
+#include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
 #include "Engine/World.h"
 
 // Sets default values
@@ -23,6 +25,31 @@ AMEOMapDeviceActor::AMEOMapDeviceActor()
     //  그래도 지도 "장치"라서 Ignore 박으면 어색할거 같은데?
     //DeviceMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
     DeviceMesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+}
+
+void AMEOMapDeviceActor::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (!HasAuthority())
+    {
+        return;
+    }
+
+    if (UMEOGameInstance* GI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (UMEOMapManagerSubsystem* MapSub = GI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            if (MapSub->HasValidActiveInstance())
+            {
+                const FName TargetLevel = MapSub->GetActiveTargetLevelName().IsNone()
+                    ? FName("L_CombatMap")
+                    : MapSub->GetActiveTargetLevelName();
+
+                SpawnCircularPortals(TargetLevel, MapSub->GetRemainingPortals());
+            }
+        }
+    }
 }
 
 void AMEOMapDeviceActor::Interact(APlayerController* Interactor)
@@ -70,6 +97,15 @@ void AMEOMapDeviceActor::SpawnCircularPortals(FName TargetLevelName, int32 Porta
         {
             Portal->InitializePortal(TargetLevelName, true);
             SpawnedPortals.Add(Portal);
+        }
+    }
+
+    //  목적지 이름이 정확히 저장하기 위한 방어 코드
+    if (UMEOGameInstance* GI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (UMEOMapManagerSubsystem* MapSub = GI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            MapSub->SetActiveTargetLevelName(TargetLevelName);
         }
     }
 }

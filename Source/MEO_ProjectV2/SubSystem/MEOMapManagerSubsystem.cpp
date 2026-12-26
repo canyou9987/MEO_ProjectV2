@@ -47,6 +47,11 @@ bool UMEOMapManagerSubsystem::InitializeWaystoneSession(const FMEOInventoryItemI
     /*
     네, 맞습니다. 새 경로석 세션을 열 때 이전 맵의 희귀 몬스터 수·보스 처치 여부 같은 찌꺼기를 기본값(0/false)으로 초기화하는 코드입니다.
     */
+
+    InstanceSnapshot = FMEOMapInstanceSnapshot();
+    InstanceSnapshot.TargetLevelName = MapZoneRowName;
+    InstanceSnapshot.LastExitUtc = FDateTime::UtcNow();
+
     SetZoneState(EMEOZoneState::Inprogress);
     OnPortalCountChanged.Broadcast(CurrentMapData.RemainingPortals);
 
@@ -154,9 +159,59 @@ void UMEOMapManagerSubsystem::ResetSession()
 {
     CurrentMapData = FMEOWaystoneMapData();
     MapProgress = FMEOMapProgressData();
+    InstanceSnapshot = FMEOMapInstanceSnapshot();
     SetZoneState(EMEOZoneState::Hub);
     OnMapProgressUpdated.Broadcast(MapProgress);
     OnPortalCountChanged.Broadcast(CurrentMapData.RemainingPortals);
+}
+
+bool UMEOMapManagerSubsystem::HasValidActiveInstance() const
+{
+    const bool bIsActiveState =
+        (CurrentZoneState == EMEOZoneState::Inprogress ||
+            CurrentZoneState == EMEOZoneState::BossEncounter ||
+            CurrentZoneState == EMEOZoneState::Completed);
+
+    if (!bIsActiveState || CurrentMapData.RemainingPortals <= 0)
+    {
+        return false;
+    }
+
+    //  시간이 만료 됬지 않았다면?
+    if (InstanceSnapshot.LastExitUtc != FDateTime::MinValue())
+    {
+        //  현재 얼마동안 유지됬는지 시간을 확인
+        const double ElapsedSeconds = (FDateTime::UtcNow() - InstanceSnapshot.LastExitUtc).GetTotalSeconds();
+        //  만료시간 (8분 = 480초 )을 넘겼는가?
+        if (ElapsedSeconds >= InstanceSnapshot.ExpireSeconds) 
+        {
+            return false;
+        }
+    }
+
+    //  인스턴스가 존재해도 된다.
+    return true;
+}
+
+void UMEOMapManagerSubsystem::SetActiveTargetLevelName(FName InTargetLevelName)
+{
+    InstanceSnapshot.TargetLevelName = InTargetLevelName;
+}
+
+void UMEOMapManagerSubsystem::SaveMonsterStatesSnapshot(const TMap<FName, FMEOSavedMonsterState>& InStates, FName InTargetLevelName)
+{
+    InstanceSnapshot.bHasSnapshot = true;
+    InstanceSnapshot.MonsterStates = InStates;
+    if (!InTargetLevelName.IsNone())
+    {
+        InstanceSnapshot.TargetLevelName = InTargetLevelName;
+    }
+    InstanceSnapshot.LastExitUtc = FDateTime::UtcNow();
+}
+
+void UMEOMapManagerSubsystem::MarkInstanceExitTime()
+{
+    InstanceSnapshot.LastExitUtc = FDateTime::UtcNow();
 }
 
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)

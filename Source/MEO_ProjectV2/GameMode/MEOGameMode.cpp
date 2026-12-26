@@ -67,15 +67,50 @@ void AMEOGameMode::BeginPlay()
         return;
     }
 
+    UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>();
+    UMEOMapManagerSubsystem* MapSub = MEOGI ? MEOGI->GetSubsystem<UMEOMapManagerSubsystem>() : nullptr;
+
+    const bool bHasSnapshot = MapSub && MapSub->GetInstanceSnapshot().bHasSnapshot;
+    const FMEOMapInstanceSnapshot EmptySnapshot;
+    const FMEOMapInstanceSnapshot& Snapshot = MapSub ? MapSub->GetInstanceSnapshot() : EmptySnapshot;
+
     int32 RareCount = 0;
     bool bHasBoss = false;
 
     for (TActorIterator<AMEOMonsterBase> It(World); It; ++It)
     {
         AMEOMonsterBase* Monster = *It;
+        if (!IsValid(Monster))
+        {
+            continue;
+        }
+
+        // 재진입 시 스냅샷 복원
+        if (bHasSnapshot)
+        {
+            if (const FMEOSavedMonsterState* SavedState = Snapshot.MonsterStates.Find(Monster->GetFName()))
+            {
+                if (SavedState->bIsDead)
+                {
+                    Monster->Destroy();
+                    continue;
+                }
+
+                Monster->SetActorLocationAndRotation(SavedState->Location, SavedState->Rotation);
+
+                if (UMEOStatComponent* StatComp = Monster->GetStatComponent())
+                {
+                    const FMEOResourcePool& Pool = StatComp->GetResourcePool();
+                    const float HealthDelta = SavedState->CurrentHealth - Pool.CurrentHealth;
+                    const float ESDelta = SavedState->CurrentEnergyShield - Pool.CurrentEnergyShield;
+                    StatComp->RestoreResources(HealthDelta, 0.0f, ESDelta);
+                }
+            }
+        }
+
         RegisterMonster(Monster);
 
-        if (IsValid(Monster) && !Monster->IsCharacterDead())
+        if (!Monster->IsCharacterDead())
         {
             const EMEOMonsterRarity Rarity = Monster->GetMonsterRarity();
             if (Rarity == EMEOMonsterRarity::Rare)
@@ -89,17 +124,14 @@ void AMEOGameMode::BeginPlay()
         }
     }
 
-    //  전투맵 세션이 활성 상태일 때만 목표 몬스터 등록
-    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    // 최초 진입(!bHasSnapshot)일 때만 목표 몬스터 등록 (재진입 시 보스 처치 여부 덮어쓰기 방지)
+    if (MapSub && !bHasSnapshot)
     {
-        if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+        const EMEOZoneState State = MapSub->GetCurrentZoneState();
+        if (State == EMEOZoneState::Inprogress || State == EMEOZoneState::BossEncounter)
         {
-            const EMEOZoneState State = MapSub->GetCurrentZoneState();
-            if (State == EMEOZoneState::Inprogress || State == EMEOZoneState::BossEncounter)
-            {
-                MapSub->RegisterMapObjectives(RareCount, bHasBoss);
-                UE_LOG(LogTemp, Warning, TEXT("[MapObj] 등록 완료 - Rare = %d, HasBoss = %d"), RareCount, bHasBoss ? 1 : 0);
-            }
+            MapSub->RegisterMapObjectives(RareCount, bHasBoss);
+            UE_LOG(LogTemp, Warning, TEXT("[MapObj] 등록 완료 - Rare = %d, HasBoss = %d"), RareCount, bHasBoss ? 1 : 0);
         }
     }
 }
@@ -335,6 +367,51 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
                 MEOPS->MainInventoryData.Num(),
                 MEOPS->EquippedItemsData.Num(),
                 MEOPS->EquippedSkillsData.Num());
+        }
+        //  3.  현재 월드가 전투맵(CurrentZoneState != Hub)일 때 월드 내 몬스터들의 사망 여부 / 위치 / 회전 / 현재 체력·ES를 스냅샷
+        if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            //  현재의 전투맵이 어떤 상태인가?
+            const EMEOZoneState ZoneState = MapSub->GetCurrentZoneState();
+            if (ZoneState == EMEOZoneState::Inprogress ||
+                ZoneState == EMEOZoneState::BossEncounter ||
+                ZoneState == EMEOZoneState::Completed)
+            {
+                //  전투맵을 잠시 나갈 때는 새 TMap을 만들지 않고, 기존 MonsterStates를 복사한 뒤 현재 월드에 살아있는 몬스터의 위치·체력·사망 여부만 덮어쓰기
+                TMap<FName, FMEOSavedMonsterState> SnapshotMap = MapSub->GetInstanceSnapshot().MonsterStates;
+                //  현재 월드에 있는 AMEOMonsterBase 액터를 수집함
+                for (TActorIterator<AMEOMonsterBase> It(GetWorld()); It; ++It)
+                {
+                    AMEOMonsterBase* Monster = *It;
+                    //  만약 수집한게 존재하지 않으면 넘긴다.
+                    if (!IsValid(Monster))
+                    {
+                        continue;
+                    }
+
+                    FMEOSavedMonsterState MState;
+                    MState.bIsDead = Monster->IsCharacterDead();    //  몬스터가 죽어있는가?(죽어있으면 Destroy 걸어야하는거 아닌가? 왜 수집이 되지? 몬스터 시체 연관 이벤트라도 만들어야하나? 시체 폭발 같은거?)
+                    /*
+                        OpenLevel로 L_CombatMap에 다시 들어가면 레벨 에셋에 배치된 모든 몬스터가 처음부터 살아있는 상태로 다시 스폰됩니다.
+                        그래서 "얘는 이미 죽은 놈이다"라고 기록해 둬야, 재진입 시 BeginPlay()에서 찾아서 Destroy() 할 수 있습니다.
+                    */
+                    MState.Location = Monster->GetActorLocation();
+                    MState.Rotation = Monster->GetActorRotation();
+
+                    if (UMEOStatComponent* StatComp = Monster->GetStatComponent())
+                    {
+                        const FMEOResourcePool& Pool = StatComp->GetResourcePool();
+                        MState.CurrentHealth = Pool.CurrentHealth;
+                        MState.CurrentEnergyShield = Pool.CurrentEnergyShield;
+                    }
+
+                    SnapshotMap.Add(Monster->GetFName(), MState);
+                }
+                if (!SnapshotMap.IsEmpty())
+                {
+                    MapSub->SaveMonsterStatesSnapshot(SnapshotMap, MapSub->GetActiveTargetLevelName());
+                }
+            }
         }
     }
 }

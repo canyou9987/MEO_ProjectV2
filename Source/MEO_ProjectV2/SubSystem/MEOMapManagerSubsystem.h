@@ -11,6 +11,49 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnMEOZoneStateChanged, EMEOZoneSta
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOMapProgressUpdated, const FMEOMapProgressData&, NewProgress);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOPortalCountChanged, int32, RemainingPortals);
 
+USTRUCT(BlueprintType)
+struct FMEOSavedMonsterState
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    bool bIsDead = false;
+
+    UPROPERTY()
+    FVector Location = FVector::ZeroVector;
+
+    UPROPERTY()
+    FRotator Rotation = FRotator::ZeroRotator;
+
+    UPROPERTY()
+    float CurrentHealth = 0.0f;
+
+    UPROPERTY()
+    float CurrentEnergyShield = 0.0f;
+};
+
+USTRUCT(BlueprintType)
+struct FMEOMapInstanceSnapshot
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    bool bHasSnapshot = false;
+
+    UPROPERTY()
+    FName TargetLevelName = NAME_None;
+
+    UPROPERTY()
+    TMap<FName, FMEOSavedMonsterState> MonsterStates;
+
+    UPROPERTY()
+    FDateTime LastExitUtc = FDateTime::MinValue();
+
+    //  PoE2 스타일 인스턴스 유지 시간 (기본 8분 = 480초)
+    UPROPERTY()
+    float ExpireSeconds = 400.0f;
+};
+
 UCLASS()
 class MEO_PROJECTV2_API UMEOMapManagerSubsystem : public UGameInstanceSubsystem
 {
@@ -76,6 +119,25 @@ public:
     UFUNCTION(BlueprintPure, Category = "MEO|Map")
     int32 GetRemainingPortals() const { return CurrentMapData.RemainingPortals; }
 
+    //  활성 전투맵 인스턴스가 아직 살아있는지 확인 (만료 시 자동 ResetSession)
+    UFUNCTION(BlueprintPure, Category = "MEO|Map")
+    bool HasValidActiveInstance() const;
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Map")
+    void SetActiveTargetLevelName(FName InTargetLevelName);
+
+    UFUNCTION(BlueprintCallable, Category = "MEO|Map")
+    FName GetActiveTargetLevelName() const { return InstanceSnapshot.TargetLevelName; }
+
+    //  전투맵 이탈 직전 몬스터 상태 스냅샷 저장
+    void SaveMonsterStatesSnapshot(const TMap<FName, FMEOSavedMonsterState>& InStates, FName InTargetLevelName);
+
+    //  전투맵 재진입 시 스냅샷 조회
+    const FMEOMapInstanceSnapshot& GetInstanceSnapshot() const { return InstanceSnapshot; }
+
+    //  전투맵 이탈 시각 갱신 (UTC 기준)
+    void MarkInstanceExitTime();
+
 private:
     void SetZoneState(EMEOZoneState NewState);
 
@@ -89,4 +151,7 @@ private:
 
     UPROPERTY(VisibleAnywhere, Category = "MEO|Map")
     FMEOMapProgressData MapProgress;
+
+    UPROPERTY()
+    FMEOMapInstanceSnapshot InstanceSnapshot;
 };

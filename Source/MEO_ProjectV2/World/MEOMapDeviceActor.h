@@ -19,6 +19,7 @@ public:
 	// Sets default values for this actor's properties
 	AMEOMapDeviceActor();
 
+    virtual void BeginPlay() override;
     //  장치 클릭(LMB) 시 호출 -> WBP_MapDevice 오픈용 훅
     UFUNCTION(BlueprintCallable, Category = "MEO|MapDevice")
     void Interact(APlayerController* Interactor);
