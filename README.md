@@ -159,7 +159,12 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **처치 목표 중복 차감 제거(SSOT):** `AMEOGameMode::HandleMonsterLootDropped()` 내 처치/목표 차감 블록을 제거하고 바닥 전리품 스폰(`SpawnActor`)만 담당하도록 분리하여 `MEOMonsterBase::HandleDeath()`로 일원화
   * **전리품 스냅샷 덮어쓰기 방지:** `SavePlayerProgressBeforeTravel()` 조건에 `bIsTargetCombatLevel &&`를 추가해 은신처(`L_Hideout`)에서 전투맵(`L_CombatMap`)으로 나갈 때 빈 바닥 목록으로 덮어써지는 문제 해결
   * **독립 카메라 구조 사망 파이프라인 연결:** `AMEOPlayerCharacter::HandleDeath()`에서 `GetOwner()`로 컨트롤러를 확보한 뒤 `AMEOGameMode::HandlePlayerDeath()`를 호출해 `[MapDeath]` 미출력 및 UI 미표시 해결
-  * **사망 UI 및 포탈 차감 루프 PIE 검증:** `Client_ShowDeathScreen`·`AMEOHUD::ShowDeathScreen()`·`WBP_DeathScreen` 연동으로 남은 포탈 수(`4 → 3 → 1 → 맵 실패`), 전리품 유지 및 신규 경로석 초기화 동작 확인 *(후속 TODO: 레벨 이동 시 스킬 쿨타임 유지, `RequestReturToHideOutAfterDeath` 오타 및 `DeathScreenWidgetInstance` 지정자 정리)*
+  * **사망 UI 및 포탈 차감 루프 PIE 검증:** `Client_ShowDeathScreen`·`AMEOHUD::ShowDeathScreen()`·`WBP_DeathScreen` 연동으로 남은 포탈 수(`4 → 3 → 1 → 맵 실패`), 전리품 유지 및 신규 경로석 초기화 동작 확인
+* **[에디터 통합 17부: 레벨 이동 시 체력·마나·스킬 쿨타임 유지 및 초기 스폰 풀피 보정](./Docs/레벨_이동_자원_및_쿨타임_동기화_트러블슈팅.md)**
+  * **레벨 이동 간 임시 상태 백업/복원:** `UMEOGameInstance`에 `bHasPendingTravelVitals`, `PendingTravelHealth/Mana/EnergyShield`, `PendingTravelCooldowns`를 추가해 `OpenLevel` 직전(`SavePlayerProgressBeforeTravel`) 생존 시 잔여 자원과 `ActiveSkillRowName` 기준 남은 쿨타임을 백업하고, 새 월드 `InitializeFromPlayerState()`에서 복원(`StartCooldown` + `Empty()`)
+  * **`BeginPlay()` 덮어쓰기 차단 및 오타 수정:** `UMEOStatComponent`에 `bResourcesInitialized` 플래그를 추가해 복원 직후 `BeginPlay()`가 `BaseMaxHealth(100)` / `BaseMaxMana(50)`으로 초기화하는 문제를 막고, `PendingTravelCooldowns.IsEmpty();` 오타를 `Empty();`로 수정
+  * **테이블 주입 타이밍 클램핑 해결:** `PassiveTreeDataTable`·`ItemBaseDataTable` 반영 전 `MaxHealth(100)`에 값이 잘리는 현상을 `bPendingFillToMax`, `bPendingRestoreResources` 보류 플래그로 해결해 `RecalculateAllStats()` 직후 최종 `Max` 기준으로 적용되도록 교정
+  * **PIE 검증 완료:** 최초 접속·사망 복귀 시 최종 최대치(`204 / 204`, `50 / 50`) 스폰 및 포탈 왕복 시 잔여 체력·마나·스킬 쿨타임 유지 확인
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -169,8 +174,8 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`), 부위별 허용/금지 태그(`AllowedItemTags`/`ForbiddenItemTags`) 포함 접사 테이블 행(`FMEOAffixTableRow`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-  * **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`·`StartingItemRowNames` 포함, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
-* **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱(`MEOGameInstance`)
+  * **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`(자원·쿨타임 백업 포함)·`StartingItemRowNames` 포함, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱·레벨 이동 간 임시 자원/쿨타임 백업(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
   * `MEOResourceSubsystem`: 스킬 자원 차감 및 정신력(Spirit) 점유 관리 (`UWorldSubsystem`)
@@ -184,7 +189,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
-  * `MEOStatComponent`: 태그 기반 전투 스탯 집계(로컬 우선 연산 및 `Stat.Resistance.*` 소수점 비율 통합), 자원 풀 관리 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
+  * `MEOStatComponent`: 태그 기반 전투 스탯 집계(로컬 우선 연산 및 `Stat.Resistance.*` 소수점 비율 통합), 자원 풀 관리(지연 풀피/복원 보정 `FillResourcesToMax`/`ApplyRestoredResources` 및 `BeginPlay` 덮어쓰기 방지 포함) 및 Dual Spec 무기 세트 전환 컴포넌트 (`UActorComponent`)
   * `MEOInventoryComponent`: 2D 격자(12×5) 공간 관리, 17슬롯 장비 착용·교체·슬롯 자동 매핑·양손 무기 제약, `ItemBaseDataTable` 연동 화폐 크래프팅 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOPassiveTreeComponent`: 패시브 스킬 트리 그래프 검증, Dual Spec 분기 포인트 배분 및 세이브 직렬화 컴포넌트 (`UActorComponent`)
   * `MEOSkillComponent`: 액티브/보조 젬 소켓 링크 검증, 스킬 시전·정신력 오라 토글, `Attack`/`Spell` 분기 데미지 패킷 조립 및 메타 트리거 동기화 컴포넌트 (`UActorComponent`)
@@ -201,7 +206,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOMonsterInfoWidget`: 상단 중앙 몬스터 타겟 프레임(등급·이름/레벨·HP/ES 게이지 및 Affix/디버프 아이콘 컨테이너) 전담 위젯 (`UUserWidget`)
 * **`Character/`**
   * `AMEOCharacterBase`: 플레이어·몬스터 공용 전투 베이스 캐릭터 (`ACharacter`)
-  * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터, `PlayerState` 양방향 동기화 및 `Owner` 기반 사망 처리 위임 액터 (`AMEOCharacterBase`)
+  * `AMEOPlayerCharacter`: 인벤토리·패시브·스킬 통합 플레이어 캐릭터, `PlayerState` 양방향 동기화·레벨 이동 잔여 자원/쿨타임 복원(`InitializeFromPlayerState`) 및 `Owner` 기반 사망 처리 위임 액터 (`AMEOCharacterBase`)
   * `AMEOMonsterBase`: 등급·레벨 기반 스탯 스케일링, 근접·원거리 전투 판정 및 사망 시 맵 진행도·루트·접사 드랍 연동 몬스터 베이스 (`AMEOCharacterBase` 상속)
 * **`AI/`**
   * `AMEOMonsterAIController`: 서버 권한 기반 블랙보드·비헤이비어 트리 초기화 및 사망 시 AI 로직 중단 컨트롤러 (`AAIController`)
