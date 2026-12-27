@@ -420,6 +420,27 @@ void AMEOPlayerCharacter::HandleDeath(AActor* KillerActor)
     BackupStateToPlayerState();
 
     Super::HandleDeath(KillerActor);
+
+    //  서버 권환에서 GameMode의 사망 처리(포탈 차감 + 사망 UI 표시) 호출
+    if (HasAuthority())
+    {
+        if (UWorld* World = GetWorld())
+        {
+            if (AMEOGameMode* MEOGM = World->GetAuthGameMode<AMEOGameMode>())
+            {
+                AController* OwnerController = GetController();
+                if (!OwnerController)
+                {
+                    OwnerController = Cast<AController>(GetOwner());
+                }
+
+                if (OwnerController)
+                {
+                    MEOGM->HandlePlayerDeath(OwnerController, KillerActor);
+                }
+            }
+        }
+    }
 }
 
 void AMEOPlayerCharacter::HandleInventoryOrEquipmentChanged()

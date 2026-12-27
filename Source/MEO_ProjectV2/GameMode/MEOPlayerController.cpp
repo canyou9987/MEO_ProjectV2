@@ -23,6 +23,8 @@
 #include "MEO_ProjectV2/World/MEOMapDeviceActor.h"
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
 #include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
+#include "MEO_ProjectV2/GameMode/MEOGameMode.h"
+#include "Kismet/GameplayStatics.h"
 
 AMEOPlayerController::AMEOPlayerController()
 {
@@ -718,6 +720,23 @@ bool AMEOPlayerController::Server_ActivateMapDevice_Validate(AMEOMapDeviceActor*
     return IsValid(MapDevice) && WaystoneInstanceId.IsValid();
 }
 
+void AMEOPlayerController::Server_RequestReturnToHideoutAfterDeath_Implementation()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    if (AMEOGameMode* MEOGM = World->GetAuthGameMode<AMEOGameMode>())
+    {
+        //  전투맵 스냅샷(몬스터,바닥 전리품) 및 캐릭터 데이터 저장
+        MEOGM->SavePlayerProgressBeforeTravel(this);
+    }
+
+    UGameplayStatics::OpenLevel(this, FName("L_Hideout"));
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // Input_Move() 안에서 CurrentMoveAxis가 입력되면 즉시 취소
@@ -1154,6 +1173,26 @@ void AMEOPlayerController::RequestActivateMapDevice(AMEOMapDeviceActor* MapDevic
     }
 
     Server_ActivateMapDevice(MapDevice, WaystoneInstanceId);
+}
+void AMEOPlayerController::RequestReturnToHideOutAfterDeath()
+{
+    if (HasAuthority())
+    {
+        Server_RequestReturnToHideoutAfterDeath_Implementation();
+    }
+    else
+    {
+        Server_RequestReturnToHideoutAfterDeath();
+    }
+}
+void AMEOPlayerController::Client_ShowDeathScreen_Implementation(int32 RemainingPortals, bool bMapFailed)
+{
+    CancelPendingInteractMove();
+
+    if (AMEOHUD* MEOHUD = GetMEOHUD())
+    {
+        MEOHUD->ShowDeathScreen(RemainingPortals, bMapFailed);
+    }
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
 {

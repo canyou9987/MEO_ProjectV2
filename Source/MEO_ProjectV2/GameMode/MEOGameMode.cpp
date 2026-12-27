@@ -16,6 +16,7 @@
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -74,6 +75,12 @@ void AMEOGameMode::BeginPlay()
     const FMEOMapInstanceSnapshot EmptySnapshot;
     const FMEOMapInstanceSnapshot& Snapshot = MapSub ? MapSub->GetInstanceSnapshot() : EmptySnapshot;
 
+    const FString CurrentLevelName = UGameplayStatics::GetCurrentLevelName(World, true);
+    const bool bIsTargetCombatLevel =
+        MapSub &&
+        !Snapshot.TargetLevelName.IsNone() &&
+        CurrentLevelName.Equals(Snapshot.TargetLevelName.ToString(), ESearchCase::IgnoreCase);
+
     int32 RareCount = 0;
     bool bHasBoss = false;
 
@@ -86,7 +93,7 @@ void AMEOGameMode::BeginPlay()
         }
 
         // 재진입 시 스냅샷 복원
-        if (bHasSnapshot)
+        if (bHasSnapshot && bIsTargetCombatLevel)
         {
             if (const FMEOSavedMonsterState* SavedState = Snapshot.MonsterStates.Find(Monster->GetFName()))
             {
@@ -123,6 +130,27 @@ void AMEOGameMode::BeginPlay()
             else if (Rarity == EMEOMonsterRarity::UniqueBoss)
             {
                 bHasBoss = true;
+            }
+        }
+    }
+
+    //  재진입 시 남겨둔 바닥 전리품 복원 (무작위 산개 없이 원래 위치 그대로)
+    if (bHasSnapshot && bIsTargetCombatLevel && !Snapshot.GroundLootItems.IsEmpty())
+    {
+        UClass* SpawnClass = LootItemActorClass ? LootItemActorClass.Get() : AMEOLootItemActor::StaticClass();
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+        for (const FMEOSavedLootItem& SavedLoot : Snapshot.GroundLootItems)
+        {
+            if (!SavedLoot.ItemInstance.IsValid())
+            {
+                continue;
+            }
+
+            if (AMEOLootItemActor* LootActor = World->SpawnActor<AMEOLootItemActor>(SpawnClass, SavedLoot.Location, FRotator::ZeroRotator, SpawnParams))
+            {
+                LootActor->InitializeLootItem(SavedLoot.ItemInstance, SavedLoot.Location, false);
             }
         }
     }
@@ -209,6 +237,9 @@ void AMEOGameMode::HandlePlayerDeath(AController* VictimController, AActor* Kill
 		CameraPawn->OnTargetCharacterDied();
 	}
 
+    int32 RemaingPortals = 0;
+    bool bMapFailed = false;
+
     //  2.활성 전투맵 세션이면 포탈 1회 차감 (0 도달 시 Failed 전환)
     if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
     {
@@ -222,8 +253,15 @@ void AMEOGameMode::HandlePlayerDeath(AController* VictimController, AActor* Kill
                     MapSub->GetRemainingPortals(),
                     static_cast<int32>(MapSub->GetCurrentZoneState()));
             }
+
+            RemaingPortals = MapSub->GetRemainingPortals();
+            bMapFailed = (MapSub->GetCurrentZoneState() == EMEOZoneState::Failed);
         }
     }
+
+    //  3.  클라이언트에 사망 복귀 UI 표시 요청
+    MEOPC->Client_ShowDeathScreen(RemaingPortals, bMapFailed);
+
     // TODO: [경험치/사망 페널티 서브시스템 연동]
     // 현재 지역 레벨(CurrentAreaLevel) 기준 경험치 차감 연산 수행
     (void)Killer;
@@ -376,9 +414,15 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
         {
             //  현재의 전투맵이 어떤 상태인가?
             const EMEOZoneState ZoneState = MapSub->GetCurrentZoneState();
-            if (ZoneState == EMEOZoneState::Inprogress ||
+            const FString CurrentLevelName = UGameplayStatics::GetCurrentLevelName(GetWorld(), true);
+            const FName TargetLevelName = MapSub->GetActiveTargetLevelName();
+            const bool bIsTargetCombatLevel =
+                !TargetLevelName.IsNone() &&
+                CurrentLevelName.Equals(TargetLevelName.ToString(), ESearchCase::IgnoreCase);
+            if (bIsTargetCombatLevel && (
+                ZoneState == EMEOZoneState::Inprogress ||
                 ZoneState == EMEOZoneState::BossEncounter ||
-                ZoneState == EMEOZoneState::Completed)
+                ZoneState == EMEOZoneState::Completed))
             {
                 //  전투맵을 잠시 나갈 때는 새 TMap을 만들지 않고, 기존 MonsterStates를 복사한 뒤 현재 월드에 살아있는 몬스터의 위치·체력·사망 여부만 덮어쓰기
                 TMap<FName, FMEOSavedMonsterState> SnapshotMap = MapSub->GetInstanceSnapshot().MonsterStates;
@@ -413,6 +457,23 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
                 if (!SnapshotMap.IsEmpty())
                 {
                     MapSub->SaveMonsterStatesSnapshot(SnapshotMap, MapSub->GetActiveTargetLevelName());
+
+                    //  전투맵을 떠날 때만 남은 미획득 전리품으로 교체 저장
+                    TArray<FMEOSavedLootItem> SavedLoot;
+                    for (TActorIterator<AMEOLootItemActor> LootIt(GetWorld()); LootIt; ++LootIt)
+                    {
+                        AMEOLootItemActor* LootActor = *LootIt;
+                        if (!IsValid(LootActor) || LootActor->IsPickedUp() || !LootActor->GetItemInstance().IsValid())
+                        {
+                            continue;
+                        }
+
+                        FMEOSavedLootItem Entry;
+                        Entry.ItemInstance = LootActor->GetItemInstance();
+                        Entry.Location = LootActor->GetActorLocation();
+                        SavedLoot.Add(Entry);
+                    }
+                    MapSub->SaveGroundLootSnapshot(SavedLoot);
                 }
             }
         }
@@ -426,7 +487,7 @@ void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVecto
     {
         return;
     }
-
+    /*
     //  1. 드랍 유무와 관계없이 먼저 맵 클리어 목표 차감
     if (IsValid(DeadMonster))
     {
@@ -454,7 +515,7 @@ void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVecto
             }
         }
     }
-
+    */
     //  2.드랍 유무가 없다면 여기서 종료
     if (DroppedItems.IsEmpty())
     {

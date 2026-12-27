@@ -227,6 +227,12 @@ void UMEOMapManagerSubsystem::MarkMonsterDead(FName MonsterFName)
     MState.CurrentEnergyShield = 0.0f;
 }
 
+void UMEOMapManagerSubsystem::SaveGroundLootSnapshot(const TArray<FMEOSavedLootItem>& InLootItem)
+{
+    InstanceSnapshot.bHasSnapshot = true;
+    InstanceSnapshot.GroundLootItems = InLootItem;
+}
+
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)
 {
     if (CurrentZoneState == NewState)

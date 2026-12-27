@@ -72,7 +72,7 @@ void AMEOLootItemActor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(AMEOLootItemActor, ItemInstance);
 }
 
-void AMEOLootItemActor::InitializeLootItem(const FMEOInventoryItemInstance& InItemInstance, const FVector& DropOrigin)
+void AMEOLootItemActor::InitializeLootItem(const FMEOInventoryItemInstance& InItemInstance, const FVector& DropOrigin, bool bApplyScatter)
 {
     if (!HasAuthority())
     {
@@ -81,9 +81,12 @@ void AMEOLootItemActor::InitializeLootItem(const FMEOInventoryItemInstance& InIt
 
     ItemInstance = InItemInstance;
 
-    //  다수 아이템 드랍 시 한 점에 겹치지 않도록 원형 반경 내 무작위 오프셋 배치
-    const FVector2D RandOffset2D = FMath::RandPointInCircle(DropScatterRadius);
-    const FVector FinalLocation = DropOrigin + FVector(RandOffset2D.X, RandOffset2D.Y, 0.0f);
+    FVector FinalLocation = DropOrigin;
+    if (bApplyScatter)
+    {
+        const FVector2D RandOffest2D = FMath::RandPointInCircle(DropScatterRadius);
+        FinalLocation += FVector(RandOffest2D.X, RandOffest2D.Y, 0.0f);
+    }
     SetActorLocation(FinalLocation);
 
     //  리슨 서버(호스트) 로컬 시각화 즉시 갱신

@@ -29,9 +29,12 @@ protected:
 
 public:	
     //  서버에서 스폰 직후 아이템 인스턴스 주입 및 드랍 위치 산개 처리
+    //  bApplyScatter: 드랍 시 true(무작위 산개), 스냅샷 복원 시 false(저장 위치 그대로)
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
-    void InitializeLootItem(const FMEOInventoryItemInstance& InItemInstance, const FVector& DropOrigin);
+    void InitializeLootItem(const FMEOInventoryItemInstance& InItemInstance, const FVector& DropOrigin, bool bApplyScatter = true);
 
+    UFUNCTION(BlueprintPure, Category = "MEO|Loot")
+    bool IsPickedUp() const { return bIsPickedUp; }
     //  플레이어가 클릭/상호작용 시 인벤토리로 아이템 회수 시도 (서버 전용)
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
     bool TryPickupByPlayer(AMEOPlayerCharacter* PickerPlayer);

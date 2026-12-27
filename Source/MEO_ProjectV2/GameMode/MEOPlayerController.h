@@ -108,6 +108,14 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|MapDevice")
     void RequestActivateMapDevice(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId);
 
+    //  WBP_DeathScreen의 [은신처 복귀] 버튼 에서 호출
+    UFUNCTION(BlueprintCallable, Category = "MEO|Death")
+    void RequestReturnToHideOutAfterDeath();
+
+    //  서버(GameMode::HandlePlayerDeath)가 클라이언트에 사망 UI 표시 지시
+    UFUNCTION(Client,Reliable)
+    void Client_ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
+
 protected:
     // -------------------------------------------------------------------------
     //  [3. Enhanced Input 에셋 슬룻 (BP_MEOPlayerController에서 할당)]
@@ -251,6 +259,9 @@ protected:
 
     UFUNCTION(Server, Reliable, WithValidation)
     void Server_ActivateMapDevice(AMEOMapDeviceActor* MapDevice, FGuid WaystoneInstanceId);
+
+    UFUNCTION(Server,Reliable)
+    void Server_RequestReturnToHideoutAfterDeath();
 
 private:
 	// -------------------------------------------------------------------------

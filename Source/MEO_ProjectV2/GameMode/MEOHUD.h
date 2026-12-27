@@ -36,6 +36,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "HUD System")
 	void SetTargetMonsterInfo(AActor* TargetMonster);
 
+    //  사망 시 복귀 UI 표시
+    UFUNCTION(BlueprintCallable, Category = "HUD System")
+    void ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
+
 protected:
 	//	최상위 HUD 루트 위젯 클래스 (블루프린트에서 지정)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "HUD Config")
@@ -44,6 +48,17 @@ protected:
 	//	뷰포트에 부착된 메인 HUD 인스턴스 포인터 (사망 시에도 파괴되지 않고 유지)
 	UPROPERTY(BlueprintReadOnly, Category = "HUD System")
 	TObjectPtr<UUserWidget> MainHUDWidgetInstance = nullptr;
+
+    //  사망 UI 위젯 클래스 (BP_MEOHUD에서 WBP_DeathScreen 할당)
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly ,Category = "HUD Config")
+    TSubclassOf<UUserWidget> DeathScreenWidgetClass;
+
+	UPROPERTY(BlueprintReadOnly, Category = "HUD System")
+    TObjectPtr<UUserWidget> DeathScreenWidgetInstance = nullptr;
+
+    //  WBP_DeathScreen 내부 텍스트(남은 포탈 수/ 실패 여부) 갱신용 BP 혹
+    UFUNCTION(BlueprintImplementableEvent, Category = "HUD System")
+    void BP_OnDeathScreenShown(UUserWidget* DeathWidget, int32 RemainingPortals, bool bMapFailed);
 
 private:
 	void InitializeMainHUDWidget();

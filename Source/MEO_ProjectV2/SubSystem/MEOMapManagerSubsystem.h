@@ -31,6 +31,17 @@ struct FMEOSavedMonsterState
     UPROPERTY()
     float CurrentEnergyShield = 0.0f;
 };
+USTRUCT(BlueprintType)
+struct FMEOSavedLootItem
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FMEOInventoryItemInstance ItemInstance;
+
+	UPROPERTY()
+	FVector Location = FVector::ZeroVector;
+};
 
 USTRUCT(BlueprintType)
 struct FMEOMapInstanceSnapshot
@@ -52,6 +63,9 @@ struct FMEOMapInstanceSnapshot
     //  PoE2 스타일 인스턴스 유지 시간 (기본 8분 = 480초)
     UPROPERTY()
     float ExpireSeconds = 480.0f;
+
+    UPROPERTY()
+    TArray<FMEOSavedLootItem> GroundLootItems;
 };
 
 UCLASS()
@@ -140,6 +154,9 @@ public:
 
     //  몬스터 사망 시 즉시 스냅샷에 기록 (시체 Destroy 이후 이탈해도 부활 방지)
     void MarkMonsterDead(FName MonsterFName);
+
+    //  전투맵 이탈 직전 바닥 전리품 스냅샷 교체 저장 (주워간 아이템은 제거되도록 덮어쓰기)
+    void SaveGroundLootSnapshot(const TArray<FMEOSavedLootItem>& InLootItem);
 
 private:
     void SetZoneState(EMEOZoneState NewState);

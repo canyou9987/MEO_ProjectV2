@@ -80,6 +80,24 @@ void AMEOHUD::SetTargetMonsterInfo(AActor* TargetMonster)
     }
 }
 
+void AMEOHUD::ShowDeathScreen(int32 RemainingPortals, bool bMapFailed)
+{
+    if (!DeathScreenWidgetInstance && DeathScreenWidgetClass)
+    {
+        DeathScreenWidgetInstance = CreateWidget<UUserWidget>(GetOwningPlayerController(), DeathScreenWidgetClass);
+    }
+
+    if (DeathScreenWidgetInstance)
+    {
+        if (!DeathScreenWidgetInstance->IsInViewport())
+        {
+            DeathScreenWidgetInstance->AddToViewport(100);
+        }
+        DeathScreenWidgetInstance->SetVisibility(ESlateVisibility::Visible);
+        BP_OnDeathScreenShown(DeathScreenWidgetInstance, RemainingPortals, bMapFailed);
+    }
+}
+
 void AMEOHUD::InitializeMainHUDWidget()
 {
 	if (!MainHUDWidgetInstance && MainHUDWidgetClass)
