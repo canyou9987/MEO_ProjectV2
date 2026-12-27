@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "MEO_ProjectV2/Interface/MEOInteractableInterface.h"
 #include "MEOMapDeviceActor.generated.h"
 
 class UStaticMeshComponent;
@@ -11,7 +12,7 @@ class AMEOPortalActor;
 class APlayerController;
 
 UCLASS()
-class MEO_PROJECTV2_API AMEOMapDeviceActor : public AActor
+class MEO_PROJECTV2_API AMEOMapDeviceActor : public AActor, public IMEOInteractableInterface
 {
 	GENERATED_BODY()
 	
@@ -20,9 +21,12 @@ public:
 	AMEOMapDeviceActor();
 
     virtual void BeginPlay() override;
-    //  장치 클릭(LMB) 시 호출 -> WBP_MapDevice 오픈용 훅
-    UFUNCTION(BlueprintCallable, Category = "MEO|MapDevice")
-    void Interact(APlayerController* Interactor);
+
+    // IMEOInteractableInterface 구현
+    virtual bool Interact_Implementation(APlayerController* Interactor) override;
+    virtual bool CanInteract_Implementation(const APlayerController* Interactor) const override;
+    virtual float GetInteractRange_Implementation() const override;
+    virtual FText GetInteractPromptText_Implementation() const override;
 
     //  경로석 활성화 완료 후 주변 원형 6포탈 스폰
     UFUNCTION(BlueprintCallable, Category = "MEO|MapDevice")
@@ -57,4 +61,7 @@ protected:
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "MEO|MapDevice")
     TArray<TObjectPtr<AMEOPortalActor>> SpawnedPortals;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|MapDevice")
+    float InteractRange = 300.0f;
 };

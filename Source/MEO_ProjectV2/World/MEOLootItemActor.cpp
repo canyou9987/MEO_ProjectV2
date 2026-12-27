@@ -4,6 +4,7 @@
 #include "MEO_ProjectV2/World/MEOLootItemActor.h"
 #include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
 #include "MEO_ProjectV2/Component/MEOInventoryComponent.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerController.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -123,6 +124,28 @@ bool AMEOLootItemActor::TryPickupByPlayer(AMEOPlayerCharacter* PickerPlayer)
     }
 
     return false;
+}
+
+bool AMEOLootItemActor::Interact_Implementation(APlayerController* Interactor)
+{
+    AMEOPlayerController* MEOPC = Cast<AMEOPlayerController>(Interactor);
+    AMEOPlayerCharacter* PickerPlayer = MEOPC ? Cast<AMEOPlayerCharacter>(MEOPC->GetControlledCombatCharacter()) : nullptr;
+    return TryPickupByPlayer(PickerPlayer);
+}
+
+bool AMEOLootItemActor::CanInteract_Implementation(const APlayerController* Interactor) const
+{
+    return !bIsPickedUp && IsValid(Interactor);
+}
+
+float AMEOLootItemActor::GetInteractRange_Implementation() const
+{
+    return MaxPickupDistance;
+}
+
+FText AMEOLootItemActor::GetInteractPromptText_Implementation() const
+{
+    return FText::FromName(ItemInstance.ItemBaseRowName);
 }
 
 void AMEOLootItemActor::OnRep_ItemInstance()

@@ -5,7 +5,6 @@
 #include "MEO_ProjectV2/GameMode/MEOCameraPawn.h"
 #include "MEO_ProjectV2/GameMode/MEOHUD.h"
 #include "MEO_ProjectV2/Character/MEOPlayerCharacter.h"
-#include "MEO_ProjectV2/World/MEOLootItemActor.h"
 #include "Net/UnrealNetwork.h"
 #include "Engine/World.h"
 #include "Components/InputComponent.h"
@@ -19,11 +18,11 @@
 #include "MEO_ProjectV2/Component/MEOPassiveTreeComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/Character/MEOMonsterBase.h"
-#include "MEO_ProjectV2/World/MEOPortalActor.h"
 #include "MEO_ProjectV2/World/MEOMapDeviceActor.h"
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
 #include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
 #include "MEO_ProjectV2/GameMode/MEOGameMode.h"
+#include "MEO_ProjectV2/Interface/MEOInteractableInterface.h"
 #include "Kismet/GameplayStatics.h"
 
 AMEOPlayerController::AMEOPlayerController()
@@ -341,12 +340,13 @@ void AMEOPlayerController::RequestInteract()
 	}
 
 	// TODO: [상호작용 인터페이스(IMEOInteractableInterface) 검증 연동]
-	// if (TargetActor->Implements<UMEOInteractableInterface>())
-	// {
-	//     Server_RequestInteract(TargetActor);
-	// }
-
-	Server_RequestInteract(TargetActor);
+	 if (TargetActor->Implements<UMEOInteractableInterface>())
+	 {
+         if (IMEOInteractableInterface::Execute_CanInteract(TargetActor, this))
+         {
+             Server_RequestInteract(TargetActor);
+         }
+	 }
 }
 
 void AMEOPlayerController::RequestWeaponSwap()
@@ -784,13 +784,11 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
 {
     AActor* HoveredActor = GetActorUnderCursor();
 
-    const bool bIsInteractable = IsValid(HoveredActor) && (
-        HoveredActor->IsA<AMEOLootItemActor>() ||
-        HoveredActor->IsA<AMEOPortalActor>() ||
-        HoveredActor->IsA<AMEOMapDeviceActor>()
-        );
+    const bool bIsInteractable = IsValid(HoveredActor)
+        && HoveredActor->Implements<UMEOInteractableInterface>()
+        && IMEOInteractableInterface::Execute_CanInteract(HoveredActor, this);
 
-    //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (추후 상자/포탈 추가 시 인터페이스나 조건 추가<-인터페이스가 맞을듯)
+    //  LMB(0번 슬롯)는 상호작용 대상 우선 판정 (인터페이스로 조건 확인)
     if (SlotIndex == 0 && bIsInteractable)
     {
         //UE_LOG(LogTemp, Warning, TEXT("[Click] Hovered=%s | IsInteractable=%d"),
@@ -799,12 +797,14 @@ void AMEOPlayerController::HandleSkillSlotInput(int32 SlotIndex)
 
         if (IsValid(ControlledCombatCharacter))
         {
+            const float ApproachRange = FMath::Min(InteractApproachRange, IMEOInteractableInterface::Execute_GetInteractRange(HoveredActor));
+
             const float Dist2D = FVector::Dist2D(
                 ControlledCombatCharacter->GetActorLocation(),
                 HoveredActor->GetActorLocation()
             );
 
-            if (Dist2D <= InteractApproachRange)
+            if (Dist2D <= ApproachRange)
             {
                 CancelPendingInteractMove();
                 RequestInteract();
@@ -909,7 +909,7 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
 
 
     AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
-    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead() || !IsValid(TargetInteractable))
     {
         return;
     }
@@ -918,7 +918,7 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
     //    TargetInteractable ? *TargetInteractable->GetName() : TEXT("NULL"),
     //    PlayerChar && TargetInteractable ? FVector::Dist2D(PlayerChar->GetActorLocation(), TargetInteractable->GetActorLocation()) : -1.0f);
 
-
+    /*
     //  1.월드 바닥에 전리품 액터 루팅 처리 (내부에서 서버 거리 검증 + 인벤토리 빈 슬룻  삽입 수행)
     if (AMEOLootItemActor* LootActor = Cast<AMEOLootItemActor>(TargetInteractable))
     {
@@ -948,7 +948,25 @@ void AMEOPlayerController::Server_RequestInteract_Implementation(AActor* TargetI
         }
         return;
     }
+    */
 
+         //  1. 인터페이스 기반 공통 상호 작용 (전리품, 포탈, 향후 우물/NPC/상자)
+    if (!TargetInteractable->Implements<UMEOInteractableInterface>())
+    {
+        return;
+    }
+
+    if (!IMEOInteractableInterface::Execute_CanInteract(TargetInteractable, this))
+    {
+        return;
+    }
+
+    const float MaxRange = IMEOInteractableInterface::Execute_GetInteractRange(TargetInteractable);
+    const float Dist2D = FVector::Dist2D(PlayerChar->GetActorLocation(), TargetInteractable->GetActorLocation());
+    if (Dist2D <= MaxRange)
+    {
+        IMEOInteractableInterface::Execute_Interact(TargetInteractable, this);
+    }
 }
 
 bool AMEOPlayerController::Server_RequestDodgeRoll_Validate(FVector_NetQuantize RollDirection)

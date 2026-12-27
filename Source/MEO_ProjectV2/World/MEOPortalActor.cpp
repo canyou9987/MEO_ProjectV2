@@ -27,7 +27,7 @@ AMEOPortalActor::AMEOPortalActor()
     PortalMesh->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);    //  그중에서 ECC_Visibility만 Block으로 킴
 }
 
-bool AMEOPortalActor::Interact(APlayerController* Interactor)
+bool AMEOPortalActor::Interact_Implementation(APlayerController* Interactor)
 {
     UWorld* World = GetWorld();
     if (!World || !IsValid(Interactor) || TargetLevelName.IsNone())
@@ -69,4 +69,21 @@ void AMEOPortalActor::InitializePortal(FName InTargetLevelName, bool bInConsumeP
 {
     TargetLevelName = InTargetLevelName;
     bConsumePortalOnEnter = bInConsumePortalOnEnter;
+}
+
+bool AMEOPortalActor::CanInteract_Implementation(const APlayerController* Interactor) const
+{
+    return IsValid(Interactor)&&!TargetLevelName.IsNone();
+}
+
+float AMEOPortalActor::GetInteractRange_Implementation() const
+{
+    return InteractRange;
+}
+
+FText AMEOPortalActor::GetInteractPromptText_Implementation() const
+{
+    return bConsumePortalOnEnter
+        ? FText::FromString(TEXT("맵 입장"))
+        : FText::FromString(TEXT("은신처 복귀"));
 }

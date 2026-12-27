@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
+#include "MEO_ProjectV2/Interface/MEOInteractableInterface.h"
 #include "MEOLootItemActor.generated.h"
 
 class USphereComponent;
@@ -14,7 +15,7 @@ class AMEOPlayerCharacter;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOLootItemInitialized, const FMEOInventoryItemInstance&, ItemData);
 
 UCLASS()
-class MEO_PROJECTV2_API AMEOLootItemActor : public AActor
+class MEO_PROJECTV2_API AMEOLootItemActor : public AActor,public IMEOInteractableInterface
 {
 	GENERATED_BODY()
 	
@@ -45,6 +46,13 @@ public:
     //  클라이언트 UI(바닥 아이템 이름표/희귀도 광선) 갱신용 델리게이트
     UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
     FOnMEOLootItemInitialized OnLootItemInitialized;
+
+public:
+    //  IMEOInventoryItemInstance 구현
+    virtual bool Interact_Implementation(APlayerController* Interactor) override;
+    virtual bool CanInteract_Implementation(const APlayerController* Interactor) const override;
+    virtual float GetInteractRange_Implementation() const override;
+    virtual FText GetInteractPromptText_Implementation() const override;
 
 protected:
     UFUNCTION()
