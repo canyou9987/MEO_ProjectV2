@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -15,26 +15,36 @@ class MEO_PROJECTV2_API UMEOGameInstance : public UGameInstance
 	GENERATED_BODY()
 	
 public:
-	//	¾Û ½ÇÇà½Ã ÃÊ±âÈ­ : ±âº» ¼¼ÀÌºê ½½·íÀÌ Á¸ÀçÇÒ °æ¿ì ¸Ş¸ğ¸®¿¡ »çÀü ·Îµå
+	//	ì•± ì‹¤í–‰ì‹œ ì´ˆê¸°í™” : ê¸°ë³¸ ì„¸ì´ë¸Œ ìŠ¬ë£»ì´ ì¡´ì¬í•  ê²½ìš° ë©”ëª¨ë¦¬ì— ì‚¬ì „ ë¡œë“œ
 	virtual void Init() override;
 
-	//	¾Û Á¾·á½Ã Á¤¸® : ¸Ş¸ğ¸®¿¡ Ä³½ÌµÈ ÃÖ½Å ÁøÇà µ¥ÀÌÅÍ¸¦ µğ½ºÅ©¿¡ ÀÚµ¿ ¹é¾÷
+	//	ì•± ì¢…ë£Œì‹œ ì •ë¦¬ : ë©”ëª¨ë¦¬ì— ìºì‹±ëœ ìµœì‹  ì§„í–‰ ë°ì´í„°ë¥¼ ë””ìŠ¤í¬ì— ìë™ ë°±ì—…
 	virtual void Shutdown() override;
 
-	//	PlayertStateÀÇ ·±Å¸ÀÓ ¿µ¼Ó µ¥ÀÌÅÍ(SSOT)¸¦ ÃßÃâÇØ ÁöÁ¤µÈ ½½·í ÆÄÀÏ (.sav)¾Ö ÀúÀå
+	//	PlayertStateì˜ ëŸ°íƒ€ì„ ì˜ì† ë°ì´í„°(SSOT)ë¥¼ ì¶”ì¶œí•´ ì§€ì •ëœ ìŠ¬ë£» íŒŒì¼ (.sav)ì•  ì €ì¥
 	UFUNCTION(BlueprintCallable, Category = "SaveSystem")
 	bool SaveCharacterDataToSlot(const FString& SlotName, AMEOPlayerState* SourcePlayerState);
 
-	//	ÁöÁ¤µÈ ½½·í ÆÄÀÏ(.sav)À» ¿ªÁ÷·ÄÈ­ÇÏ¿© OutSave ¹× CachedSaveData¿¡ ·Îµå
+	//	ì§€ì •ëœ ìŠ¬ë£» íŒŒì¼(.sav)ì„ ì—­ì§ë ¬í™”í•˜ì—¬ OutSave ë° CachedSaveDataì— ë¡œë“œ
 	UFUNCTION(BlueprintCallable, Category = "SaveSystem")
 	bool LoadCharacterDataFromSlot(const FString& SlotName, FMEOSaveGameData& OutSaveData);
 
-	//	ÇöÀç ¼¼¼Ç¿¡¼­ ¸Ş¸ğ¸®¿¡ Ä³½Ì ÁßÀÎ È°¼º ¼¼ÀÌºê µ¥ÀÌÅÍ (¸Ê ÀüÈ¯ °£ µ¥ÀÌÅÍ º¸Á¸¿ë)
+	//	í˜„ì¬ ì„¸ì…˜ì—ì„œ ë©”ëª¨ë¦¬ì— ìºì‹± ì¤‘ì¸ í™œì„± ì„¸ì´ë¸Œ ë°ì´í„° (ë§µ ì „í™˜ ê°„ ë°ì´í„° ë³´ì¡´ìš©)
 	UPROPERTY(BlueprintReadOnly, Category = "SaveSystem")
 	FMEOSaveGameData CachedSaveData;
 
-	//	½½·í ÀÌ¸§ÀÌ ºñ¾îÀÖÀ» ¶§ »ç¿ëÇÒ ±âº» ·ÎÄÃ ¼¼ÀÌºê ½½·í ½Äº°ÀÚ
+	//	ìŠ¬ë£» ì´ë¦„ì´ ë¹„ì–´ìˆì„ ë•Œ ì‚¬ìš©í•  ê¸°ë³¸ ë¡œì»¬ ì„¸ì´ë¸Œ ìŠ¬ë£» ì‹ë³„ì
 	UPROPERTY(BlueprintReadOnly, Category = "SaveSystem")
 	FString DefaultSaveSlotName = TEXT("MEO_SaveSlot_01");
+
+public:
+    //  [ë§µ ì´ë™ê°„ ì„ì‹œ ìœ ì§€] ì”ì—¬ ìì› (ì²´ë ¥/ë§ˆë‚˜/ES)
+    bool bHasPendingTravelVitals = false;
+    float PendingTravelHealth = 0.0f;
+    float PendingTravelMana = 0.0f;
+    float PendingTravelEnergyShield = 0.0f;
+
+    //  [ë§µ ì´ë™ ê°„ ì„ì‹œ ìœ ì§€] ìŠ¤í‚¬ë³„ ë‚¨ì€ ì¿¨íƒ€ì„ (Key : ActiveSkillRowName, Value ë‚¨ì€ ì´ˆ)
+    TMap<FName, float> PendingTravelCooldowns;
 
 };

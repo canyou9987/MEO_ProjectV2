@@ -16,6 +16,7 @@
 #include "MEO_ProjectV2/Component/MEOStatComponent.h"
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
+#include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -397,6 +398,56 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
             PlayerChar->BackupStateToPlayerState();
         }
     }
+
+    //  1-1. 맵 이동 직전 잔여 체력/마나/ES 및 스킬 쿨타임 GameInstance 임시 백업
+    if (UMEOGameInstance* MEOGI_Travel = GetGameInstance<UMEOGameInstance>())
+    {
+        MEOGI_Travel->bHasPendingTravelVitals = false;
+        MEOGI_Travel->PendingTravelCooldowns.Empty();
+
+        if (AMEOPlayerController* MEOPC = Cast<AMEOPlayerController>(Player))
+        {
+            if (AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(MEOPC->GetControlledCombatCharacter()))
+            {
+                //  사망 하지 않고 포탈로 복귀시에는 (bHasPendingTravelVitals = true) 스텟을 백업해서 저장함
+                if (!PlayerChar->IsCharacterDead())
+                {
+                    if (UMEOStatComponent* StatComp = PlayerChar->GetStatComponent())
+                    {
+                        const FMEOResourcePool& Pool = StatComp->GetResourcePool();
+                        MEOGI_Travel->bHasPendingTravelVitals = true;
+                        MEOGI_Travel->PendingTravelHealth = Pool.CurrentHealth;
+                        MEOGI_Travel->PendingTravelMana = Pool.CurrentMana;
+                        MEOGI_Travel->PendingTravelEnergyShield = Pool.CurrentEnergyShield;
+                    }
+
+                }
+                //  사망 후 은신처 복귀 시에는 백업하지 않고 (bHasPendingTravelVitals = false) 풀피로 리스폰
+
+                //  스킬별 남은 쿨타임 백업 (ActiveSkillRowName 기준)
+                if (UMEOSkillComponent* SkillComp = PlayerChar->GetSkillComponent())
+                {
+                    if (UMEOTimeSubsystem* TimeSub = GetWorld() ? GetWorld()->GetSubsystem<UMEOTimeSubsystem>() : nullptr)
+                    {
+                        for (const FMEOSocketedSkillInstance& Entry : SkillComp->GetAllSocketedSkills())
+                        {
+                            if (Entry.ActiveSkillRowName.IsNone())
+                            {
+                                continue;
+                            }
+
+                            const float Remain = TimeSub->GetRemainingCooldown(PlayerChar, Entry.ActiveSkillRowName);
+                            if (Remain > 0.0f)
+                            {
+                                MEOGI_Travel->PendingTravelCooldowns.Add(Entry.ActiveSkillRowName, Remain);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
 
     //  2.  PlayerState -> GameInstance 캐시/디스크 저장
     if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())

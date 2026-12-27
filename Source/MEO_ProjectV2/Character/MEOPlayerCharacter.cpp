@@ -14,6 +14,8 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "MEO_ProjectV2/GameMode/MEOGameMode.h"
+#include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
+#include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 
 AMEOPlayerCharacter::AMEOPlayerCharacter()
 {
@@ -210,6 +212,21 @@ void AMEOPlayerCharacter::InitializeFromPlayerState(AMEOPlayerState* InPlayerSta
         SkillComponent->RestoreSkillsFromSave(InPlayerState->EquippedSkillsData);
     }
 
+
+    //  StatComponent의 테이블이 아직 비어 있었다면 먼저 넣고 재계산하도록 보강
+    if (StatComponent && InventoryComponent && PassiveTreeComponent)
+    {
+        StatComponent->RecalculateAllStats(
+            InventoryComponent->GetEquippedItemsMap(),
+            PassiveTreeComponent->GetActivePassiveNodes()
+        );
+        UE_LOG(LogTemp, Warning, TEXT("[MEO InitVitals] AfterRecalc MaxHP=%.1f CurHP=%.1f PendingTravel=%d"),
+            StatComponent->GetResourcePool().MaxHealth,
+            StatComponent->GetResourcePool().CurrentHealth,
+            GetGameInstance<UMEOGameInstance>() ? (int32)GetGameInstance<UMEOGameInstance>()->bHasPendingTravelVitals : -1
+        );
+    }
+
     //  4. 장비 + 패시브 노드 통합 전투 스텟 최종 재계산
     if (StatComponent && InventoryComponent && PassiveTreeComponent)
     {
@@ -217,6 +234,43 @@ void AMEOPlayerCharacter::InitializeFromPlayerState(AMEOPlayerState* InPlayerSta
             InventoryComponent->GetEquippedItemsMap(),
             PassiveTreeComponent->GetActivePassiveNodes()
         );
+    }
+
+    //  5. 최초 스폰이면 풀피/풀마나/풀ES, 레벨 이동 복귀면 백업된 잔여 자우너 및 쿨타임 복원
+    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (StatComponent)
+        {
+            //  레벨 이동 또는 복귀인가?(레벨 이동일 경우 이함수가 호출되기 전에 bHasPendingTravelVitals 가 true로 되있어야함)
+            if (MEOGI->bHasPendingTravelVitals)
+            {
+                StatComponent->ApplyRestoredResources(
+                    MEOGI->PendingTravelHealth,
+                    MEOGI->PendingTravelMana,
+                    MEOGI->PendingTravelEnergyShield
+                );
+                MEOGI->bHasPendingTravelVitals = false;
+            }
+            else
+            {
+                StatComponent->FillResourcesToMax();
+            }
+        }
+
+        if (!MEOGI->PendingTravelCooldowns.IsEmpty())
+        {
+            if (UMEOTimeSubsystem* TimeSub = GetWorld() ? GetWorld()->GetSubsystem<UMEOTimeSubsystem>() : nullptr)
+            {
+                for (const TPair<FName, float>& Pair : MEOGI->PendingTravelCooldowns)
+                {
+                    if (!Pair.Key.IsNone() && Pair.Value > 0.0f)
+                    {
+                        TimeSub->StartCooldown(this, Pair.Key, Pair.Value, 1.0f);
+                    }
+                }
+            }
+            MEOGI->PendingTravelCooldowns.Empty();
+        }
     }
 }
 

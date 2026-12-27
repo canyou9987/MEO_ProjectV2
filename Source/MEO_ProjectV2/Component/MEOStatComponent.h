@@ -101,6 +101,14 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
     void SetPassiveTreeDataTable(UDataTable* InPassiveTreeDataTable);
 
+    //  최초 스폰 시 현재 체력/마나/ES를 최대치로 채움
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void FillResourcesToMax();
+
+    //  레벨 이동 복원 시 잔여 체력/마나/ES를 정확한 값으로 세팅
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void ApplyRestoredResources(float InHealth, float InMana, float InEnergyShield);
+
 protected:
     //  초당 기본 마나 회복량 (MaxMana의 비율 또는 고정치)
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Stats")
@@ -153,5 +161,12 @@ private:
     float EquipmentComputedEvasion = 0.0f;
     float EquipmentComputedEnergyShield = 0.0f;
 
-		
+    bool bResourceInitialized = false;
+    bool bPendingFillToMax = false;
+
+    //  테이블이 준비되지 않았으면 저장해 두었다가 RecalculateAllStats() 직후에 적용할 변수들
+    bool bPendingRestoreResources = false;
+    float PendingRestoreHealth = 0.0f;
+    float PendingRestoreMana = 0.0f;
+    float PendingRestoreEnergyShield = 0.0f;
 };

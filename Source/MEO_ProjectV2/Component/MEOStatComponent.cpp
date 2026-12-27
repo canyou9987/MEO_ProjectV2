@@ -20,7 +20,7 @@ UMEOStatComponent::UMEOStatComponent()
 void UMEOStatComponent::BeginPlay()
 {
 	Super::BeginPlay();
-    if (GetOwner() && GetOwner()->HasAuthority())
+    if (GetOwner() && GetOwner()->HasAuthority() && !bResourceInitialized)
     {
         ResourcePool.MaxHealth = BaseMaxHealth;
         ResourcePool.CurrentHealth = BaseMaxHealth;
@@ -235,6 +235,24 @@ void UMEOStatComponent::RecalculateAllStats(const TMap<EMEOEquipmentSlot, FMEOIn
     ResourcePool.CurrentEnergyShield = FMath::Min(ResourcePool.CurrentEnergyShield, ResourcePool.MaxEnergyShield);
 
     ResourcePool.MaxSpirit = FMath::Max(0.0f, GetStatValueByTag(FName("Stat.Spirit.Flat")));
+
+    if (PassiveTreeDataTable && ItemBaseDataTable)
+    {
+        if (bPendingFillToMax)
+        {
+            ResourcePool.CurrentHealth = ResourcePool.MaxHealth;
+            ResourcePool.CurrentMana = ResourcePool.MaxMana;
+            ResourcePool.CurrentEnergyShield = ResourcePool.MaxEnergyShield;
+            bPendingFillToMax = false;
+        }
+        else if (bPendingRestoreResources)
+        {
+            ResourcePool.CurrentHealth = FMath::Clamp(PendingRestoreHealth, 1.0f, ResourcePool.MaxHealth);
+            ResourcePool.CurrentMana = FMath::Clamp(PendingRestoreMana, 1.0f, ResourcePool.MaxMana);
+            ResourcePool.CurrentEnergyShield = FMath::Clamp(PendingRestoreEnergyShield, 1.0f, ResourcePool.MaxEnergyShield);
+            bResourceInitialized = true;
+        }
+    }
 
     OnRep_ResourcePool();
 }
@@ -489,6 +507,49 @@ FMEOComputedArmorStats UMEOStatComponent::ComputeArmorStatsForItem(const FMEOInv
 void UMEOStatComponent::SetPassiveTreeDataTable(UDataTable* InPassiveTreeDataTable)
 {
     PassiveTreeDataTable = InPassiveTreeDataTable;
+}
+
+void UMEOStatComponent::FillResourcesToMax()
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || bIsDead)
+    {
+        return;
+    }
+
+    ResourcePool.CurrentHealth = ResourcePool.MaxHealth;
+    ResourcePool.CurrentMana = ResourcePool.MaxMana;
+    ResourcePool.CurrentEnergyShield = ResourcePool.MaxEnergyShield;
+    bResourceInitialized = true;
+
+    // 아직 Passive/Item 테이블 계산 전(MaxHealth == BaseMaxHealth)이면
+    // 다음 RecalculateAllStats()에서 최종 Max 기준으로 한 번 더 풀피 보정
+    bPendingFillToMax = (!PassiveTreeDataTable || !ItemBaseDataTable);
+
+    OnRep_ResourcePool();
+}
+
+void UMEOStatComponent::ApplyRestoredResources(float InHealth, float InMana, float InEnergyShield)
+{
+    if (!GetOwner() || !GetOwner()->HasAuthority() || bIsDead)
+    {
+        return;
+    }
+
+    //  아직 Passive/Item 테이블 계산 전이면 MaxHealth(100)에 잘리지 않도록 보류
+    if (!PassiveTreeDataTable || !ItemBaseDataTable)
+    {
+        bPendingRestoreResources = true;
+        PendingRestoreHealth = InHealth;
+        PendingRestoreMana = InMana;
+        PendingRestoreEnergyShield = InEnergyShield;
+    }
+
+
+    ResourcePool.CurrentHealth =            FMath::Clamp(InHealth, 1.0f, ResourcePool.MaxHealth);
+    ResourcePool.CurrentMana =              FMath::Clamp(InMana, 1.0f, ResourcePool.MaxMana);
+    ResourcePool.CurrentEnergyShield =      FMath::Clamp(InEnergyShield, 1.0f, ResourcePool.MaxEnergyShield);
+    bResourceInitialized = true;
+    OnRep_ResourcePool();
 }
 
 
