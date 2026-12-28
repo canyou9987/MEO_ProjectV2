@@ -44,6 +44,21 @@ struct FMEOSavedLootItem
 };
 
 USTRUCT(BlueprintType)
+struct FMEOInteractableSnapshot
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    bool bOpened = false;        //  상자, 문, 금고
+
+    UPROPERTY()
+    bool bActivated = false;    //  체크포인트, 트리거, 성소
+
+    UPROPERTY()
+    bool bCleared = false;      //  금고,웨이브,보스 이벤트 완료 여부
+};
+
+USTRUCT(BlueprintType)
 struct FMEOMapInstanceSnapshot
 {
     GENERATED_BODY()
@@ -66,6 +81,15 @@ struct FMEOMapInstanceSnapshot
 
     UPROPERTY()
     TArray<FMEOSavedLootItem> GroundLootItems;
+
+    UPROPERTY()
+    TMap<FName, FMEOInteractableSnapshot> InteractableStates;
+
+    UPROPERTY()
+    bool bHasActiveCheckpoint = false;
+
+    UPROPERTY()
+    FVector ActiveCheckpointLocation = FVector::ZeroVector;
 };
 
 UCLASS()
@@ -157,6 +181,14 @@ public:
 
     //  전투맵 이탈 직전 바닥 전리품 스냅샷 교체 저장 (주워간 아이템은 제거되도록 덮어쓰기)
     void SaveGroundLootSnapshot(const TArray<FMEOSavedLootItem>& InLootItem);
+
+    //  인터렉션 오브젝트 상태 스냅샷 저장/조회
+    void SaveInteractableState(FName InteractableId, const FMEOInteractableSnapshot& InState);
+    bool GetInteractableState(FName InteractableId, FMEOInteractableSnapshot& OutState)const;
+
+    //  체크포인트 활성 위치 기록/조회
+    void SetActiveCheckPoint(const FVector& InLocation);
+    bool GetActiveCheckPoint(FVector& OutLocation)const;
 
 private:
     void SetZoneState(EMEOZoneState NewState);

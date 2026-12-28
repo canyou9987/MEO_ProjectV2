@@ -313,8 +313,8 @@ public:
 	//	외부에서 엑세스 하기위한 Getter 함수
 	// -------------------------------------------------------------------------
 	UFUNCTION(BlueprintPure, Category = "MEO|Camera")
-	AMEOCameraPawn* GetControlledCameraPawn() { return ControlledCameraPawn;  }
+	AMEOCameraPawn* GetControlledCameraPawn() const { return ControlledCameraPawn;  }
 
     UFUNCTION(BlueprintPure, Category = "MEO|Character")
-    APawn* GetControlledCombatCharacter() { return ControlledCombatCharacter; }
+    APawn* GetControlledCombatCharacter() const { return ControlledCombatCharacter; } 
 };
