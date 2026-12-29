@@ -1,4 +1,4 @@
-# Project Waystone: Overdrive (MEO_ProjectV2)
+﻿# Project Waystone: Overdrive (MEO_ProjectV2)
 
 Unreal Engine 5 C++ 기반 쿼터뷰 액션 RPG 프레임워크 포트폴리오입니다.
 
@@ -107,7 +107,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **C++ SSOT 블랙보드 키 동기화:** `AMEOMonsterAIController::BBKey_*` 상수에 맞춰 `BB_Monster` 키(`TargetActor`, `TargetLocation`, `IsInAttackRange`)를 구성하고 `NavMeshBoundsVolume` 기반 플레이어 추격 구현
   * **몬스터 기본 공격 데이터 테이블 연동:** `DT_MonsterActiveSkills`에 `Monster_BasicAttack` 행을 등록하고 `BaseCooldown`을 설정하여 근접 원호 피격 → 플레이어 체력 감쇄 → 사망에 이르는 양방향 전투 루프 검증
 * **[에디터 통합 6부: 아이템 드랍 접사 롤링 및 장비 착용·스탯 실시간 동기화 루프](./Docs/MEO_ItemCoreLoop_Milestone.md)**
-  * **드랍 시 희귀도 및 접사 자동 롤링 연결:** `UMEODropSubsystem::GenrateLootDrops()`와 `AMEOMonsterBase::HandleDeath()`에 `DT_ItemBase`·`DT_Affixes`를 연동하여 장비 드랍 시 희귀도 추첨(`Magic`/`Rare`/`Unique`) 및 중복 스탯 배제 기반 접두/접미사 자동 부여 구현
+  * **드랍 시 희귀도 및 접사 자동 롤링 연결:** `UMEODropSubsystem::GenerateLootDrops()`와 `AMEOMonsterBase::HandleDeath()`에 `DT_ItemBase`·`DT_Affixes`를 연동하여 장비 드랍 시 희귀도 추첨(`Magic`/`Rare`/`Unique`) 및 중복 스탯 배제 기반 접두/접미사 자동 부여 구현
   * **상하 분할 인벤토리·장비창 UI 및 서버 권한 착용 RPC 연동:** `WBP_Inventory` 계층을 상단 `CanvasPanel_Equipment`(`MainHand1SlotWidget`)와 하단 `12×5` `InventoryGridPanel`로 분리하고, 클릭 시 `Server_RequestEquipItem`/`Server_RequestUnequipItem` RPC를 통한 원자적 장착·해제 구현
   * **스탯·HUD 실시간 재계산 검증:** `UniqueBoss` 처치 후 획득한 장비 착용 시 `UMEOStatComponent::RecalculateAllStats()`가 `Stat.Life.Flat`·`Stat.Mana.Flat` 접사를 합산해 좌측 체력(`100 -> 120~124`)·마나(`50 -> 79`) 게이지에 즉시 반영하고 해제 시 원복되는 엔드-투-엔드 루프 검증
 * **[에디터 통합 7부: 아이템 베이스 스탯·호버 툴팁·화폐 크래프팅 및 17슬롯 장비창·Dual Spec 스왑 UI 구축](./Docs/아이템_크래프팅_장비창_시스템_구현_명세서.md)**

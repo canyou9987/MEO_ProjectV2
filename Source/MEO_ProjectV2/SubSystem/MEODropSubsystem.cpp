@@ -5,7 +5,7 @@
 #include "MEO_ProjectV2/SubSystem/MEODiceSubsystem.h"
 #include "Engine/World.h"
 
-TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenrateLootDrops(const TArray<FMEOLootTableEntry>& LootTable, const FMEOLootGenerationContext& Context, int32 BaseDropsRolls,UDataTable* ItemBaseDataTable,UDataTable* AffixDataTable)
+TArray<FMEOInventoryItemInstance> UMEODropSubsystem::GenerateLootDrops(const TArray<FMEOLootTableEntry>& LootTable, const FMEOLootGenerationContext& Context, int32 BaseDropsRolls,UDataTable* ItemBaseDataTable,UDataTable* AffixDataTable)
 {
     TArray<FMEOInventoryItemInstance> DroppedItems;
 
@@ -269,10 +269,10 @@ bool UMEODropSubsystem::RollRandomAffixFromTable(UDataTable* AffixDataTable, int
     return true;
 }
 
-//  추후에 GenrateLootDrops에서 떨어트린 아이템이 무엇인지 정의하는 데이터 테이블 도 필요할것이고
+//  추후에 GenerateLootDrops에서 떨어트린 아이템이 무엇인지 정의하는 데이터 테이블 도 필요할것이고
 //  떨어트린 아이템이 장비품이거나 그런거라면 RollRandomAffixFromTable()를 할수있도록 체크도 어디서 해줘야겠네? 근데 어디서 반영하지?
 //  RollItemRarity로 희귀도가 결정되면 RollRandomAffixFromTable를 통해 적어도 최소 갯수만큼은(마법이면 1~2개 희귀면 3~6개 박아줘야겠지?)
-//  지금 보기에는 딱 저거네,아이템을 드랍하고 (GenrateLootDrops)그게 화폐가 아니라 장비품이라면 희귀도를 결정하고(RollItemRarity)
+//  지금 보기에는 딱 저거네,아이템을 드랍하고 (GenerateLootDrops)그게 화폐가 아니라 장비품이라면 희귀도를 결정하고(RollItemRarity)
 //  희귀도가 결정되면 그안에 어떤 접사가 들어갈지 결정하는걸 하고(RollRandomAffixFromTable)
 //  그런데? 이건 서브시스템 이므로 연산을 하는법만 여기서 적는거지 실행하는 주체가 아니잖아?
 //  그러면 이것들을 실행하는 주체는 GM인가?(GameModeBase) 아니면 죽는 몬스터가 하는건가? 그것도 아니라면 죽이는 플레이어가 하는건가?
