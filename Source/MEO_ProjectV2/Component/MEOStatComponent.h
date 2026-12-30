@@ -109,6 +109,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
     void ApplyRestoredResources(float InHealth, float InMana, float InEnergyShield);
 
+    UFUNCTION(BlueprintCallable, Category = "MEO|Stats")
+    void SetImmortal(bool bInImmortal) { bIsImmortal = bInImmortal; }
+
 protected:
     //  초당 기본 마나 회복량 (MaxMana의 비율 또는 고정치)
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "MEO|Stats")
@@ -169,4 +172,8 @@ private:
     float PendingRestoreHealth = 0.0f;
     float PendingRestoreMana = 0.0f;
     float PendingRestoreEnergyShield = 0.0f;
+
+    //  체력이 0이되서 bIsDead가 true로 바뀌지 않도록 불사 플래그 추가
+    UPROPERTY(Replicated, VisibleAnywhere, Category = "MEO|Stats")
+    bool bIsImmortal = false;
 };

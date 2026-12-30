@@ -18,6 +18,7 @@
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 #include "MEO_ProjectV2/World/MEOChestActor.h"
+#include "MEO_ProjectV2/Character/MEOTrainingDummy.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -90,6 +91,12 @@ void AMEOGameMode::BeginPlay()
     {
         AMEOMonsterBase* Monster = *It;
         if (!IsValid(Monster))
+        {
+            continue;
+        }
+
+        //  몬스터가 훈련용 봇이라면 넘긴다.
+        if (Monster->IsA<AMEOTrainingDummy>())
         {
             continue;
         }
@@ -502,6 +509,12 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
                     AMEOMonsterBase* Monster = *It;
                     //  만약 수집한게 존재하지 않으면 넘긴다.
                     if (!IsValid(Monster))
+                    {
+                        continue;
+                    }
+
+                    //  몬스터가 훈련용 봇이여도 넘긴다
+                    if (Monster->IsA<AMEOTrainingDummy>())
                     {
                         continue;
                     }
