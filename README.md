@@ -165,6 +165,10 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **`BeginPlay()` 덮어쓰기 차단 및 오타 수정:** `UMEOStatComponent`에 `bResourcesInitialized` 플래그를 추가해 복원 직후 `BeginPlay()`가 `BaseMaxHealth(100)` / `BaseMaxMana(50)`으로 초기화하는 문제를 막고, `PendingTravelCooldowns.IsEmpty();` 오타를 `Empty();`로 수정
   * **테이블 주입 타이밍 클램핑 해결:** `PassiveTreeDataTable`·`ItemBaseDataTable` 반영 전 `MaxHealth(100)`에 값이 잘리는 현상을 `bPendingFillToMax`, `bPendingRestoreResources` 보류 플래그로 해결해 `RecalculateAllStats()` 직후 최종 `Max` 기준으로 적용되도록 교정
   * **PIE 검증 완료:** 최초 접속·사망 복귀 시 최종 최대치(`204 / 204`, `50 / 50`) 스폰 및 포탈 왕복 시 잔여 체력·마나·스킬 쿨타임 유지 확인
+* **[에디터 통합 18부: 은신처 창고(1탭) & 인벤토리 드래그 앤 드롭·바닥 버리기 구현](./Docs/[Stash%20UI]%20은신처%20창고(1탭)%20&%20인벤토리%20드래그%20앤%20드롭%20구현%20로그.md)**
+  * **은신처 창고(1탭) 영속성 및 공용 이동 파이프라인:** `AMEOPlayerState::StashItemsData`·`FMEOSaveGameData::SavedStashItems`로 레벨 이동/재접속 간 데이터를 유지하고, `AMEOStashActor`(`IMEOInteractableInterface`) 거리 검증 후 `Client_OpenStashUI()`로 창고·인벤토리를 동시 오픈하며 `Server_RequestMoveItemBetweenContainers`로 인벤토리(12×5)·창고(12×12)·장비창(17슬롯) 이동을 통합
+  * **6방향 드래그 앤 드롭 및 바닥 버리기 연동:** `UMEOItemDragDropOperation` 페이로드를 기반으로 인벤토리·창고 내부 이동, 인벤토리↔창고, 장비창↔창고 이동을 연결하고, 빈 화면 드롭 시 `NativeOnDragCancelled()` → `Server_RequestDropItemToGround` → `AMEOGameMode::SpawnLootItemsAtLocation`으로 스폰 창구를 일원화
+  * **장비창 ↔ 창고 이동 및 버리기 미작동 트러블슈팅:** `MEOInventorySlotWidget::NativeOnDrop` 4·5번 분기를 공용 이동 RPC로 교체하고 서버에 `Equipment ↔ Stash` 분기를 추가했으며, `NativeOnDragCancelled`의 `GetOwningLocalPlayer()` 오타(`nullptr` 반환)를 `GetOwningPlayer()`로 수정해 정상 동작 확인
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -174,7 +178,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`), 부위별 허용/금지 태그(`AllowedItemTags`/`ForbiddenItemTags`) 포함 접사 테이블 행(`FMEOAffixTableRow`) 및 루트 테이블 구조체
   * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-  * **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`(자원·쿨타임 백업 포함)·`StartingItemRowNames` 포함, `MEOGameState`, `MEOPlayerState`), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+* **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`·`StartingItemRowNames`·`SpawnLootItemsAtLocation` 공용화 포함, `MEOGameState`, `MEOPlayerState` — `StashItemsData` 보관 포함), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·공용 컨테이너 이동(`Server_RequestMoveItemBetweenContainers`)·바닥 버리기(`Server_RequestDropItemToGround`)·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱·레벨 이동 간 임시 자원/쿨타임 백업(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -196,7 +200,9 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
 * **`UI/`**
   * `UMEOMainHUDWidget`: 체력·마나·에너지 보호막 게이지 및 `SkillBarWidget` 바인딩, 토글형 패널 가시성 제어 최상위 HUD 위젯 (`UUserWidget`)
   * `UMEOInventoryWidget`: 상단 17개 장비 슬롯(`CanvasPanel_Equipment`) 및 하단 `UniformGridPanel` 기반 12×5(60칸) 동적 슬롯 생성·크래프팅 모드·Dual Spec 무기 세트 전환 연출 위젯 (`UUserWidget`)
-  * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
+  * `UMEOInventorySlotWidget`: 일반 격자 슬롯·장비 슬롯 겸용 초기화, 점유 상태 시각화, 좌/우클릭 장착·해제·화폐 적용 요청, 드래그 앤 드롭(`NativeOnDrop`·`NativeOnDragCancelled` 바닥 버리기) 및 호버 툴팁 바인딩 위젯 (`UUserWidget`)
+  * `UMEOStashWidget`: 은신처 공용 창고 12×12 2D 격자 UI 위젯 (`UUserWidget`)
+  * `UMEOItemDragDropOperation`: 드래그 시 출발 컨테이너(`SourceContainer`), `ItemInstanceId`, `SourceEquipSlot`을 유지하는 드래그 앤 드롭 페이로드 (`UDragDropOperation`)
   * `UMEOItemTooltipWidget`: 희귀도별 색상 테두리·베이스 스탯·고정 속성(`Implicit`)·접두/접미사 티어 및 롤링 수치·주문/저항 한글 포맷 출력 툴팁 위젯 (`UUserWidget`)
   * `MEOPassiveTreeWidget`: `DT_PassiveTree` 노드 배치, 포인트 모드(`Com / Set I / Set II`) 전환 및 투자/환불 요청 위젯 (`UUserWidget`)
   * `MEOSkillMenuWidget`: `0~8`번 퀵슬롯 목록, 선택 슬롯 상세·예상 소모량, 보조 젬 링크 `[X]` 해제 및 태그 호환성 기반 젬 카탈로그 위젯 (`UUserWidget`, 경량 `UMEOSkillMenuActionButton` 포함)
@@ -217,6 +223,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
 * **`World/`**
   * `AMEOLootItemActor`: 월드 바닥 전리품 시각화, 네트워크 데이터 복제 및 서버 거리 검증 루팅 액터 (`AActor`)
   * `AMEOPortalActor`: 레벨 이동(`OpenLevel`) 상호작용, 포탈 차감 분기 및 이동 직전 진행도 저장 연동 포탈 액터 (`AActor`)
+  * `AMEOStashActor`: `IMEOInteractableInterface` 상속, 서버 거리 검증 후 창고·인벤토리 UI를 동시 오픈(`Client_OpenStashUI`)하는 은신처 공용 창고 액터 (`AActor`)
 
 ---
 
