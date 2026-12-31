@@ -1112,26 +1112,65 @@ void AMEOPlayerController::Server_RequestDropItemToGround_Implementation(EMEOIte
         PS->StashItemsData.RemoveAt(StashIdx);
         PS->OnStashUpdated.Broadcast();
     }
+    //  2-1. 장비 슬룻에서 제거
+    else if (SourceContainer == EMEOItemContainerType::Equipment)
+    {
+        EMEOEquipmentSlot FoundSlot = EMEOEquipmentSlot::None;
+        for (const TPair<EMEOEquipmentSlot, FMEOInventoryItemInstance>& Pair : InvComp->GetEquippedItemsMap())
+        {
+            if (Pair.Value.IsValid() && Pair.Value.InstanceId == ItemInstanceId)
+            {
+                FoundSlot = Pair.Key;
+                break;
+            }
+        }
+        if (FoundSlot == EMEOEquipmentSlot::None)
+        {
+            return;
+        }
+
+        //  기존 5번(장비 -> 창고)과 동일한 안전 경로 사용 (인벤토리 경유 해제 -> 소비)
+        if (!InvComp->UnequipItemToInventory(FoundSlot))
+        {
+            return;
+        }
+
+        if (!InvComp->ConsumeItemByInstanceId(ItemInstanceId, DroppedItem))
+        {
+            return;
+        }
+    }
     else
     {
         return;
     }
 
-    // 3. GameMode 공용 스폰 헬퍼로 캐릭터 앞 바닥에 전리품 스폰 (BP_MEOLootItemActor 적용)
-    if (AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>())
-    {
-        const FVector DropLoc = PlayerChar->GetActorLocation() + (PlayerChar->GetActorForwardVector() * 120.0f);
-        MEOGM->SpawnLootItemsAtLocation(DropLoc, { DroppedItem });
-    }
+    // 3. 비전투맵(은신처)에서는 바닥 스폰 대신 파괴, 전투맵에서만 전리품 스폰
+    const FString CurrentMapName = UGameplayStatics::GetCurrentLevelName(this, true);
+    const bool bIsHideOut = CurrentMapName.Equals(TEXT("L_Hideout"), ESearchCase::IgnoreCase);
 
+    if (!bIsHideOut)
+    {
+        if (AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>())
+        {
+            const FVector DropLoc = PlayerChar->GetActorLocation() + (PlayerChar->GetActorForwardVector() * 120.0f);
+            MEOGM->SpawnLootItemsAtLocation(DropLoc, { DroppedItem });
+        }
+    }
+    else
+    {
+        UE_LOG(LogTemp, Warning, TEXT("[DropTest] Non-combat map (%s): Item %s destroyed."),
+            *CurrentMapName, *DroppedItem.ItemBaseRowName.ToString());
+    }
     PlayerChar->BackupStateToPlayerState();
 }
 
 bool AMEOPlayerController::Server_RequestDropItemToGround_Validate(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId)
 {
     return ItemInstanceId.IsValid() &&
-            (SourceContainer == EMEOItemContainerType::Inventory ||
-            SourceContainer == EMEOItemContainerType::Stash);
+        (SourceContainer == EMEOItemContainerType::Inventory ||
+            SourceContainer == EMEOItemContainerType::Stash ||
+            SourceContainer == EMEOItemContainerType::Equipment);
 }
 
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)

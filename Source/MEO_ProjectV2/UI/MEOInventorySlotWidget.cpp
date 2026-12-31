@@ -395,7 +395,8 @@ void UMEOInventorySlotWidget::NativeOnDragCancelled(const FDragDropEvent& InDrag
 
     //  인벤토리나 창고에서 출발한 아이템만 바닥에 버리기 허용 (장비창은 오작동 방지)
     if (DragOp->SourceContainer == EMEOItemContainerType::Inventory ||
-        DragOp->SourceContainer == EMEOItemContainerType::Stash)
+        DragOp->SourceContainer == EMEOItemContainerType::Stash ||
+		DragOp->SourceContainer == EMEOItemContainerType::Equipment)
     {
         if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
         {
