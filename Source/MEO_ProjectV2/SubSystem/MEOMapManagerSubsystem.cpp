@@ -233,6 +233,48 @@ void UMEOMapManagerSubsystem::SaveGroundLootSnapshot(const TArray<FMEOSavedLootI
     InstanceSnapshot.GroundLootItems = InLootItem;
 }
 
+void UMEOMapManagerSubsystem::SaveInteractableState(FName InteractableId, const FMEOInteractableSnapshot& InState)
+{
+    if (InteractableId.IsNone())
+    {
+        return;
+    }
+
+    //  저장 됬는지 확인 플래그를 true,현재 상태를 저장.
+    InstanceSnapshot.bHasSnapshot = true;
+    InstanceSnapshot.InteractableStates.Add(InteractableId, InState);
+}
+
+bool UMEOMapManagerSubsystem::GetInteractableState(FName InteractableId, FMEOInteractableSnapshot& OutState) const
+{
+    if (const FMEOInteractableSnapshot* Found = InstanceSnapshot.InteractableStates.Find(InteractableId))
+    {
+        OutState = *Found;
+        return true;
+    }
+
+    return false;
+}
+
+void UMEOMapManagerSubsystem::SetActiveCheckPoint(const FVector& InLocation)
+{
+    //  저장 됬는지 확인 플래그를 true,현재 상태와 위치를 저장.
+    InstanceSnapshot.bHasSnapshot = true;
+    InstanceSnapshot.bHasActiveCheckpoint = true;
+    InstanceSnapshot.ActiveCheckpointLocation = InLocation;
+}
+
+bool UMEOMapManagerSubsystem::GetActiveCheckPoint(FVector& OutLocation) const
+{
+    if (!InstanceSnapshot.bHasActiveCheckpoint)
+    {
+        return false;
+    }
+
+    OutLocation = InstanceSnapshot.ActiveCheckpointLocation;
+    return true;
+}
+
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)
 {
     if (CurrentZoneState == NewState)

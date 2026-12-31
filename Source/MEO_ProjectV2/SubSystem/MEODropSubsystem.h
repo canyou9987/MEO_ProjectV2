@@ -17,7 +17,7 @@ class MEO_PROJECTV2_API UMEODropSubsystem : public UWorldSubsystem
 public:
     //  몬스터 처치 시 루트 테이블과 IIQ/IIR 스텟을 반영하여 드랍 아이템 목록 생성
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
-    TArray<FMEOInventoryItemInstance> GenrateLootDrops(
+    TArray<FMEOInventoryItemInstance> GenerateLootDrops(
         const TArray<FMEOLootTableEntry>& LootTable,
         const FMEOLootGenerationContext& Context,
         int32 BaseDropsRolls = 1,

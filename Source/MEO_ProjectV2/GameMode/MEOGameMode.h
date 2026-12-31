@@ -9,6 +9,7 @@
 
 class AMEOLootItemActor;
 class AMEOMonsterBase;
+class AMEOChestActor;
 class UDataTable;
 
 UCLASS()
@@ -35,9 +36,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Portal System")
 	bool RequestPortalUse(APlayerController* Player);
 
-    //  동적 스폰된 몬스턴의 드랍 이벤트를 GameMode에 등록
+    //  동적 스폰된 몬스터의 드랍 이벤트를 GameMode에 등록
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
     void RegisterMonster(AMEOMonsterBase* Monster);
+
+    //  동적 스폰된 상자의 드랍 이벤트를 GameMode에 등록
+    UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
+    void RegisterChest(AMEOChestActor* Chest);
 
     //  레벨 이동 직전 캐릭터 최시 상태 -> PlayerState 회수 -> GameInstance/디스크 저장
     UFUNCTION(BlueprintCallable, Category = "Portal System")
@@ -53,10 +58,18 @@ public:
     UDataTable* GetActiveSkillDataTable() const { return ActiveSkillDatTable; }
 
     UDataTable* GetSupportGemDataTable() const { return SupportGemDataTable; }
+
+    //  공용 스폰 핼퍼
+    void SpawnLootItemsAtLocation(const FVector& DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
 protected:
     //  몬스터 사망 시 전리품 액터 월드 스폰 핸들러
     UFUNCTION()
     void HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
+
+    //  상자 드랍 핸들러
+    UFUNCTION()
+    void HandleChestLootDropped(AMEOChestActor* OpenedChest, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
+
 
 	//	맵 인스턴스당 허용되는 최대 포탈 진입 횟수
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Map Rules")

@@ -9,7 +9,8 @@
 #include "Components/TextBlock.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
-#include "MEO_ProjectV2/UI/MEOInventoryWidget.h" 
+#include "MEO_ProjectV2/UI/MEOInventoryWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 
 void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
@@ -23,6 +24,7 @@ void UMEOInventorySlotWidget::InitAsEquipmentSlot(EMEOEquipmentSlot InEquipSlot)
     GridX = -1;
     GridY = -1;
     AssignedEquipSlot = InEquipSlot;
+    ContainerType = EMEOItemContainerType::Equipment;
     SetEmptyState();
 }
 
@@ -180,6 +182,7 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
         }
 
         //  일반 상태: 기존 장착 / 장착 해제 로직
+        /*
         if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
         {
             if (AssignedEquipSlot != EMEOEquipmentSlot::None)
@@ -206,9 +209,158 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
                 return FReply::Handled();
             }
         }
+        */
+        if (OccupyingItemId.IsValid())
+        {
+            if (InMouseEvent.IsControlDown())
+            {
+                if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+                {
+                    if (AssignedEquipSlot != EMEOEquipmentSlot::None)
+                    {
+                        PC->RequestUnequipItem(AssignedEquipSlot, FIntPoint(-1, -1), OccupyingItemId);
+                        //  TargetGridPos.X >= 0 && TargetGridPos.Y >= 0일 때만 MoveInventoryItem을 타도록 되어 있으니,
+                        //  (-1, -1)을 넘기면 자동으로 찾은 빈 칸에 그대로 들어간다.
+                    }
+                    else if (bIsSkillGemItem || bIsSupportGemItem)
+                    {
+                        //  테스트 단계: 0번 스킬 슬롯에 바로 장착
+                        PC->RequestSocketGemFromInventory(OccupyingItemId, 0);
+                    }
+                    else
+                    {
+                        PC->RequestEquipItem(OccupyingItemId);
+                    }
+                    return FReply::Handled();
+                }
+            }
+
+            //  드래그 시작 감지 (NativeOnDragDected 호출 유도)
+            return UWidgetBlueprintLibrary::DetectDragIfPressed(InMouseEvent, this, EKeys::LeftMouseButton).NativeReply;
+        }
     }
 
     return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+void UMEOInventorySlotWidget::NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation)
+{
+    UMEOItemDragDropOperation* DragOp = NewObject<UMEOItemDragDropOperation>(this);
+    DragOp->SourceContainer = ContainerType;
+    DragOp->SourceEquipSlot = AssignedEquipSlot;
+    DragOp->ItemInstanceId = OccupyingItemId;
+    DragOp->ItemRowName = OccupyingItemRowName;
+    DragOp->Pivot = EDragPivot::MouseDown;
+
+    //  드래그 중 커서를 따라다닐 임시 텍스트 비주얼
+    if (UTextBlock* DragLabel = NewObject<UTextBlock>(this))
+    {
+        DragLabel->SetText(FText::FromName(OccupyingItemRowName));
+        DragOp->DefaultDragVisual = DragLabel;
+    }
+
+    OutOperation = DragOp;
+}
+
+bool UMEOInventorySlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+    UMEOItemDragDropOperation* DragOp = Cast<UMEOItemDragDropOperation>(InOperation);
+    if (!DragOp || !DragOp->ItemInstanceId.IsValid())
+    {
+        return false;
+    }
+
+    AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer());
+    if (!PC)
+    {
+        return false;
+    }
+    // 1. 인벤토리 -> 장비 슬롯 (드래그 장착)
+    if (DragOp->SourceContainer == EMEOItemContainerType::Inventory &&
+        ContainerType == EMEOItemContainerType::Equipment &&
+        AssignedEquipSlot != EMEOEquipmentSlot::None)
+    {
+        PC->RequestEquipItem(DragOp->ItemInstanceId, AssignedEquipSlot);
+        return true;
+    }
+
+    // 2. 장비 슬롯 -> 인벤토리 (드래그 해제)
+    if (DragOp->SourceContainer == EMEOItemContainerType::Equipment &&
+        ContainerType == EMEOItemContainerType::Inventory &&
+        DragOp->SourceEquipSlot != EMEOEquipmentSlot::None)
+    {
+        PC->RequestUnequipItem(DragOp->SourceEquipSlot,FIntPoint(GridX,GridY),DragOp->ItemInstanceId);
+        return true;
+    }
+
+    // 3. 인벤토리 <-> 창고 및 내부 이동
+    if (DragOp->SourceContainer != EMEOItemContainerType::Equipment &&
+        ContainerType != EMEOItemContainerType::Equipment)
+    {
+        PC->RequestMoveItemBetweenContainers(
+            DragOp->SourceContainer,
+            DragOp->ItemInstanceId,
+            ContainerType,
+            FIntPoint(GridX, GridY)
+        );
+        return true;
+    }
+
+    // 4. 장비 슬롯 -> 창고 (드래그 해제)
+    if (DragOp->SourceContainer == EMEOItemContainerType::Equipment &&
+        ContainerType == EMEOItemContainerType::Stash &&
+        DragOp->SourceEquipSlot != EMEOEquipmentSlot::None)
+    {
+        PC->RequestMoveItemBetweenContainers(
+            EMEOItemContainerType::Equipment,
+            DragOp->ItemInstanceId,
+            EMEOItemContainerType::Stash,
+            FIntPoint(GridX, GridY)
+        );
+        return true;
+    }
+
+    // 5. 창고 -> 장비 슬룻  (드래그 장착)
+    if (DragOp->SourceContainer == EMEOItemContainerType::Stash &&
+        ContainerType == EMEOItemContainerType::Equipment &&
+        AssignedEquipSlot != EMEOEquipmentSlot::None)
+    {
+        PC->RequestMoveItemBetweenContainers(
+            EMEOItemContainerType::Stash,
+            DragOp->ItemInstanceId,
+            EMEOItemContainerType::Equipment,
+            FIntPoint(static_cast<int32>(AssignedEquipSlot),-1)
+        );
+        return true;
+    }
+
+
+    return false;
+}
+
+void UMEOInventorySlotWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+{
+    Super::NativeOnDragCancelled(InDragDropEvent, InOperation);
+
+    UMEOItemDragDropOperation* DragOp = Cast<UMEOItemDragDropOperation>(InOperation);
+    if (!DragOp || !DragOp->ItemInstanceId.IsValid())
+    {
+        return;
+    }
+    UE_LOG(LogTemp, Warning, TEXT("[DropTest] Container=%d | ValidId=%d | PC=%d"),
+        DragOp ? static_cast<int32>(DragOp->SourceContainer) : -1,
+        (DragOp && DragOp->ItemInstanceId.IsValid()) ? 1 : 0,
+        Cast<AMEOPlayerController>(GetOwningPlayer()) ? 1 : 0);
+
+    //  인벤토리나 창고에서 출발한 아이템만 바닥에 버리기 허용 (장비창은 오작동 방지)
+    if (DragOp->SourceContainer == EMEOItemContainerType::Inventory ||
+        DragOp->SourceContainer == EMEOItemContainerType::Stash)
+    {
+        if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
+        {
+            PC->RequestDropItemToGround(DragOp->SourceContainer, DragOp->ItemInstanceId);
+        }
+    }
 }
 
 void UMEOInventorySlotWidget::UpdateHoverTooltip(const FMEOInventoryItemInstance& ItemInstance, const UDataTable* InItemBaseDatTable)

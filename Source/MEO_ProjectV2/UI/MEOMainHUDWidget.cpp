@@ -14,6 +14,8 @@
 #include "MEO_ProjectV2/UI/MEOSkillBarWidget.h"
 #include "MEO_ProjectV2/UI/MEOCharacterSheetWidget.h"
 #include "MEO_ProjectV2/UI/MEOMonsterInfoWidget.h"
+#include "MEO_ProjectV2/UI/MEOStashWidget.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
 
 void UMEOMainHUDWidget::NativeConstruct()
 {
@@ -37,6 +39,11 @@ void UMEOMainHUDWidget::NativeConstruct()
     if (CharacterSheetWindowWidget)
     {
         CharacterSheetWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
+    }
+
+    if (StashWindowWidget)
+    {
+        StashWindowWidget->SetVisibility(ESlateVisibility::Collapsed);
     }
 }
 
@@ -107,7 +114,21 @@ void UMEOMainHUDWidget::BindToCharacter(APawn* TargetCharacter)
         SkillBarWidget->BindToCharacter(TargetCharacter);
     }
 
+    // 6. 창고 인벤토리 창 바인딩
+    if (StashWindowWidget)
+    {
+        AMEOPlayerState* PS = TargetCharacter->GetPlayerState<AMEOPlayerState>();
+        if (!PS)
+        {
+            if (AController* OwnerPC = Cast<AController>(TargetCharacter->GetOwner()))
+            {
+                PS = OwnerPC->GetPlayerState<AMEOPlayerState>();
+            }
+        }
 
+        UMEOInventoryComponent* InvComp = TargetCharacter->FindComponentByClass<UMEOInventoryComponent>();
+        StashWindowWidget->BindToPlayerState(PS, InvComp);
+    }
 }
 
 void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bVisible)
@@ -142,6 +163,14 @@ void UMEOMainHUDWidget::SetWindowVisibility(EMEOUIWindowType WindowType, bool bV
         if (bVisible)
         {
             CharacterSheetWindowWidget->RefreshCharacterSheet();
+        }
+    }
+    else if (WindowType == EMEOUIWindowType::Stash && StashWindowWidget)
+    {
+        StashWindowWidget->SetVisibility(bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+        if (bVisible)
+        {
+            StashWindowWidget->RefreshStashGrid();
         }
     }
 }

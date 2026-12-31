@@ -49,6 +49,7 @@ void UMEOStatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(UMEOStatComponent, ResourcePool);
     DOREPLIFETIME(UMEOStatComponent, bIsDead);
     DOREPLIFETIME(UMEOStatComponent, ActiveWeaponStats);
+    DOREPLIFETIME(UMEOStatComponent, bIsImmortal);
 }
 
 void UMEOStatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -280,7 +281,16 @@ void UMEOStatComponent::ApplyMitigatedDamage(float HealthDamage, float EnergyShi
 
         if (ResourcePool.CurrentHealth <= 0.0f)
         {
-            HandleDeath();
+            if (bIsImmortal)
+            {
+                //  불사 대상은  사망 처리 대신 체력 즉시 풀 회복 (OnActorDied 미호출)
+                ResourcePool.CurrentHealth = ResourcePool.MaxHealth;
+                OnHealthChanged.Broadcast(ResourcePool.CurrentHealth, ResourcePool.MaxHealth);
+            }
+            else
+            {
+                HandleDeath();
+            }
         }
     }
 }

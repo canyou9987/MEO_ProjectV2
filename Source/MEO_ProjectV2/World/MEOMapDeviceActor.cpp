@@ -52,16 +52,33 @@ void AMEOMapDeviceActor::BeginPlay()
     }
 }
 
-void AMEOMapDeviceActor::Interact(APlayerController* Interactor)
+bool AMEOMapDeviceActor::Interact_Implementation(APlayerController* Interactor)
 {
     if (!IsValid(Interactor))
     {
-        return;
+        return false;
     }
 
     BP_OnInteracted(Interactor);
 
+    return true;
 }
+
+bool AMEOMapDeviceActor::CanInteract_Implementation(const APlayerController* Interactor) const
+{
+    return IsValid(Interactor);
+}
+
+float AMEOMapDeviceActor::GetInteractRange_Implementation() const
+{
+    return InteractRange;
+}
+
+FText AMEOMapDeviceActor::GetInteractPromptText_Implementation() const
+{
+    return FText::FromString(TEXT("맵 장치"));
+}
+
 
 void AMEOMapDeviceActor::SpawnCircularPortals(FName TargetLevelName, int32 PortalCount)
 {

@@ -17,6 +17,8 @@
 #include "MEO_ProjectV2/Component/MEOSkillComponent.h"
 #include "MEO_ProjectV2/SubSystem/MEOMapManagerSubsystem.h"
 #include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
+#include "MEO_ProjectV2/World/MEOChestActor.h"
+#include "MEO_ProjectV2/Character/MEOTrainingDummy.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -93,6 +95,12 @@ void AMEOGameMode::BeginPlay()
             continue;
         }
 
+        //  몬스터가 훈련용 봇이라면 넘긴다.
+        if (Monster->IsA<AMEOTrainingDummy>())
+        {
+            continue;
+        }
+
         // 재진입 시 스냅샷 복원
         if (bHasSnapshot && bIsTargetCombatLevel)
         {
@@ -134,6 +142,15 @@ void AMEOGameMode::BeginPlay()
             }
         }
     }
+    //  레벨에 배치된 상자의 드랍 이벤트 등록
+    for (TActorIterator<AMEOChestActor> ChestIt(World); ChestIt; ++ChestIt)
+    {
+        if (AMEOChestActor* Chest = *ChestIt)
+        {
+            RegisterChest(Chest);
+        }
+    }
+
 
     //  재진입 시 남겨둔 바닥 전리품 복원 (무작위 산개 없이 원래 위치 그대로)
     if (bHasSnapshot && bIsTargetCombatLevel && !Snapshot.GroundLootItems.IsEmpty())
@@ -190,6 +207,7 @@ void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
 			MEOPS->CommonPassiveNodes = LoadedData.CommonPassiveNodes;
 			MEOPS->WeaponSet1PassiveNodes = LoadedData.WeaponSet1PassiveNodes;
 			MEOPS->WeaponSet2PassiveNodes = LoadedData.WeaponSet2PassiveNodes;
+            MEOPS->StashItemsData = LoadedData.SavedStashItems;
 		}
 	}
     //  1-1. 세이브 데이터가 없어 시작 노드가 비어 있다면 신규 캐릭터 초기 패시브/포인트 세팅
@@ -383,6 +401,15 @@ void AMEOGameMode::RegisterMonster(AMEOMonsterBase* Monster)
     */
 }
 
+void AMEOGameMode::RegisterChest(AMEOChestActor* Chest)
+{
+    if (IsValid(Chest))
+    {
+        Chest->OnChestLootDropped.RemoveDynamic(this, &AMEOGameMode::HandleChestLootDropped);
+        Chest->OnChestLootDropped.AddDynamic(this, &AMEOGameMode::HandleChestLootDropped);
+    }
+}
+
 void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
 {
     if (!IsValid(Player))
@@ -487,6 +514,12 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
                         continue;
                     }
 
+                    //  몬스터가 훈련용 봇이여도 넘긴다
+                    if (Monster->IsA<AMEOTrainingDummy>())
+                    {
+                        continue;
+                    }
+
                     FMEOSavedMonsterState MState;
                     MState.bIsDead = Monster->IsCharacterDead();    //  몬스터가 죽어있는가?(죽어있으면 Destroy 걸어야하는거 아닌가? 왜 수집이 되지? 몬스터 시체 연관 이벤트라도 만들어야하나? 시체 폭발 같은거?)
                     /*
@@ -533,47 +566,21 @@ void AMEOGameMode::SavePlayerProgressBeforeTravel(APlayerController* Player)
 
 void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
 {
+    SpawnLootItemsAtLocation(DropLocation, DroppedItems);
+}
+
+void AMEOGameMode::HandleChestLootDropped(AMEOChestActor* OpenedChest, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
+{
+    SpawnLootItemsAtLocation(DropLocation, DroppedItems);
+}
+
+void AMEOGameMode::SpawnLootItemsAtLocation(const FVector& DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
+{
     UWorld* World = GetWorld();
-    if (!World)
+    if (!World||DroppedItems.IsEmpty())
     {
         return;
     }
-    /*
-    //  1. 드랍 유무와 관계없이 먼저 맵 클리어 목표 차감
-    if (IsValid(DeadMonster))
-    {
-        if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
-        {
-            if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
-            {
-                //  몬스터가 죽으면 바로 등록
-                MapSub->MarkMonsterDead(DeadMonster->GetFName());
-                const EMEOMonsterRarity Rarirty = DeadMonster->GetMonsterRarity();
-                if (Rarirty == EMEOMonsterRarity::Rare)
-                {
-                    MapSub->NotifyRareMonsterKilled();
-                }
-                else if (Rarirty == EMEOMonsterRarity::UniqueBoss)
-                {
-                    MapSub->NotifyMapBossDefeated();
-                }
-
-                UE_LOG(LogTemp, Warning, TEXT("[MapObj] 처치 반영 - State=%d | RemainRare=%d | BossDead=%d"),
-                    static_cast<int32>(MapSub->GetCurrentZoneState()),
-                    MapSub->GetMapProgress().RemainingRareMonsters,
-                    MapSub->GetMapProgress().bBossDefeated ? 1 : 0);
-
-            }
-        }
-    }
-    */
-    //  2.드랍 유무가 없다면 여기서 종료
-    if (DroppedItems.IsEmpty())
-    {
-        return;
-    }
-
-
     UClass* SpawnClass = LootItemActorClass ? LootItemActorClass.Get() : AMEOLootItemActor::StaticClass();
 
     FActorSpawnParameters SpawnParams;
