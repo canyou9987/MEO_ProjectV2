@@ -11,6 +11,7 @@
 #include "GameFramework/PlayerState.h"
 #include "MEO_ProjectV2/UI/MEOInventoryWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
+#include "MEO_ProjectV2/GameMode/MEOHUD.h"
 
 void UMEOInventorySlotWidget::InitSlot(int32 InGridX, int InGridY)
 {
@@ -216,22 +217,62 @@ FReply UMEOInventorySlotWidget::NativeOnMouseButtonDown(const FGeometry& InGeome
             {
                 if (AMEOPlayerController* PC = Cast<AMEOPlayerController>(GetOwningPlayer()))
                 {
+                    AMEOHUD* MEOHUD = PC->GetMEOHUD();
+                    const bool bIsStashOpen = MEOHUD && MEOHUD->IsUIWindowVisible(EMEOUIWindowType::Stash);
+
+                    //  1순위: 창고가 열려 있으면 컨테이너 간 빠른 이동 최우선
+                    if (bIsStashOpen)
+                    {
+                        if (ContainerType == EMEOItemContainerType::Inventory)
+                        {
+                            PC->RequestMoveItemBetweenContainers(
+                                EMEOItemContainerType::Inventory,
+                                OccupyingItemId,
+                                EMEOItemContainerType::Stash,
+                                FIntPoint(-1, -1)
+                                );
+                            return FReply::Handled();
+                        }
+                        if (ContainerType == EMEOItemContainerType::Stash)
+                        {
+                            PC->RequestMoveItemBetweenContainers(
+                                EMEOItemContainerType::Stash,
+                                OccupyingItemId,
+                                EMEOItemContainerType::Inventory,
+                                FIntPoint(-1, -1)
+                            );
+                            return FReply::Handled();
+                        }
+                        if (ContainerType == EMEOItemContainerType::Equipment)
+                        {
+                            PC->RequestMoveItemBetweenContainers(
+                                EMEOItemContainerType::Equipment,
+                                OccupyingItemId,
+                                EMEOItemContainerType::Stash,
+                                FIntPoint(-1, -1)
+                            );
+                            return FReply::Handled();
+                        }
+                    }
+
+                    //  2순위: 창고가 닫혀 있을 때
+                    //  - 장비 빠른 장착(RequestEquipItem)은 제거 (드래그 앤 드롭 전용)
+                    //  - 장비 슬롯 빠른 해제 / 테스트용 젬 장착만 유지
                     if (AssignedEquipSlot != EMEOEquipmentSlot::None)
                     {
                         PC->RequestUnequipItem(AssignedEquipSlot, FIntPoint(-1, -1), OccupyingItemId);
-                        //  TargetGridPos.X >= 0 && TargetGridPos.Y >= 0일 때만 MoveInventoryItem을 타도록 되어 있으니,
-                        //  (-1, -1)을 넘기면 자동으로 찾은 빈 칸에 그대로 들어간다.
+                        return FReply::Handled();
                     }
                     else if (bIsSkillGemItem || bIsSupportGemItem)
                     {
-                        //  테스트 단계: 0번 스킬 슬롯에 바로 장착
-                        PC->RequestSocketGemFromInventory(OccupyingItemId, 0);
+                        PC->RequestSocketGemFromInventory(OccupyingItemId,0);
+                        return FReply::Handled();
                     }
-                    else
+                    else if (ContainerType == EMEOItemContainerType::Inventory && !bIsCurrencyItem)
                     {
                         PC->RequestEquipItem(OccupyingItemId);
+                        return FReply::Handled();
                     }
-                    return FReply::Handled();
                 }
             }
 

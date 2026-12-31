@@ -765,6 +765,54 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
     }
 
     //  2. 인벤토리 -> 창고 (창고 12x12 범위 & 겹침 체크)
+
+    constexpr int32 StashW = 12;
+    constexpr int32 StashH = 12;
+    //  constexpr <-이거 뭐지
+    //  constexpr는 컴파일 시점에 값이 완전히 고정되는 상수라는 뜻입니다.
+    //  일반 const는 실행 중에 결정되는 값도 담을 수 있지만,
+    //  constexpr는 빌드할 때 아예 숫자 12로 박아버리기 때문에 런타임 비용이 없고 실수로 값이 바뀔 일도 없습니다.
+
+    auto CanPlaceRectInStash = [&](const FIntPoint& Pos, const FIntPoint& Size, const FGuid& IgnoreId) -> bool
+        {
+            if (Pos.X<0 || Pos.Y<0 || Pos.X + Size.X>StashW || Pos.Y + Size.Y>StashH)
+            {
+                return false;
+            }
+
+            const FIntRect MoveRect(Pos, Pos + Size);
+            for (const FMEOInventoryItemInstance& Other : PS->StashItemsData)
+            {
+                if (!Other.IsValid() || Other.InstanceId == IgnoreId)
+                {
+                    continue;
+                }
+                const FIntPoint OtherSize = InvComp->GetItemGridSize(Other.ItemBaseRowName);
+                const FIntRect OtherRect(Other.GridPosition, Other.GridPosition + OtherSize);
+                if (MoveRect.Intersect(OtherRect))
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+    auto FindFirstStashPos = [&](const FIntPoint& Size, const FGuid& IgnoreId)->FIntPoint
+        {
+            for (int32 X = 0; X <= StashW - Size.X; ++X)
+            {
+                for (int32 Y = 0; Y <= StashH - Size.Y; ++Y)
+                {
+                    const FIntPoint Candiate(X, Y);
+                    if (CanPlaceRectInStash(Candiate, Size, IgnoreId))
+                    {
+                        return Candiate;
+                    }
+                }
+            }
+            return FIntPoint(-1, -1);
+        };
+
     if (SourceContainer == EMEOItemContainerType::Inventory &&
         TargetContainer == EMEOItemContainerType::Stash)
     {
@@ -779,40 +827,13 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
         {
             return;
         }
-
-        constexpr int32 StashW = 12;
-        constexpr int32 StashH = 12;
-        //  constexpr <-이거 뭐지
-        //  constexpr는 컴파일 시점에 값이 완전히 고정되는 상수라는 뜻입니다.
-        //  일반 const는 실행 중에 결정되는 값도 담을 수 있지만,
-        //  constexpr는 빌드할 때 아예 숫자 12로 박아버리기 때문에 런타임 비용이 없고 실수로 값이 바뀔 일도 없습니다.
         const FIntPoint MoveSize = InvComp->GetItemGridSize(FoundInv->ItemBaseRowName);
 
-        auto CanPlaceInStash = [&](const FIntPoint& Pos) -> bool
-            {
-                if (Pos.X<0 || Pos.Y<0 || Pos.X + MoveSize.X>StashW || Pos.Y + MoveSize.Y>StashH)
-                {
-                    return false;
-                }
+        const FIntPoint FinalPos = (TargetGridPos.X < 0 || TargetGridPos.Y < 0)
+            ? FindFirstStashPos(MoveSize, ItemInstanceId)
+            : TargetGridPos;
 
-                const FIntRect MoveRect(Pos, Pos + MoveSize);
-                for (const FMEOInventoryItemInstance& Other : PS->StashItemsData)
-                {
-                    if (!Other.IsValid() || Other.InstanceId == ItemInstanceId)
-                    {
-                        continue;
-                    }
-                    const FIntPoint OtherSize = InvComp->GetItemGridSize(Other.ItemBaseRowName);
-                    const FIntRect OtherRect(Other.GridPosition, Other.GridPosition + OtherSize);
-                    if (MoveRect.Intersect(OtherRect))
-                    {
-                        return false;
-                    }
-                }
-                return true;
-            };
-
-        if (!CanPlaceInStash(TargetGridPos))
+        if (!CanPlaceRectInStash(FinalPos, MoveSize, ItemInstanceId))
         {
             return;
         }
@@ -823,7 +844,7 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
             return;
         }
 
-        MovingItem.GridPosition = TargetGridPos;
+        MovingItem.GridPosition = FinalPos;
         PS->StashItemsData.Add(MovingItem);
         PS->OnStashUpdated.Broadcast();
         PlayerChar->BackupStateToPlayerState();
@@ -844,9 +865,6 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
         {
             return;
         }
-
-        constexpr int32 StashW = 12;
-        constexpr int32 StashH = 12;
         const FIntPoint MoveSize = InvComp->GetItemGridSize(PS->StashItemsData[StashIdx].ItemBaseRowName);
 
         if (TargetGridPos.X < 0 || TargetGridPos.Y <0 ||
@@ -932,11 +950,8 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
         {
             return;
         }
-
-        constexpr int32 StashW = 12;
-        constexpr int32 StashH = 12;
         const FIntPoint MoveSize = InvComp->GetItemGridSize(EquippedCopy.ItemBaseRowName);
-
+        /*
         if (TargetGridPos.X < 0 || TargetGridPos.Y <0 ||
             TargetGridPos.X + MoveSize.X > StashW || TargetGridPos.Y + MoveSize.Y > StashH)
         {
@@ -971,8 +986,30 @@ void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementatio
         }
         //  근데 이걸 소비처리로 해도 괜찮은건가? 제데로 된 Destroy함수를 만들어야하지 않을까?
         //  근데 어차피 이렇게 처리해야하는 경우가 장비품이기 때문에 괜찮은건가?어차피 장비품은 소모품이 아니기 때문에 파괴처리 당할거고?
+       */
 
-        MovingItem.GridPosition = TargetGridPos;
+        const FIntPoint FinalPos = (TargetGridPos.X < 0 || TargetGridPos.Y < 0)
+            ? FindFirstStashPos(MoveSize, ItemInstanceId)
+            : TargetGridPos;
+
+        if (!CanPlaceRectInStash(FinalPos, MoveSize, ItemInstanceId))
+        {
+            return;
+        }
+
+        if (!InvComp->UnequipItemToInventory(FoundSlot))
+        {
+            return;
+        }
+
+        FMEOInventoryItemInstance MovingItem;
+        //  인벤토리에서 해당 아이템(MovingItem)을 제거하기위해 ConsumeItemByInstanceId를 사용
+        if (!InvComp->ConsumeItemByInstanceId(ItemInstanceId, MovingItem))
+        {
+            return;
+        }
+
+        MovingItem.GridPosition = FinalPos;
         PS->StashItemsData.Add(MovingItem);
         PS->OnStashUpdated.Broadcast();
         PlayerChar->BackupStateToPlayerState();
