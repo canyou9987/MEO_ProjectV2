@@ -183,6 +183,37 @@ void UMEOMainHUDWidget::SetTargetMonsterInfo(AActor* TargetMonster)
     }
 }
 
+bool UMEOMainHUDWidget::IsUIWindowVisible(EMEOUIWindowType WindowType) const
+{
+    UUserWidget* TargetWidget = nullptr;
+
+    switch (WindowType)
+    {
+    case EMEOUIWindowType::Inventory:
+        TargetWidget = InventoryWindowWidget;
+        break;
+    case EMEOUIWindowType::PassiveTree:
+        TargetWidget = PassiveTreeWindowWidget;
+        break;
+    case EMEOUIWindowType::SkillMenu:
+        TargetWidget = SkillMenuWindowWidget;
+        break;
+    case EMEOUIWindowType::CharacterStats:
+        TargetWidget = CharacterSheetWindowWidget;
+        break;
+    case EMEOUIWindowType::WorldMap:
+        //TargetWidget = WorldMapWidget
+        break;
+    case EMEOUIWindowType::Stash:
+        TargetWidget = StashWindowWidget;
+        break;
+    default:
+        return false;
+    }
+
+    return IsValid(TargetWidget) && TargetWidget->IsVisible();
+}
+
 void UMEOMainHUDWidget::HandleHealthChanged(float CurrentValue, float MaxValue)
 {
     const float Percent = (MaxValue > 0.0f) ? FMath::Clamp(CurrentValue / MaxValue, 0.0f, 1.0f) : 0.0f;

@@ -40,6 +40,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "HUD System")
     void ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
 
+    //  UI창 열림 확인 헬퍼
+    bool IsUIWindowVisible(EMEOUIWindowType WindowType) const;
+
 protected:
 	//	최상위 HUD 루트 위젯 클래스 (블루프린트에서 지정)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "HUD Config")

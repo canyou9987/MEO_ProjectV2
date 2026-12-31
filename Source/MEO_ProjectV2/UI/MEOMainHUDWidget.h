@@ -37,6 +37,8 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|HUD")
     void SetTargetMonsterInfo(AActor* TargetMonster);
 
+    bool IsUIWindowVisible(EMEOUIWindowType WindowType) const;
+
 protected:
     //  좌측 생명력 게이지 & 수치
     UPROPERTY(meta = (BindWidgetOptional))

@@ -98,6 +98,16 @@ void AMEOHUD::ShowDeathScreen(int32 RemainingPortals, bool bMapFailed)
     }
 }
 
+bool AMEOHUD::IsUIWindowVisible(EMEOUIWindowType WindowType) const
+{
+    if (UMEOMainHUDWidget* MainHUD = Cast<UMEOMainHUDWidget>(MainHUDWidgetInstance))
+    {
+        return MainHUD->IsUIWindowVisible(WindowType);
+    }
+
+    return false;
+}
+
 void AMEOHUD::InitializeMainHUDWidget()
 {
 	if (!MainHUDWidgetInstance && MainHUDWidgetClass)
