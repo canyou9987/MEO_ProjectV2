@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+ï»¿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -7,12 +7,13 @@
 #include "MEO_ProjectV2/DataStruct/MEODataTypes.h"
 #include "MEOPlayerState.generated.h"
 
-//	FOnMEOLevelDataUpdated ¶ó´Â ÀÌ¸§ÀÇ 'ÆÄ¶ó¹ÌÅÍ 1°³Â¥¸® ´ÙÀÌ³ª¹Í ¸ÖÆ¼Ä³½ºÆ® µ¨¸®°ÔÀÌÆ® Å¸ÀÔ'À» ¼±¾ğ
+//	FOnMEOLevelDataUpdated ë¼ëŠ” ì´ë¦„ì˜ 'íŒŒë¼ë¯¸í„° 1ê°œì§œë¦¬ ë‹¤ì´ë‚˜ë¯¹ ë©€í‹°ìºìŠ¤íŠ¸ ë¸ë¦¬ê²Œì´íŠ¸ íƒ€ì…'ì„ ì„ ì–¸
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnMEOLevelDataUpdated, const FMEOPlayerLevelData&, NewLevelData);
 
-//	ÆÄ¶ó¹ÌÅÍ°¡ ¾ø´Â µ¨¸®°ÔÀÌÆ® Å¸ÀÔ ¼±¾ğ
+//	íŒŒë¼ë¯¸í„°ê°€ ì—†ëŠ” ë¸ë¦¬ê²Œì´íŠ¸ íƒ€ì… ì„ ì–¸
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMEOEquipmentUpdated);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMEOSkillsUpdated);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnMEOStashUpdated);
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOPlayerState : public APlayerState
@@ -22,55 +23,61 @@ class MEO_PROJECTV2_API AMEOPlayerState : public APlayerState
 public:
 	AMEOPlayerState();
 	
-	//	³×Æ®¿öÅ© ¸®ÇÃ¸®ÄÉÀÌ¼Ç º¯¼ö µî·Ï
+	//	ë„¤íŠ¸ì›Œí¬ ë¦¬í”Œë¦¬ì¼€ì´ì…˜ ë³€ìˆ˜ ë“±ë¡
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	//-------------------------------------------------------------------------
-	//	[¿µ±¸ µ¥ÀÌÅÍ º¸Á¸¼Ò (Single Source of Truth)]	
-	//	Ä³¸¯ÅÍ ¾×ÅÍ »ç¸Á ¹× ÆÄ±« ½Ã¿¡µµ ¼¼¼Ç ³» µ¥ÀÌÅÍ¸¦ º¸Á¸ÇÏ´Â ´ÜÀÏ ¿øº»
+	//	[ì˜êµ¬ ë°ì´í„° ë³´ì¡´ì†Œ (Single Source of Truth)]	
+	//	ìºë¦­í„° ì•¡í„° ì‚¬ë§ ë° íŒŒê´´ ì‹œì—ë„ ì„¸ì…˜ ë‚´ ë°ì´í„°ë¥¼ ë³´ì¡´í•˜ëŠ” ë‹¨ì¼ ì›ë³¸
 	//-------------------------------------------------------------------------
 
-	//	ÇöÀç ·¹º§, ´©Àû °æÇèÄ¡ ÀÜ¿© ÆĞ½Ãºê Æ÷ÀÎÆ®
+	//	í˜„ì¬ ë ˆë²¨, ëˆ„ì  ê²½í—˜ì¹˜ ì”ì—¬ íŒ¨ì‹œë¸Œ í¬ì¸íŠ¸
 	UPROPERTY(ReplicatedUsing = OnRep_PlayerLevelData, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	FMEOPlayerLevelData LevelData;
 
-	//	2D °İÀÚ ÀÎº¥Åä¸® º¸À¯ ¾ÆÀÌÅÛ ¸ñ·Ï
+	//	2D ê²©ì ì¸ë²¤í† ë¦¬ ë³´ìœ  ì•„ì´í…œ ëª©ë¡
 	UPROPERTY(Replicated, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TArray<FMEOInventoryItemInstance> MainInventoryData;
 
-	//	ºÎÀ§º° ÀåÂø ÁßÀÎ Àåºñ ½½·í ¸Ê (C++ ¹× ºí·çÇÁ¸°Æ® ºü¸¥ Á¶È¸¿ë)
+	//	ë¶€ìœ„ë³„ ì¥ì°© ì¤‘ì¸ ì¥ë¹„ ìŠ¬ë£» ë§µ (C++ ë° ë¸”ë£¨í”„ë¦°íŠ¸ ë¹ ë¥¸ ì¡°íšŒìš©)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance> EquippedItemsData;
 
-	//	Äü½½·í¿¡ ÀåÂøµÈ ¾×Æ¼ºê ½ºÅ³ ¹× ¿¬°áµÈ º¸Á¶ Áª ±¸¼º ¸ñ·Ï
+	//	í€µìŠ¬ë£»ì— ì¥ì°©ëœ ì•¡í‹°ë¸Œ ìŠ¤í‚¬ ë° ì—°ê²°ëœ ë³´ì¡° ì ¬ êµ¬ì„± ëª©ë¡
 	UPROPERTY(ReplicatedUsing = OnRep_EquippedSkillsData, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TArray<FMEOSocketedSkillInstance> EquippedSkillsData;
 
-	//	¹«±â ¼¼Æ®¿Í ¹«°üÇÏ°Ô Ç×»ó È°¼ºÈ­µÇ´Â °ø¿ë ÆĞ½Ãºê ³ëµå ID ¸ñ·Ï
+	//	ë¬´ê¸° ì„¸íŠ¸ì™€ ë¬´ê´€í•˜ê²Œ í•­ìƒ í™œì„±í™”ë˜ëŠ” ê³µìš© íŒ¨ì‹œë¸Œ ë…¸ë“œ ID ëª©ë¡
 	UPROPERTY(Replicated, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TArray<FName> CommonPassiveNodes;
-	//	1¹ø ¹«±â ¼¼Æ® È°¼ºÈ­½Ã Àûµ¿µÇ´Â ÆĞ½Ãºê ³ëµå ID ¸ñ·Ï (Dual Spec)
+	//	1ë²ˆ ë¬´ê¸° ì„¸íŠ¸ í™œì„±í™”ì‹œ ì ë™ë˜ëŠ” íŒ¨ì‹œë¸Œ ë…¸ë“œ ID ëª©ë¡ (Dual Spec)
 	UPROPERTY(Replicated, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TArray<FName> WeaponSet1PassiveNodes;
 
-	//	2¹ø ¹«±â ¼¼Æ® È°¼ºÈ­½Ã Àûµ¿µÇ´Â ÆĞ½Ãºê ³ëµå ID ¸ñ·Ï (Dual Spec)
+	//	2ë²ˆ ë¬´ê¸° ì„¸íŠ¸ í™œì„±í™”ì‹œ ì ë™ë˜ëŠ” íŒ¨ì‹œë¸Œ ë…¸ë“œ ID ëª©ë¡ (Dual Spec)
 	UPROPERTY(Replicated, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
 	TArray<FName> WeaponSet2PassiveNodes;
 
+    UPROPERTY(ReplicatedUsing = OnRep_StashItemsData, VisibleAnywhere, BlueprintReadOnly, Category = "Persistence")
+    TArray<FMEOInventoryItemInstance> StashItemsData;
+
+    UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
+    FOnMEOStashUpdated OnStashUpdated;
+
 	// -------------------------------------------------------------------------
-	//	[µ¥ÀÌÅÍ µ¿±âÈ­ ¹× »óÅÂ °»½Å API]
+	//	[ë°ì´í„° ë™ê¸°í™” ë° ìƒíƒœ ê°±ì‹  API]
 	// -------------------------------------------------------------------------
 
-	//	¼­¹ö¿¡¼­ Àåºñ ¸Ê °»½Å ½Ã º¹Á¦¿ë ¹è¿­(ReplicatedEquippedItems)°ú µ¿±âÈ­
+	//	ì„œë²„ì—ì„œ ì¥ë¹„ ë§µ ê°±ì‹  ì‹œ ë³µì œìš© ë°°ì—´(ReplicatedEquippedItems)ê³¼ ë™ê¸°í™”
 	UFUNCTION(BlueprintCallable,BlueprintAuthorityOnly, Category = "Persistence")
 	void SetEquippedItemsFromMaps(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& NewEquipmentMap);
 
-	//	½ºÆù ¶Ç´Â ¸®½ºÆùµÈ Ä³¸¯ÅÍ ¾×ÅÍÀÇ Layer 3 ÄÄÆ÷³ÍÆ®·Î ¼¼¼Ç µ¥ÀÌÅÍ º¹»ç ¹× ÃÊ±âÈ­
+	//	ìŠ¤í° ë˜ëŠ” ë¦¬ìŠ¤í°ëœ ìºë¦­í„° ì•¡í„°ì˜ Layer 3 ì»´í¬ë„ŒíŠ¸ë¡œ ì„¸ì…˜ ë°ì´í„° ë³µì‚¬ ë° ì´ˆê¸°í™”
 	UFUNCTION(BlueprintCallable, Category = "Persistence")
 	void SyncDataToCharacter(APawn* TargetCharacter);
 
 	// -------------------------------------------------------------------------
-	//	[UI ¹ÙÀÎµù¿ë µ¨¸®°ÔÀÌÆ®]
+	//	[UI ë°”ì¸ë”©ìš© ë¸ë¦¬ê²Œì´íŠ¸]
 	// -------------------------------------------------------------------------
 
 	UPROPERTY(BlueprintAssignable, Category = "MEO|Events")
@@ -83,7 +90,7 @@ public:
 	FOnMEOSkillsUpdated OnSkillsUpdated;
 
 protected:
-	//	UE5 UHT´Â TMap Á÷Á¢ º¹Á¦¸¦ Áö¿øÇÏÁö ¾ÊÀ¸¹Ç·Î ¹è¿­·Î º¹Á¦ÇÑ µÚ Å¬¶óÀÌ¾ğÆ®¿¡¼­ TMapÀ¸·Î Àç±¸Ãà
+	//	UE5 UHTëŠ” TMap ì§ì ‘ ë³µì œë¥¼ ì§€ì›í•˜ì§€ ì•Šìœ¼ë¯€ë¡œ ë°°ì—´ë¡œ ë³µì œí•œ ë’¤ í´ë¼ì´ì–¸íŠ¸ì—ì„œ TMapìœ¼ë¡œ ì¬êµ¬ì¶•
 	UPROPERTY(ReplicatedUsing = OnRep_EquippedItemsData)
 	TArray<FMEOEquippedItemEntry> ReplicatedEquippedItems;
 
@@ -95,4 +102,7 @@ protected:
 
 	UFUNCTION()
 	void OnRep_EquippedSkillsData();
+
+    UFUNCTION()
+    void OnRep_StashItemsData();
 };

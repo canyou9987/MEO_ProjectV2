@@ -17,10 +17,11 @@ enum class EMEOUIWindowType : uint8
 	PassiveTree,	//	패시브 스킬 트리																			(단축키 : P )
 	SkillMenu,		//	스킬 젬 및 보조 젬 소켓창																	(단축키 : G )
 	CharacterStats, //	캐릭터 상세 스텟 창																			(단축키 : T )
-	WorldMap		//	월드맵 및 인스턴스 정보																		(단축키 : M  ) 
+	WorldMap,		//	월드맵 및 인스턴스 정보																		(단축키 : M  ) 
 	//	상세정보 를 출력하는 텍스트 (창 X) (인스턴스 정보,체력,보호막,경험치 등 숫자표기 안되있는것들 숫자료 표기)  (단축키 : Alt )
 	//	인스턴스 맵(월드 맵 X )을 반투명하게 화면 중앙에 뛰우고 인스턴스 정보 오른쪽 상단 미니맵 옆에 표기			(단축키 : Tab ) 
 	//	기타 UI창은 추후....
+    Stash           //  창고
 };
 
 //	캐릭터 장비 착용 부위 식별자 (Dual Spec 1/2 번 무기세트 포함)
@@ -214,6 +215,10 @@ struct FMEOSaveGameData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "SaveData")
 	TArray<FName> WeaponSet2PassiveNodes;
 
+    //  구조체 내부에 창고 저장 배열 추가
+    UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "SaveSystem")
+    TArray<FMEOInventoryItemInstance> SavedStashItems;
+
 };
 
 USTRUCT(BlueprintType)
@@ -377,4 +382,13 @@ struct FMEOPassiveNodeTableRow : public FTableRowBase
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PassiveNode")
     FVector2D GraphPosition = FVector2D::ZeroVector;
 
+};
+
+
+UENUM(BlueprintType)
+enum class EMEOItemContainerType : uint8
+{
+    Inventory,
+    Stash,
+    Equipment
 };

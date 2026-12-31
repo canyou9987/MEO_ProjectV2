@@ -25,6 +25,7 @@ void AMEOPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(AMEOPlayerState, CommonPassiveNodes);
 	DOREPLIFETIME(AMEOPlayerState, WeaponSet1PassiveNodes);
 	DOREPLIFETIME(AMEOPlayerState, WeaponSet2PassiveNodes);
+    DOREPLIFETIME(AMEOPlayerState, StashItemsData);
 }
 
 void AMEOPlayerState::SetEquippedItemsFromMaps(const TMap<EMEOEquipmentSlot, FMEOInventoryItemInstance>& NewEquipmentMap)
@@ -109,4 +110,9 @@ void AMEOPlayerState::OnRep_EquippedSkillsData()
 {
 	//	하단 스킬 퀵슬롯 아이콘 및 소켓 링크 UI 갱신 트리거
 	OnSkillsUpdated.Broadcast();
+}
+
+void AMEOPlayerState::OnRep_StashItemsData()
+{
+    OnStashUpdated.Broadcast();
 }

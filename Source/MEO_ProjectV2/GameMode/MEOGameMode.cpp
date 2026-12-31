@@ -207,6 +207,7 @@ void AMEOGameMode::PostLogin(APlayerController* NewPlayer)
 			MEOPS->CommonPassiveNodes = LoadedData.CommonPassiveNodes;
 			MEOPS->WeaponSet1PassiveNodes = LoadedData.WeaponSet1PassiveNodes;
 			MEOPS->WeaponSet2PassiveNodes = LoadedData.WeaponSet2PassiveNodes;
+            MEOPS->StashItemsData = LoadedData.SavedStashItems;
 		}
 	}
     //  1-1. 세이브 데이터가 없어 시작 노드가 비어 있다면 신규 캐릭터 초기 패시브/포인트 세팅

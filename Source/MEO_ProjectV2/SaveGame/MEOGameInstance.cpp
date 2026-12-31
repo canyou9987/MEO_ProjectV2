@@ -46,7 +46,7 @@ bool UMEOGameInstance::SaveCharacterDataToSlot(const FString& SlotName , AMEOPla
 	CachedSaveData.CommonPassiveNodes = SourcePlayerState->CommonPassiveNodes;
 	CachedSaveData.WeaponSet1PassiveNodes = SourcePlayerState->WeaponSet1PassiveNodes;
 	CachedSaveData.WeaponSet2PassiveNodes = SourcePlayerState->WeaponSet2PassiveNodes;
-	
+    CachedSaveData.SavedStashItems = SourcePlayerState->StashItemsData;
 
 	//	AMEOPlayerState가 구성되기 전까지는 주석 처리. -> 해제 완료
 	//	플레이어가 플레이중에 데이터를 가지고 있는곳은 PlayerState구나?

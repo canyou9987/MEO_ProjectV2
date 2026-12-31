@@ -23,6 +23,7 @@
 #include "MEO_ProjectV2/SaveGame/MEOGameInstance.h"
 #include "MEO_ProjectV2/GameMode/MEOGameMode.h"
 #include "MEO_ProjectV2/Interface/MEOInteractableInterface.h"
+#include "MEO_ProjectV2/GameMode/MEOPlayerState.h"
 #include "Kismet/GameplayStatics.h"
 
 AMEOPlayerController::AMEOPlayerController()
@@ -737,6 +738,365 @@ void AMEOPlayerController::Server_RequestReturnToHideoutAfterDeath_Implementatio
     UGameplayStatics::OpenLevel(this, FName("L_Hideout"));
 }
 
+void AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Implementation(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId, EMEOItemContainerType TargetContainer, FIntPoint TargetGridPos)
+{
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    UMEOInventoryComponent* InvComp = PlayerChar->GetInventoryComponent();
+    AMEOPlayerState* PS = GetPlayerState<AMEOPlayerState>();
+    if (!InvComp || !IsValid(PS))
+    {
+        return;
+    }
+
+    //  1.  인벤토리 내부 이동 (드래그 앤 드롭 위치 변경용)
+    if (SourceContainer == EMEOItemContainerType::Inventory &&
+        TargetContainer == EMEOItemContainerType::Inventory)
+    {
+        if (TargetGridPos.X >= 0 && TargetGridPos.Y >= 0)
+        {
+            InvComp->MoveInventoryItem(ItemInstanceId, TargetGridPos);
+        }
+        return;
+    }
+
+    //  2. 인벤토리 -> 창고 (창고 12x12 범위 & 겹침 체크)
+    if (SourceContainer == EMEOItemContainerType::Inventory &&
+        TargetContainer == EMEOItemContainerType::Stash)
+    {
+        const FMEOInventoryItemInstance* FoundInv = InvComp->GetInventoryItems().FindByPredicate(
+            [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+            {
+                return Entry.IsValid() && Entry.InstanceId == ItemInstanceId;
+            }
+        );
+
+        if (!FoundInv)
+        {
+            return;
+        }
+
+        constexpr int32 StashW = 12;
+        constexpr int32 StashH = 12;
+        //  constexpr <-이거 뭐지
+        //  constexpr는 컴파일 시점에 값이 완전히 고정되는 상수라는 뜻입니다.
+        //  일반 const는 실행 중에 결정되는 값도 담을 수 있지만,
+        //  constexpr는 빌드할 때 아예 숫자 12로 박아버리기 때문에 런타임 비용이 없고 실수로 값이 바뀔 일도 없습니다.
+        const FIntPoint MoveSize = InvComp->GetItemGridSize(FoundInv->ItemBaseRowName);
+
+        auto CanPlaceInStash = [&](const FIntPoint& Pos) -> bool
+            {
+                if (Pos.X<0 || Pos.Y<0 || Pos.X + MoveSize.X>StashW || Pos.Y + MoveSize.Y>StashH)
+                {
+                    return false;
+                }
+
+                const FIntRect MoveRect(Pos, Pos + MoveSize);
+                for (const FMEOInventoryItemInstance& Other : PS->StashItemsData)
+                {
+                    if (!Other.IsValid() || Other.InstanceId == ItemInstanceId)
+                    {
+                        continue;
+                    }
+                    const FIntPoint OtherSize = InvComp->GetItemGridSize(Other.ItemBaseRowName);
+                    const FIntRect OtherRect(Other.GridPosition, Other.GridPosition + OtherSize);
+                    if (MoveRect.Intersect(OtherRect))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            };
+
+        if (!CanPlaceInStash(TargetGridPos))
+        {
+            return;
+        }
+
+        FMEOInventoryItemInstance MovingItem;
+        if (!InvComp->ConsumeItemByInstanceId(ItemInstanceId, MovingItem))
+        {
+            return;
+        }
+
+        MovingItem.GridPosition = TargetGridPos;
+        PS->StashItemsData.Add(MovingItem);
+        PS->OnStashUpdated.Broadcast();
+        PlayerChar->BackupStateToPlayerState();
+        return;
+    }
+    //  3. 창고 -> 창고 내부 이동
+    if (SourceContainer == EMEOItemContainerType::Stash &&
+        TargetContainer == EMEOItemContainerType::Stash)
+    {
+        const int32 StashIdx = PS->StashItemsData.IndexOfByPredicate(
+            [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+            {
+                return Entry.IsValid() && Entry.InstanceId == ItemInstanceId;
+            }
+        );
+
+        if (StashIdx == INDEX_NONE)
+        {
+            return;
+        }
+
+        constexpr int32 StashW = 12;
+        constexpr int32 StashH = 12;
+        const FIntPoint MoveSize = InvComp->GetItemGridSize(PS->StashItemsData[StashIdx].ItemBaseRowName);
+
+        if (TargetGridPos.X < 0 || TargetGridPos.Y <0 ||
+            TargetGridPos.X + MoveSize.X> StashW || TargetGridPos.Y + MoveSize.Y>StashH)
+        {
+            return;
+        }
+
+        const FIntRect MoveRect(TargetGridPos, TargetGridPos + MoveSize);
+        for (const FMEOInventoryItemInstance& Other : PS->StashItemsData)
+        {
+            if (!Other.IsValid() || Other.InstanceId == ItemInstanceId)
+            {
+                continue;
+            }
+            const FIntPoint Othersize = InvComp->GetItemGridSize(Other.ItemBaseRowName);
+            const FIntRect OtherRect(Other.GridPosition, Other.GridPosition + Othersize);
+            if (MoveRect.Intersect(OtherRect))
+            {
+                return;
+            }
+        }
+
+        PS->StashItemsData[StashIdx].GridPosition = TargetGridPos;
+        PS->OnStashUpdated.Broadcast();
+        PlayerChar->BackupStateToPlayerState();
+        return;
+    }
+
+    //  4. 창고 -> 인벤토리
+    if (SourceContainer == EMEOItemContainerType::Stash &&
+        TargetContainer == EMEOItemContainerType::Inventory)
+    {
+        const int32 StashIdx = PS->StashItemsData.IndexOfByPredicate(
+            [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+            {
+                return Entry.IsValid() && Entry.InstanceId == ItemInstanceId;
+            }
+        );
+
+        if (StashIdx == INDEX_NONE)
+        {
+            return;
+        }
+
+        FMEOInventoryItemInstance MovingItem = PS->StashItemsData[StashIdx];
+        if (!InvComp->TryAddItem(MovingItem))
+        {
+            //  인벤토리 공간 부족 시 창고에 그대로 유지
+            return;
+        }
+
+        //  드롭한 칸이 유효한면 해당 좌표로 즉시 이동 (못 들어가면 TryAddItem이 잡은 빈 칸 유지)
+        if (TargetGridPos.X >= 0 && TargetGridPos.Y >= 0)
+        {
+            InvComp->MoveInventoryItem(MovingItem.InstanceId, TargetGridPos);
+        }
+
+        PS->StashItemsData.RemoveAt(StashIdx);
+        PS->OnStashUpdated.Broadcast();
+        PlayerChar->BackupStateToPlayerState();
+        return;
+    }
+
+    //  5. 장비 슬룻 -> 창고 (인벤토리를 경유하지 않고 창고 12x12로 바로 이동)
+    if (SourceContainer == EMEOItemContainerType::Equipment &&
+        TargetContainer == EMEOItemContainerType::Stash)
+    {
+        //  장착 중인 아이템 중 ItemInstanceId에 해당하는 슬룻 탐색
+        EMEOEquipmentSlot FoundSlot = EMEOEquipmentSlot::None;
+        FMEOInventoryItemInstance EquippedCopy;
+        for (const TPair<EMEOEquipmentSlot, FMEOInventoryItemInstance>& Pair : InvComp->GetEquippedItemsMap())
+        {
+            if (Pair.Value.IsValid() && Pair.Value.InstanceId == ItemInstanceId)
+            {
+                FoundSlot = Pair.Key;
+                EquippedCopy = Pair.Value;
+                break;
+            }
+        }
+
+        if (FoundSlot == EMEOEquipmentSlot::None)
+        {
+            return;
+        }
+
+        constexpr int32 StashW = 12;
+        constexpr int32 StashH = 12;
+        const FIntPoint MoveSize = InvComp->GetItemGridSize(EquippedCopy.ItemBaseRowName);
+
+        if (TargetGridPos.X < 0 || TargetGridPos.Y <0 ||
+            TargetGridPos.X + MoveSize.X > StashW || TargetGridPos.Y + MoveSize.Y > StashH)
+        {
+            return;
+        }
+
+        const FIntRect MoveRect(TargetGridPos, TargetGridPos + MoveSize);
+        for (const FMEOInventoryItemInstance& Other : PS->StashItemsData)
+        {
+            if (!Other.IsValid())
+            {
+                continue;
+            }
+            const FIntPoint OtherSize = InvComp->GetItemGridSize(Other.ItemBaseRowName);
+            const FIntRect OtherRect(Other.GridPosition, Other.GridPosition + OtherSize);
+            if (MoveRect.Intersect(OtherRect))
+            {
+                return;
+            }
+        }
+        //  인벤토리 임시 해제 -> 소비 -> 창고 저장 
+        if (!InvComp->UnequipItemToInventory(FoundSlot))
+        {
+            return;
+        }
+
+        FMEOInventoryItemInstance MovingItem;
+        //  인벤토리에서 해당 아이템(MovingItem)을 제거하기위해 ConsumeItemByInstanceId를 사용
+        if (!InvComp->ConsumeItemByInstanceId(ItemInstanceId, MovingItem))
+        {
+            return;
+        }
+        //  근데 이걸 소비처리로 해도 괜찮은건가? 제데로 된 Destroy함수를 만들어야하지 않을까?
+        //  근데 어차피 이렇게 처리해야하는 경우가 장비품이기 때문에 괜찮은건가?어차피 장비품은 소모품이 아니기 때문에 파괴처리 당할거고?
+
+        MovingItem.GridPosition = TargetGridPos;
+        PS->StashItemsData.Add(MovingItem);
+        PS->OnStashUpdated.Broadcast();
+        PlayerChar->BackupStateToPlayerState();
+        return;
+    }
+
+    //  6. 창고 -> 장비 슬룻 (인벤토리를 경유해 장착)
+    if (SourceContainer == EMEOItemContainerType::Stash &&
+        TargetContainer == EMEOItemContainerType::Equipment)
+    {
+        const int32 StashIdx = PS->StashItemsData.IndexOfByPredicate(
+            [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+            {
+                return Entry.IsValid() && Entry.InstanceId == ItemInstanceId;
+            }
+        );
+
+        if (StashIdx == INDEX_NONE)
+        {
+            return;
+        }
+
+        const EMEOEquipmentSlot TargetSlot = static_cast<EMEOEquipmentSlot>(TargetGridPos.X);   //  이게 형변환으로 전환이 될까?
+        if (TargetSlot == EMEOEquipmentSlot::None)
+        {
+            return;
+        }
+
+        FMEOInventoryItemInstance MovingItem = PS->StashItemsData[StashIdx];
+        if (!InvComp->TryAddItem(MovingItem))
+        {
+            //  인벤토리에 임시 공간이 없을 경우 창고에 유지
+            return;
+        }
+
+        if (!InvComp->EquipItemFromInventory(MovingItem.InstanceId, TargetSlot))
+        {
+            //  장착 실패(부위 불일치 등) 시 인벤토리에 넣은 아이템을 다시 회수
+            FMEOInventoryItemInstance RollBackItem;
+            InvComp->ConsumeItemByInstanceId(MovingItem.InstanceId, RollBackItem);
+            return;
+        }
+
+        PS->StashItemsData.RemoveAt(StashIdx);
+        PS->OnStashUpdated.Broadcast();
+        PlayerChar->BackupStateToPlayerState();
+        return;
+    }
+}
+
+bool AMEOPlayerController::Server_RequestMoveItemBetweenContainers_Validate(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId, EMEOItemContainerType TargetContainer, FIntPoint TargetGridPos)
+{
+    return ItemInstanceId.IsValid();
+}
+
+void AMEOPlayerController::Server_RequestDropItemToGround_Implementation(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId)
+{
+    UE_LOG(LogTemp, Warning, TEXT("[DropTest] Server Drop called! Container=%d"),
+        static_cast<int32>(SourceContainer));
+
+    AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
+    if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
+    {
+        return;
+    }
+
+    UMEOInventoryComponent* InvComp = PlayerChar->GetInventoryComponent();
+    AMEOPlayerState* PS = GetPlayerState<AMEOPlayerState>();
+    if (!InvComp || !IsValid(PS))
+    {
+        return;
+    }
+
+    FMEOInventoryItemInstance DroppedItem;
+
+    //  1. 인벤토리에서 제거
+    if (SourceContainer == EMEOItemContainerType::Inventory)
+    {
+        if (!InvComp->ConsumeItemByInstanceId(ItemInstanceId, DroppedItem))
+        {
+            return;
+        }
+    }
+    //  2. 창고에서 제거
+    else if (SourceContainer == EMEOItemContainerType::Stash)
+    {
+        const int32 StashIdx = PS->StashItemsData.IndexOfByPredicate(
+            [&ItemInstanceId](const FMEOInventoryItemInstance& Entry)
+            {
+                return Entry.IsValid() && Entry.InstanceId == ItemInstanceId;
+            }
+        );
+
+        if (StashIdx == INDEX_NONE)
+        {
+            return;
+        }
+
+        DroppedItem = PS->StashItemsData[StashIdx];
+        PS->StashItemsData.RemoveAt(StashIdx);
+        PS->OnStashUpdated.Broadcast();
+    }
+    else
+    {
+        return;
+    }
+
+    // 3. GameMode 공용 스폰 헬퍼로 캐릭터 앞 바닥에 전리품 스폰 (BP_MEOLootItemActor 적용)
+    if (AMEOGameMode* MEOGM = GetWorld()->GetAuthGameMode<AMEOGameMode>())
+    {
+        const FVector DropLoc = PlayerChar->GetActorLocation() + (PlayerChar->GetActorForwardVector() * 120.0f);
+        MEOGM->SpawnLootItemsAtLocation(DropLoc, { DroppedItem });
+    }
+
+    PlayerChar->BackupStateToPlayerState();
+}
+
+bool AMEOPlayerController::Server_RequestDropItemToGround_Validate(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId)
+{
+    return ItemInstanceId.IsValid() &&
+            (SourceContainer == EMEOItemContainerType::Inventory ||
+            SourceContainer == EMEOItemContainerType::Stash);
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // Input_Move() 안에서 CurrentMoveAxis가 입력되면 즉시 취소
@@ -1100,13 +1460,13 @@ void AMEOPlayerController::RequestEquipItem(FGuid ItemInstanceId, EMEOEquipmentS
     }
     Server_RequestEquipItem(ItemInstanceId, TargetSlot);
 }
-void AMEOPlayerController::RequestUnequipItem(EMEOEquipmentSlot Slot)
+void AMEOPlayerController::RequestUnequipItem(EMEOEquipmentSlot Slot,FIntPoint TargetGridPos,FGuid TargetItemId)
 {
     if (Slot == EMEOEquipmentSlot::None)
     {
         return;
     }
-    Server_RequestUnequipItem(Slot);
+    Server_RequestUnequipItem(Slot,TargetGridPos,TargetItemId);
 }
 void AMEOPlayerController::RequestApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId)
 {
@@ -1203,6 +1563,52 @@ void AMEOPlayerController::RequestReturnToHideOutAfterDeath()
         Server_RequestReturnToHideoutAfterDeath();
     }
 }
+void AMEOPlayerController::RequestMoveItemBetweenContainers(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId, EMEOItemContainerType TargetContainer, FIntPoint TargetGridPos)
+{
+    if (!ItemInstanceId.IsValid())
+    {
+        return;
+    }
+
+    if (HasAuthority())
+    {
+        Server_RequestMoveItemBetweenContainers_Implementation(
+            SourceContainer, ItemInstanceId, TargetContainer, TargetGridPos
+        );
+    }
+    else
+    {
+        Server_RequestMoveItemBetweenContainers(
+            SourceContainer, ItemInstanceId, TargetContainer, TargetGridPos
+        );
+    }
+}
+void AMEOPlayerController::RequestDropItemToGround(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId)
+{
+    if (!ItemInstanceId.IsValid())
+    {
+        return;
+    }
+
+    if (HasAuthority())
+    {
+        Server_RequestDropItemToGround_Implementation(SourceContainer, ItemInstanceId);
+    }
+    else
+    {
+        Server_RequestDropItemToGround(SourceContainer, ItemInstanceId);
+    }
+}
+void AMEOPlayerController::Client_OpenStashUI_Implementation()
+{
+    CancelPendingInteractMove();
+
+    if (AMEOHUD* MEOHUD = GetMEOHUD())
+    {
+        MEOHUD->SetUIWindowVisibility(EMEOUIWindowType::Stash, true);
+        MEOHUD->SetUIWindowVisibility(EMEOUIWindowType::Inventory, true);
+    }
+}
 void AMEOPlayerController::Client_ShowDeathScreen_Implementation(int32 RemainingPortals, bool bMapFailed)
 {
     CancelPendingInteractMove();
@@ -1246,12 +1652,12 @@ void AMEOPlayerController::Server_RequestEquipItem_Implementation(FGuid ItemInst
     }
 }
 
-bool AMEOPlayerController::Server_RequestUnequipItem_Validate(EMEOEquipmentSlot Slot)
+bool AMEOPlayerController::Server_RequestUnequipItem_Validate(EMEOEquipmentSlot Slot, FIntPoint TargetGridPos, FGuid TargetItemId)
 {
     return Slot != EMEOEquipmentSlot::None;
 }
 
-void AMEOPlayerController::Server_RequestUnequipItem_Implementation(EMEOEquipmentSlot Slot)
+void AMEOPlayerController::Server_RequestUnequipItem_Implementation(EMEOEquipmentSlot Slot,FIntPoint TargetGridPos,FGuid TargetItemId)
 {
     AMEOPlayerCharacter* PlayerChar = Cast<AMEOPlayerCharacter>(ControlledCombatCharacter);
     if (!IsValid(PlayerChar) || PlayerChar->IsCharacterDead())
@@ -1261,7 +1667,14 @@ void AMEOPlayerController::Server_RequestUnequipItem_Implementation(EMEOEquipmen
 
     if (UMEOInventoryComponent* InvComp = PlayerChar->FindComponentByClass<UMEOInventoryComponent>())
     {
-        InvComp->UnequipItemToInventory(Slot);
+        if (InvComp->UnequipItemToInventory(Slot))
+        {
+            //  드롭 좌표가 지정되어 있으면 해당 칸으로 즉시 이동
+            if (TargetItemId.IsValid() && TargetGridPos.X >= 0 && TargetGridPos.Y >= 0)
+            {
+                InvComp->MoveInventoryItem(TargetItemId, TargetGridPos);
+            }
+        }
     }
 }
 

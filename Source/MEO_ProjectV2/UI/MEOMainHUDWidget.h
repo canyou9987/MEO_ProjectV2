@@ -16,6 +16,7 @@ class UMEOSkillMenuWidget;
 class UMEOSkillBarWidget;
 class UMEOCharacterSheetWidget;
 class UMEOMonsterInfoWidget;
+class UMEOStashWidget;
 
 UCLASS()
 class MEO_PROJECTV2_API UMEOMainHUDWidget : public UUserWidget
@@ -78,6 +79,11 @@ protected:
     //  타겟 몬스터 인포
     UPROPERTY(meta = (BindWidgetOptional))
     TObjectPtr<UMEOMonsterInfoWidget> MonsterInfoWidget;
+
+    //  스테쉬 인벤토리 
+    UPROPERTY(meta = (BindWidgetOptional))
+    TObjectPtr<UMEOStashWidget> StashWindowWidget;
+
 private:
     UFUNCTION()
     void HandleHealthChanged(float CurrentValue, float MaxValue);

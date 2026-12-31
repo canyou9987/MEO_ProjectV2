@@ -58,6 +58,9 @@ public:
     UDataTable* GetActiveSkillDataTable() const { return ActiveSkillDatTable; }
 
     UDataTable* GetSupportGemDataTable() const { return SupportGemDataTable; }
+
+    //  공용 스폰 핼퍼
+    void SpawnLootItemsAtLocation(const FVector& DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
 protected:
     //  몬스터 사망 시 전리품 액터 월드 스폰 핸들러
     UFUNCTION()
@@ -67,8 +70,6 @@ protected:
     UFUNCTION()
     void HandleChestLootDropped(AMEOChestActor* OpenedChest, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
 
-    //  공용 스폰 핼퍼
-    void SpawnLootItemsAtLocation(const FVector& DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
 
 	//	맵 인스턴스당 허용되는 최대 포탈 진입 횟수
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Map Rules")

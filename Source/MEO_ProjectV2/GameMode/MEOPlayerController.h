@@ -69,7 +69,7 @@ public:
 
     //  착용 중인 장비 슬룻 헤제 요청
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
-    void RequestUnequipItem(EMEOEquipmentSlot Slot);
+    void RequestUnequipItem(EMEOEquipmentSlot Slot,FIntPoint TargetGridPos,FGuid TargetItemId );
 
     //  화폐 크래프팅 요청 함수
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
@@ -115,6 +115,22 @@ public:
     //  서버(GameMode::HandlePlayerDeath)가 클라이언트에 사망 UI 표시 지시
     UFUNCTION(Client,Reliable)
     void Client_ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
+
+    //  창고 상호작용 시 클라이언트에 창고 UI(+인벤토리) 열기 지시
+    UFUNCTION(Client,Reliable)
+    void Client_OpenStashUI();
+
+    //  컨테이너 간 공용 아이템 이동 요청 (1단계 클릭 / 2단계 드래그 앤 드롭 공용)
+    //  TargetGirdPos가 (-1,-1)이면 빈칸 자동 탐색
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestMoveItemBetweenContainers(
+        EMEOItemContainerType SourceContainer,
+        FGuid ItemInstanceId,
+        EMEOItemContainerType TargetContainer,
+        FIntPoint TargetGridPos
+    );
+    UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
+    void RequestDropItemToGround(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId);
 
 protected:
     // -------------------------------------------------------------------------
@@ -225,7 +241,7 @@ protected:
 
     //  착용 중인 장비 슬룻 헤제 요청
     UFUNCTION(Server, Reliable, WithValidation)
-    void Server_RequestUnequipItem(EMEOEquipmentSlot Slot);
+    void Server_RequestUnequipItem(EMEOEquipmentSlot Slot, FIntPoint TargetGridPos, FGuid TargetItemId);
 
     UFUNCTION(Server, Reliable)
     void Server_ApplyCurrency(FGuid CurrencyInstanceId, FGuid TargetItemInstanceId);
@@ -262,6 +278,16 @@ protected:
 
     UFUNCTION(Server,Reliable)
     void Server_RequestReturnToHideoutAfterDeath();
+
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestMoveItemBetweenContainers(
+        EMEOItemContainerType SourceContainer,
+        FGuid ItemInstanceId,
+        EMEOItemContainerType TargetContainer,
+        FIntPoint TargetGridPos
+    );
+    UFUNCTION(Server, Reliable, WithValidation)
+    void Server_RequestDropItemToGround(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId);
 
 private:
 	// -------------------------------------------------------------------------
