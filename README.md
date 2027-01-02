@@ -169,6 +169,11 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * **은신처 창고(1탭) 영속성 및 공용 이동 파이프라인:** `AMEOPlayerState::StashItemsData`·`FMEOSaveGameData::SavedStashItems`로 레벨 이동/재접속 간 데이터를 유지하고, `AMEOStashActor`(`IMEOInteractableInterface`) 거리 검증 후 `Client_OpenStashUI()`로 창고·인벤토리를 동시 오픈하며 `Server_RequestMoveItemBetweenContainers`로 인벤토리(12×5)·창고(12×12)·장비창(17슬롯) 이동을 통합
   * **6방향 드래그 앤 드롭 및 바닥 버리기 연동:** `UMEOItemDragDropOperation` 페이로드를 기반으로 인벤토리·창고 내부 이동, 인벤토리↔창고, 장비창↔창고 이동을 연결하고, 빈 화면 드롭 시 `NativeOnDragCancelled()` → `Server_RequestDropItemToGround` → `AMEOGameMode::SpawnLootItemsAtLocation`으로 스폰 창구를 일원화
   * **장비창 ↔ 창고 이동 및 버리기 미작동 트러블슈팅:** `MEOInventorySlotWidget::NativeOnDrop` 4·5번 분기를 공용 이동 RPC로 교체하고 서버에 `Equipment ↔ Stash` 분기를 추가했으며, `NativeOnDragCancelled`의 `GetOwningLocalPlayer()` 오타(`nullptr` 반환)를 `GetOwningPlayer()`로 수정해 정상 동작 확인
+* **[에디터 통합 19부: [World/Interact] Phase 1 핵심 인터랙션 오브젝트 및 체크포인트 부활 파이프라인](./Docs/World_Interact_Phase1_핵심_인터랙션_오브젝트.md)**
+  * **공용 인터페이스 & 상태 스냅샷 SSOT 구축:** `IMEOInteractableInterface` 기반 서버 거리 검증 상호작용 구조를 통일하고, `FMEOInteractableSnapshot`(`bOpened`/`bActivated`/`bCleared`) 및 `LastActiveCheckpointId`를 `UMEOMapManagerSubsystem`에 연동해 레벨 전환 후 상태 유지 구현
+  * **Phase 1 핵심 액터 6종 통합:** `AMEOWellActor`(HP/MP/ES 회복), `AMEOStashActor`(공용 보관함 연동), `AMEOTrainingDummy`(맵 목표·스냅샷 제외), `AMEOChestActor`(열림 유지 및 드랍), `AMEODoorActor`(열림 유지 및 콜리전 전환), `AMEOCheckpointActor`(활성화·회복·마지막 부활 지점 등록) 구현
+  * **체크포인트 부활 및 사망 화면 단일 버튼 분기:** `AMEOHUD::ShowDeathScreen(RemainingPortals, bMapFailed, bHasActiveCheckpoint)` / `HideDeathScreen()` 확장과 `BP_MEOHUD`의 `IsCheckPointRespawn`(`!bMapFailed && bHasActiveCheckpoint`) 조건을 통해, `WBP_DeathScreen` 단일 버튼(`bShouldRespawnAtCheckpoint`)으로 체크포인트 부활과 은신처 복귀를 상호 배타적으로 분기하고 PIE 검증 완료
+
 ---
 
 ## 3. C++ 소스 코드 구조 (`Source/MEO_ProjectV2/`)
@@ -177,8 +182,8 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEODataTypes.h`: 공용 열거형(`EMEOUIWindowType`, `EMEOEquipmentSlot`, `EMEOPassiveNodeType`), 마스터 아이템(무기·방어구 기초 스탯·고정 속성·`ItemTags` 분류 헬퍼 포함)/패시브 노드 테이블 행(`FMEOItemBaseRow`, `FMEOPassiveNodeTableRow`) 및 세이브/인벤토리/스킬 소켓 직렬화 구조체
   * `MEOCombatTypes.h`: 5대 피해 속성(`EMEODamageType`), 데미지 패킷(`FMEODamagePacket`), 자원 풀(`FMEOResourcePool`), 상태이상·쿨타임·트리거 구조체 및 액티브/보조 젬 데이터 테이블 행(`FMEOActiveSkillTableRow`, `FMEOSupportGemTableRow`)
   * `MEOItemTypes.h`: 아이템 희귀도(`EMEOItemRarity`), 접사 슬롯(`EMEOAffixSlot`), 화폐 유형(`EMEOCurrencyType`), 부위별 허용/금지 태그(`AllowedItemTags`/`ForbiddenItemTags`) 포함 접사 테이블 행(`FMEOAffixTableRow`) 및 루트 테이블 구조체
-  * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`) 및 퀘스트 상태·목표 추적 구조체
-* **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`·`StartingItemRowNames`·`SpawnLootItemsAtLocation` 공용화 포함, `MEOGameState`, `MEOPlayerState` — `StashItemsData` 보관 포함), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·공용 컨테이너 이동(`Server_RequestMoveItemBetweenContainers`)·바닥 버리기(`Server_RequestDropItemToGround`)·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD`)
+  * `MEOWorldTypes.h`: 구역 상태(`EMEOZoneState`), 경로석 인스턴스 데이터(`FMEOWaystoneMapData`), 맵 진행도(`FMEOMapProgressData`), 인터랙션 상태 스냅샷(`FMEOInteractableSnapshot`) 및 퀘스트 상태·목표 추적 구조체
+* **`GameMode/`**: 세션 코어(`MEOGameMode` — 목표 집계·포탈 차감·`SavePlayerProgressBeforeTravel`·`StartingItemRowNames`·`SpawnLootItemsAtLocation`·상자/체크포인트 등록 및 부활 좌표 복원 포함, `MEOGameState`, `MEOPlayerState` — `StashItemsData` 보관 포함), Enhanced Input 기반 트윈스틱 입력/장비·화폐 크래프팅·무기 세트 스왑·공용 컨테이너 이동(`Server_RequestMoveItemBetweenContainers`)·바닥 버리기(`Server_RequestDropItemToGround`)·체크포인트 부활(`RequestRespawnAtCheckpoint`)·루팅 RPC 제어(`MEOPlayerController`), 독립 카메라(`MEOCameraPawn`), 뷰 매니저(`MEOHUD` — 사망 화면 표시/숨김 및 체크포인트 부활 가능 여부 전달 포함)
 * **`SaveGame/`**: 로컬 바이너리 직렬화(`MEOSaveGame`) 및 앱 생명주기 데이터 캐싱·레벨 이동 간 임시 자원/쿨타임 백업(`MEOGameInstance`)
 * **`SubSystem/`**
   * `MEODamageSubsystem`: 6단계 데미지 파이프라인 연산 엔진 (`UWorldSubsystem`)
@@ -189,7 +194,7 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
   * `MEOTriggerSubsystem`: 전투 이벤트 기반 메타 젬 자동 시전 및 재귀 차단 매니저 (`UWorldSubsystem`)
   * `MEODropSubsystem`: IIQ/IIR 기반 루트 드랍, 희귀도 추첨 및 `DT_Affixes`·`TargetItemTags` 기반 접사 롤링 엔진 (`UWorldSubsystem`)
   * `MEOEconomySubsystem`: 7대 화폐 오브 크래프팅 및 장비 태그 기반 타락 변이 엔진 (`UWorldSubsystem`)
-  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈 및 맵 클리어 진행도 매니저 (`UGameInstanceSubsystem`)
+  * `MEOMapManagerSubsystem`: 경로석 인스턴스, 전역 모디파이어, 포탈, 맵 클리어 진행도 및 인터랙션 상태(`InteractableStates`, `LastActiveCheckpointId`) 매니저 (`UGameInstanceSubsystem`)
   * `MEOQuestSubsystem`: 캠페인·엔드게임 퀘스트 상태 전이 및 다중 목표 추적 엔진 (`UWorldSubsystem`)
   * `MEOPoolingSubsystem`: 월드 서브시스템 기반 액터 풀링 매니저 (`UWorldSubsystem`)
 * **`Component/`**
@@ -221,9 +226,15 @@ C++ 코어 시스템을 언리얼 에디터 환경에 통합하고 PIE(Play In E
 * **`Combat/`**
   * `AMEOProjectileBase`: 오브젝트 풀링 기반 직격·관통·유도·광역 폭발 전투 투사체 액터 (`AActor`)
 * **`World/`**
+  * `IMEOInteractableInterface`: 모든 월드 상호작용 오브젝트의 공용 인터페이스 (`CanInteract`, `GetInteractRange`, `Interact`)
   * `AMEOLootItemActor`: 월드 바닥 전리품 시각화, 네트워크 데이터 복제 및 서버 거리 검증 루팅 액터 (`AActor`)
   * `AMEOPortalActor`: 레벨 이동(`OpenLevel`) 상호작용, 포탈 차감 분기 및 이동 직전 진행도 저장 연동 포탈 액터 (`AActor`)
+  * `AMEOWellActor`: 은신처에서 상호작용 시 HP/MP/ES를 전체 회복하는 우물 액터 (`AActor`)
   * `AMEOStashActor`: `IMEOInteractableInterface` 상속, 서버 거리 검증 후 창고·인벤토리 UI를 동시 오픈(`Client_OpenStashUI`)하는 은신처 공용 창고 액터 (`AActor`)
+  * `AMEOTrainingDummy`: 데미지·상태이상 확인용 훈련 허수아비(맵 목표 집계·스냅샷 제외) 액터 (`AMEOMonsterBase`)
+  * `AMEOChestActor`: `bOpened` 상태 스냅샷 유지 및 `OnChestLootDropped` 드랍 연동 전투맵 상자 액터 (`AActor`)
+  * `AMEODoorActor`: `bOpened` 상태 스냅샷 유지 및 콜리전 제어 연동 전투맵 문 액터 (`AActor`)
+  * `AMEOCheckpointActor`: 활성화 시 HP/MP/ES 회복 통합 및 `LastActiveCheckpointId`·부활 좌표 등록 체크포인트 액터 (`AActor`)
 
 ---
 
