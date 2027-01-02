@@ -114,7 +114,13 @@ public:
 
     //  서버(GameMode::HandlePlayerDeath)가 클라이언트에 사망 UI 표시 지시
     UFUNCTION(Client,Reliable)
-    void Client_ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
+    void Client_ShowDeathScreen(int32 RemainingPortals, bool bMapFailed,bool bHasActiveCheckpoint);
+
+    //  서버 -> 클라이언트 사망 UI 숨김
+    UFUNCTION(Client, Reliable)
+    void Client_HideDeathScreen();
+    //  추후 UI 숨김을 담아하는 핼퍼로 만들어도 될것 같다는 생각이 든다.
+    //  지금은 UI를 직접 닫고 있지만,창위치가 겹치는 애들은 자동으로 닫히도록,화면 전체를 덮는 UI가 뛰어지면 인벤토리나 스킬메뉴는 닫아주는(물론 그런 UI위에서 다시 뛰울수 있는)
 
     //  창고 상호작용 시 클라이언트에 창고 UI(+인벤토리) 열기 지시
     UFUNCTION(Client,Reliable)
@@ -131,6 +137,10 @@ public:
     );
     UFUNCTION(BlueprintCallable, Category = "MEO|Inventory")
     void RequestDropItemToGround(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId);
+
+    //  WBP_DeathScreen의 [체크포인트 부활] 버튼에서 호출
+    UFUNCTION(BlueprintCallable, Category = "MEO|Death")
+    void RequestRespawnAtCheckpoint();
 
 protected:
     // -------------------------------------------------------------------------
@@ -288,6 +298,9 @@ protected:
     );
     UFUNCTION(Server, Reliable, WithValidation)
     void Server_RequestDropItemToGround(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId);
+
+    UFUNCTION(Server, Reliable)
+    void Server_RequestRespawnAtCheckpoint();
 
 private:
 	// -------------------------------------------------------------------------

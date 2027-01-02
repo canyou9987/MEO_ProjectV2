@@ -90,6 +90,10 @@ struct FMEOMapInstanceSnapshot
 
     UPROPERTY()
     FVector ActiveCheckpointLocation = FVector::ZeroVector;
+
+    //  마지막 활성화 체크포인트 위치
+    UPROPERTY()
+    FName LastActiveCheckpointId = NAME_None;
 };
 
 UCLASS()
@@ -182,13 +186,22 @@ public:
     //  전투맵 이탈 직전 바닥 전리품 스냅샷 교체 저장 (주워간 아이템은 제거되도록 덮어쓰기)
     void SaveGroundLootSnapshot(const TArray<FMEOSavedLootItem>& InLootItem);
 
-    //  인터렉션 오브젝트 상태 스냅샷 저장/조회
+    //  인터렉션 오브젝트 상태 스냅샷 저장
     void SaveInteractableState(FName InteractableId, const FMEOInteractableSnapshot& InState);
+    //  인터렉션 오브젝트 상태 스냅샷 조회
     bool GetInteractableState(FName InteractableId, FMEOInteractableSnapshot& OutState)const;
 
-    //  체크포인트 활성 위치 기록/조회
+    //  체크포인트 활성 위치 조회
     void SetActiveCheckPoint(const FVector& InLocation);
+
+    //  체크포인트 활성 위치 조회
     bool GetActiveCheckPoint(FVector& OutLocation)const;
+
+    //  마지막 활성화 체크포인트 ID설정
+    void SetLastActiveCheckpointId(FName InCheckpointId);
+
+    //  마지막 활성화 체크포인트 ID조회
+    FName GetLastActiveCheckpointId() const { return InstanceSnapshot.LastActiveCheckpointId; }
 
 private:
     void SetZoneState(EMEOZoneState NewState);

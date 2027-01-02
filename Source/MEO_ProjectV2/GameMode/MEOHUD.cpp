@@ -80,7 +80,7 @@ void AMEOHUD::SetTargetMonsterInfo(AActor* TargetMonster)
     }
 }
 
-void AMEOHUD::ShowDeathScreen(int32 RemainingPortals, bool bMapFailed)
+void AMEOHUD::ShowDeathScreen(int32 RemainingPortals, bool bMapFailed, bool bHasActiveCheckpoint)
 {
     if (!DeathScreenWidgetInstance && DeathScreenWidgetClass)
     {
@@ -94,7 +94,15 @@ void AMEOHUD::ShowDeathScreen(int32 RemainingPortals, bool bMapFailed)
             DeathScreenWidgetInstance->AddToViewport(100);
         }
         DeathScreenWidgetInstance->SetVisibility(ESlateVisibility::Visible);
-        BP_OnDeathScreenShown(DeathScreenWidgetInstance, RemainingPortals, bMapFailed);
+        BP_OnDeathScreenShown(DeathScreenWidgetInstance, RemainingPortals, bMapFailed,bHasActiveCheckpoint);
+    }
+}
+
+void AMEOHUD::HideDeathScreen()
+{
+    if (DeathScreenWidgetInstance)
+    {
+        DeathScreenWidgetInstance->SetVisibility(ESlateVisibility::Collapsed);
     }
 }
 

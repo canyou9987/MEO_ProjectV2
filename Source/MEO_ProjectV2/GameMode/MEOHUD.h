@@ -38,7 +38,11 @@ public:
 
     //  사망 시 복귀 UI 표시
     UFUNCTION(BlueprintCallable, Category = "HUD System")
-    void ShowDeathScreen(int32 RemainingPortals, bool bMapFailed);
+    void ShowDeathScreen(int32 RemainingPortals, bool bMapFailed, bool bHasActiveCheckpoint);
+
+    //  복귀 UI 숨기기
+    UFUNCTION(BlueprintCallable, Category = "HUD System")
+    void HideDeathScreen();
 
     //  UI창 열림 확인 헬퍼
     bool IsUIWindowVisible(EMEOUIWindowType WindowType) const;
@@ -61,7 +65,7 @@ protected:
 
     //  WBP_DeathScreen 내부 텍스트(남은 포탈 수/ 실패 여부) 갱신용 BP 혹
     UFUNCTION(BlueprintImplementableEvent, Category = "HUD System")
-    void BP_OnDeathScreenShown(UUserWidget* DeathWidget, int32 RemainingPortals, bool bMapFailed);
+    void BP_OnDeathScreenShown(UUserWidget* DeathWidget, int32 RemainingPortals, bool bMapFailed, bool bHasActiveCheckpoint);
 
 private:
 	void InitializeMainHUDWidget();

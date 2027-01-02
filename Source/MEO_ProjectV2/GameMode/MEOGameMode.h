@@ -11,6 +11,7 @@ class AMEOLootItemActor;
 class AMEOMonsterBase;
 class AMEOChestActor;
 class UDataTable;
+class AMEOCheckpointActor;
 
 UCLASS()
 class MEO_PROJECTV2_API AMEOGameMode : public AGameModeBase
@@ -44,19 +45,29 @@ public:
     UFUNCTION(BlueprintCallable, Category = "MEO|Loot")
     void RegisterChest(AMEOChestActor* Chest);
 
+    //  동적 스폰된 체크포인트에 최근 체크포인트 부활 지점 연동을 GameMode에 등록
+    UFUNCTION(BlueprintCallable, Category = "MEO|Checkpoint")
+    void RegisterCheckpoint(AMEOCheckpointActor* Checkpoint);
+
     //  레벨 이동 직전 캐릭터 최시 상태 -> PlayerState 회수 -> GameInstance/디스크 저장
     UFUNCTION(BlueprintCallable, Category = "Portal System")
     void SavePlayerProgressBeforeTravel(APlayerController* Player);
 
     //  외부에서 GameMode의 데이터 테이블 가져오기 위한 Getter
+
+    //  아이템 베이스 데이터 테이블 Getter
     UDataTable* GetItemBaseDataTable() const { return ItemBaseDataTable; }
 
+    //  접사 데이터 테이블 Getter
     UDataTable* GetAffixDataTable() const { return AffixDataTable; }
 
+    //  패시브 트리 베이스 데이터 테이블 Getter
     UDataTable* GetPassiveTreeDataTable() const { return PassiveTreeDataTable; }
 
+    //  액티브 스킬 데이터 테이블 Getter
     UDataTable* GetActiveSkillDataTable() const { return ActiveSkillDatTable; }
 
+    //  보조젬 데이터 테이블 Getter
     UDataTable* GetSupportGemDataTable() const { return SupportGemDataTable; }
 
     //  공용 스폰 핼퍼
@@ -70,6 +81,9 @@ protected:
     UFUNCTION()
     void HandleChestLootDropped(AMEOChestActor* OpenedChest, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems);
 
+    //  체크포인트 활성화 핸들러,체크포인트 방문하때마다 서브시스템에도 ID 등록
+    UFUNCTION()
+    void HandleCheckpointActivated(AMEOCheckpointActor* Checkpoint);
 
 	//	맵 인스턴스당 허용되는 최대 포탈 진입 횟수
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Map Rules")
@@ -117,4 +131,11 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "StartingItems")
     TArray<FName> StartingItemRowNames;
 
+    //  맵에 부활할수있는 체크포인트가 있는지 확인
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "MEO|Checkpoint")
+    bool bHasActiveCheckpoint = false;
+
+    //  마지지막 부활 체크포인트 위치
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "MEO|Checkpoint")
+    FTransform LastCheckpointTransform;
 };

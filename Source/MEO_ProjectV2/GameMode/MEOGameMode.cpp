@@ -19,6 +19,7 @@
 #include "MEO_ProjectV2/SubSystem/MEOTimeSubsystem.h"
 #include "MEO_ProjectV2/World/MEOChestActor.h"
 #include "MEO_ProjectV2/Character/MEOTrainingDummy.h"
+#include "MEO_ProjectV2/World/MEOCheckpointActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -151,6 +152,38 @@ void AMEOGameMode::BeginPlay()
         }
     }
 
+    //  MapSub에서 보관중인 마지막 체크포인트ID를 가져온다.없을경우 NAME_None
+    const FName SavedLastCheckpointId = (bHasSnapshot && bIsTargetCombatLevel && MapSub)
+        ? MapSub->GetLastActiveCheckpointId()
+        : NAME_None;
+    for (TActorIterator<AMEOCheckpointActor> CptIt(World); CptIt; ++CptIt)
+    {
+        if (AMEOCheckpointActor* Checkpoint = *CptIt)
+        {
+            //  맵에 있는 체크포인트 들을 게임 모드에 등록
+            RegisterCheckpoint(Checkpoint);
+
+            //  저장된 마지막 체크포인트가 있을경우
+            if (!SavedLastCheckpointId.IsNone())
+            {
+                //  지금 체크포인트가 저장된 체크 포인트와 ID가 같다면
+                if (Checkpoint->GetCheckpointId() == Snapshot.LastActiveCheckpointId)
+                {
+                    //  마지막 체크포인트 위치 갱신
+                    LastCheckpointTransform = Checkpoint->GetActorTransform();
+                    bHasActiveCheckpoint = true;
+                }
+            }
+            //  체크포인트 등록을 되있지만,마지막으로 방문한 체크포인트가 없고 부활 등록된 체크포인트 가 없는경우
+            else if (Checkpoint->IsActivated() && !bHasActiveCheckpoint)
+            {
+                //  가장 마지막으로 활성화된 체크포인트의 위치값을 부활지점으로 설정
+                LastCheckpointTransform = Checkpoint->GetActorTransform();
+                bHasActiveCheckpoint = true;
+            }
+
+        }
+    }
 
     //  재진입 시 남겨둔 바닥 전리품 복원 (무작위 산개 없이 원래 위치 그대로)
     if (bHasSnapshot && bIsTargetCombatLevel && !Snapshot.GroundLootItems.IsEmpty())
@@ -278,8 +311,8 @@ void AMEOGameMode::HandlePlayerDeath(AController* VictimController, AActor* Kill
         }
     }
 
-    //  3.  클라이언트에 사망 복귀 UI 표시 요청
-    MEOPC->Client_ShowDeathScreen(RemaingPortals, bMapFailed);
+    //  3.  클라이언트에 사망 복귀 UI 표시 요청 + 마지막 체크포인트 부활 추가
+    MEOPC->Client_ShowDeathScreen(RemaingPortals, bMapFailed, bHasActiveCheckpoint);
 
     // TODO: [경험치/사망 페널티 서브시스템 연동]
     // 현재 지역 레벨(CurrentAreaLevel) 기준 경험치 차감 연산 수행
@@ -294,17 +327,34 @@ void AMEOGameMode::RespawnPlayer(APlayerController* TargetController)
 		return;
 	}
 
-	//	PlayerStart 지점 탐색
-	AActor* StartSpot = FindPlayerStart(MEOPC);
-	const FVector SpanwLoc = StartSpot ? StartSpot->GetActorLocation() : FVector::ZeroVector;
-	const FRotator SpawnRot = StartSpot ? StartSpot->GetActorRotation() : FRotator::ZeroRotator;
+    if (APawn* OldCharacter = MEOPC->GetControlledCombatCharacter())
+    {
+        OldCharacter->Destroy();
+    }
+
+	//	리스폰할 체크포인트 지점 탐색
+    FVector SpawnLoc = FVector::ZeroVector;
+	FRotator SpawnRot = FRotator::ZeroRotator;
+
+    if (bHasActiveCheckpoint)
+    {
+        SpawnLoc = LastCheckpointTransform.GetLocation();
+        SpawnRot = LastCheckpointTransform.Rotator();
+    }
+    else
+    {
+        //  만약 활성화된 체크포인트가 없을경우 PlayerStart 지점을 탐색
+        AActor* StartSpot = FindPlayerStart(MEOPC);
+        SpawnLoc = StartSpot ? StartSpot->GetActorLocation() : FVector::ZeroVector;
+        SpawnRot = StartSpot ? StartSpot->GetActorRotation() : FRotator::ZeroRotator;
+    }
 	
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.Owner = MEOPC;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
 	//	1. 독립 카메라 폰과 분리된 실제 전투 캐릭터 액터 스폰
-	APawn* NewCharacter = GetWorld()->SpawnActor<APawn>(CombatCharacterClass, SpanwLoc, SpawnRot, SpawnParams);
+	APawn* NewCharacter = GetWorld()->SpawnActor<APawn>(CombatCharacterClass, SpawnLoc, SpawnRot, SpawnParams);
 	if (NewCharacter)
 	{
         //  1-1. 인벤토리 컴포넌트에 아이텀/접사 마스터 테이블 주입
@@ -407,6 +457,15 @@ void AMEOGameMode::RegisterChest(AMEOChestActor* Chest)
     {
         Chest->OnChestLootDropped.RemoveDynamic(this, &AMEOGameMode::HandleChestLootDropped);
         Chest->OnChestLootDropped.AddDynamic(this, &AMEOGameMode::HandleChestLootDropped);
+    }
+}
+
+void AMEOGameMode::RegisterCheckpoint(AMEOCheckpointActor* Checkpoint)
+{
+    if (IsValid(Checkpoint))
+    {
+        Checkpoint->OnCheckpointActivated.RemoveDynamic(this, &AMEOGameMode::HandleCheckpointActivated);
+        Checkpoint->OnCheckpointActivated.AddDynamic(this, &AMEOGameMode::HandleCheckpointActivated);
     }
 }
 
@@ -572,6 +631,25 @@ void AMEOGameMode::HandleMonsterLootDropped(AMEOMonsterBase* DeadMonster, FVecto
 void AMEOGameMode::HandleChestLootDropped(AMEOChestActor* OpenedChest, FVector DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)
 {
     SpawnLootItemsAtLocation(DropLocation, DroppedItems);
+}
+
+void AMEOGameMode::HandleCheckpointActivated(AMEOCheckpointActor* Checkpoint)
+{
+    if (!IsValid(Checkpoint))
+    {
+        return;
+    }
+
+    LastCheckpointTransform = Checkpoint->GetTeleportTransform();
+    bHasActiveCheckpoint = true;
+
+    if (UMEOGameInstance* MEOGI = GetGameInstance<UMEOGameInstance>())
+    {
+        if (UMEOMapManagerSubsystem* MapSub = MEOGI->GetSubsystem<UMEOMapManagerSubsystem>())
+        {
+            MapSub->SetLastActiveCheckpointId(Checkpoint->GetCheckpointId());
+        }
+    }
 }
 
 void AMEOGameMode::SpawnLootItemsAtLocation(const FVector& DropLocation, const TArray<FMEOInventoryItemInstance>& DroppedItems)

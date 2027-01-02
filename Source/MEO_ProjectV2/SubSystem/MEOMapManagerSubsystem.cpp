@@ -275,6 +275,18 @@ bool UMEOMapManagerSubsystem::GetActiveCheckPoint(FVector& OutLocation) const
     return true;
 }
 
+void UMEOMapManagerSubsystem::SetLastActiveCheckpointId(FName InCheckpointId)
+{
+    if (InCheckpointId.IsNone())
+    {
+        return;
+    }
+
+    InstanceSnapshot.bHasSnapshot = true;
+    InstanceSnapshot.bHasActiveCheckpoint = true;
+    InstanceSnapshot.LastActiveCheckpointId = InCheckpointId;
+}
+
 void UMEOMapManagerSubsystem::SetZoneState(EMEOZoneState NewState)
 {
     if (CurrentZoneState == NewState)

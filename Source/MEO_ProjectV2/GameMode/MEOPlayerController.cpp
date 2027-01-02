@@ -1173,6 +1173,21 @@ bool AMEOPlayerController::Server_RequestDropItemToGround_Validate(EMEOItemConta
             SourceContainer == EMEOItemContainerType::Equipment);
 }
 
+void AMEOPlayerController::Server_RequestRespawnAtCheckpoint_Implementation()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    if (AMEOGameMode* MEOGM = World->GetAuthGameMode<AMEOGameMode>())
+    {
+        MEOGM->RespawnPlayer(this);
+        Client_HideDeathScreen();
+    }
+}
+
 void AMEOPlayerController::Input_Move(const FInputActionValue& Value)
 {
     // Input_Move() 안에서 CurrentMoveAxis가 입력되면 즉시 취소
@@ -1639,6 +1654,13 @@ void AMEOPlayerController::RequestReturnToHideOutAfterDeath()
         Server_RequestReturnToHideoutAfterDeath();
     }
 }
+void AMEOPlayerController::Client_HideDeathScreen_Implementation()
+{
+    if (AMEOHUD* MEOHUD = GetMEOHUD())
+    {
+        MEOHUD->HideDeathScreen();
+    }
+}
 void AMEOPlayerController::RequestMoveItemBetweenContainers(EMEOItemContainerType SourceContainer, FGuid ItemInstanceId, EMEOItemContainerType TargetContainer, FIntPoint TargetGridPos)
 {
     if (!ItemInstanceId.IsValid())
@@ -1675,6 +1697,17 @@ void AMEOPlayerController::RequestDropItemToGround(EMEOItemContainerType SourceC
         Server_RequestDropItemToGround(SourceContainer, ItemInstanceId);
     }
 }
+void AMEOPlayerController::RequestRespawnAtCheckpoint()
+{
+    if (HasAuthority())
+    {
+        Server_RequestRespawnAtCheckpoint_Implementation();
+    }
+    else
+    {
+        Server_RequestRespawnAtCheckpoint();
+    }
+}
 void AMEOPlayerController::Client_OpenStashUI_Implementation()
 {
     CancelPendingInteractMove();
@@ -1685,13 +1718,13 @@ void AMEOPlayerController::Client_OpenStashUI_Implementation()
         MEOHUD->SetUIWindowVisibility(EMEOUIWindowType::Inventory, true);
     }
 }
-void AMEOPlayerController::Client_ShowDeathScreen_Implementation(int32 RemainingPortals, bool bMapFailed)
+void AMEOPlayerController::Client_ShowDeathScreen_Implementation(int32 RemainingPortals, bool bMapFailed, bool bHasActiveCheckpoint)
 {
     CancelPendingInteractMove();
 
     if (AMEOHUD* MEOHUD = GetMEOHUD())
     {
-        MEOHUD->ShowDeathScreen(RemainingPortals, bMapFailed);
+        MEOHUD->ShowDeathScreen(RemainingPortals, bMapFailed, bHasActiveCheckpoint) ;
     }
 }
 bool AMEOPlayerController::Server_RequestEquipItem_Validate(FGuid ItemInstanceId, EMEOEquipmentSlot TargetSlot)
